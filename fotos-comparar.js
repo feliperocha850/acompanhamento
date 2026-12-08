@@ -20,7 +20,8 @@ const FT_CSS=`.ftc{margin-top:12px}.ftc-bar{display:flex;flex-wrap:wrap;gap:8px;
 .ftc-slide .hand::after{content:"";position:absolute;top:50%;left:50%;width:30px;height:30px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 6px rgba(0,0,0,.5)}
 .ftc-slide .lbl{position:absolute;top:8px;font-size:12px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:99px}
 .ftc-slide input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
-.ftc-delta{font-size:14px;margin-top:8px}`;
+.ftc-delta{font-size:14px;margin-top:8px}
+.ftc [aria-pressed=true]{background:var(--gold,#c9a45c);color:#141210;border-color:var(--gold,#c9a45c)}`;
 (()=>{const s=document.createElement('style');s.textContent=FT_CSS;document.head.appendChild(s)})();
 
 function ftCompare(box,sessions,o={}){
