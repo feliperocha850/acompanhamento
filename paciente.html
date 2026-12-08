@@ -61,16 +61,18 @@ li{padding:10px 0}
 </head>
 <body>
 <main id="app"><p class="muted">Carregando…</p></main>
-<script src="exames.js?v=202612081531"></script>
-<script src="diario.js?v=202612081531"></script>
-<script src="compras.js?v=202612081531"></script>
+<script src="exames.js?v=202612082300"></script>
+<script src="diario.js?v=202612082300"></script>
+<script src="compras.js?v=202612082300"></script>
+<script src="fotos-comparar.js?v=202612082300"></script>
+<script src="fotos.js?v=202612082300"></script>
 <script>
 const sb=supabase.createClient('https://pqhhqymvqijwqgdgudvk.supabase.co','sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC',{auth:{persistSession:false}});
 const token=new URLSearchParams(location.search).get('t');
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const g=n=>`${(+n).toLocaleString('pt-BR',{maximumFractionDigits:0})} g`;
-let EX=null, MAT=[], D, view=new URLSearchParams(location.search).get('v')==='exames'?'exames':'plano', opt={}, days=7, checked={};
+let EX=null, MAT=[], D, view=({exames:'exames',fotos:'fotos'})[new URLSearchParams(location.search).get('v')]||'plano', opt={}, days=7, checked={};
 const ckKey=()=>'compras:'+token;
 try{checked=JSON.parse(localStorage.getItem(ckKey())||'{}')}catch{}
 
@@ -123,6 +125,8 @@ function draw(){
       +'<p class="obs" style="margin-top:14px">Quando sair o resultado, envie para o Felipe pelo WhatsApp.</p>';
   }else if(view==='diario'){
     body='<div id="diaryBox"><p class="empty">Carregando…</p></div>';
+  }else if(view==='fotos'){
+    body='<div id="fotosBox"><p class="empty">Carregando…</p></div>';
   }else if(view==='compras'){
     if(!p) body='<p class="empty">A lista aparece quando seu plano for publicado.</p>';
     else{const list=shoppingList(p.meals,days);
@@ -136,10 +140,11 @@ function draw(){
   }
   app.innerHTML=`<header><span class="brand">Felipe Rocha Nutrição</span></header>
    <h1>Olá, ${esc(D.patient_first_name)}.</h1><p class="muted">${p?`${esc(p.name)}${p.starts_on?` · desde ${new Date(p.starts_on+'T12:00').toLocaleDateString('pt-BR')}`:''}`:''}</p>
-   <nav class="tabs"><button class="tab" data-v="plano" aria-current="${view==='plano'}">Plano alimentar</button><button class="tab" data-v="diario" aria-current="${view==='diario'}">Diário</button><button class="tab" data-v="compras" aria-current="${view==='compras'}">Lista de compras</button>${MAT.length?`<button class="tab" data-v="materiais" aria-current="${view==='materiais'}">Materiais</button>`:''}${EX?.requests?.length?`<button class="tab" data-v="exames" aria-current="${view==='exames'}">Exames</button>`:''}<button class="tab" data-v="metas" aria-current="${view==='metas'}">Metas${goalsN?` (${goalsN})`:''}</button></nav>
+   <nav class="tabs"><button class="tab" data-v="plano" aria-current="${view==='plano'}">Plano alimentar</button><button class="tab" data-v="diario" aria-current="${view==='diario'}">Diário</button><button class="tab" data-v="fotos" aria-current="${view==='fotos'}">Fotos</button><button class="tab" data-v="compras" aria-current="${view==='compras'}">Lista de compras</button>${MAT.length?`<button class="tab" data-v="materiais" aria-current="${view==='materiais'}">Materiais</button>`:''}${EX?.requests?.length?`<button class="tab" data-v="exames" aria-current="${view==='exames'}">Exames</button>`:''}<button class="tab" data-v="metas" aria-current="${view==='metas'}">Metas${goalsN?` (${goalsN})`:''}</button></nav>
    ${body}<p class="foot">Dúvidas sobre o plano? Fale com o Felipe pelo WhatsApp.</p>`;
   app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.v;draw()});
   if(view==='diario') DI?diaryDraw():diaryMount();
+  if(view==='fotos') FT?fotosDraw():fotosMount();
   app.querySelectorAll('[data-exd]').forEach(b=>b.onclick=()=>openExamDoc(EX.requests[+b.dataset.exd],EX.patient_name,EX.professional));
   app.querySelectorAll('.ot[data-k]').forEach(b=>b.onclick=()=>{opt[b.dataset.k]=+b.dataset.o;draw()});
   app.querySelectorAll('.ot[data-d]').forEach(b=>b.onclick=()=>{days=+b.dataset.d;draw()});
