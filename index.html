@@ -112,6 +112,16 @@ table.items td{font-size:14px}.fname{font-weight:700}.subs{display:flex;flex-wra
 .fold>summary>h2,.fold>summary>.row>h2{margin:16px 0}
 .fold>summary>.row{flex:1;margin:0!important}
 .fold[open]>summary{margin-bottom:8px}
+
+.qmodels{display:grid;gap:12px}
+.qmodel{padding:0}
+.qmodel>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;padding:16px 20px;user-select:none}
+.qmodel>summary::-webkit-details-marker{display:none}
+.qmodel>summary::before{content:"▸";color:var(--gold2);font-size:18px;transition:transform .15s;flex:none;width:16px}
+.qmodel[open]>summary::before{transform:rotate(90deg)}
+.qmodel>summary .name{font-weight:700;font-size:16px}
+.qmodel>.row,.qmodel>.list{margin-left:20px;margin-right:20px}
+.qmodel>.list{margin-bottom:20px}
 </style>
 </head>
 <body>
@@ -407,19 +417,39 @@ async function renovacoes(){
 
 // ---------- Questionários ----------
 const TYPES={single_choice:'Múltipla escolha',number:'Número',text:'Texto livre',info:'Bloco de texto',scale:'Escala 1 a 5'};
+const QOPEN=new Set();
 async function questionarios(){
-  const qs=await q(sb.from('questionnaires').select('*, questionnaire_questions(*)').order('created_at'));
-  view().innerHTML=`<h1>Questionários</h1><p class="sub">Toque numa pergunta para editar. A pontuação de cada alternativa vai de 0 (pior) a 100 (melhor).</p>
-  ${qs.map(x=>`<div class="row" style="margin:34px 0 14px"><h2 style="margin:0">${esc(x.name)}</h2><span class="spacer"></span>
-     <label class="row meta"><input type="checkbox" data-score="${x.id}" ${x.show_score?'checked':''} style="width:auto"> Mostrar pontuação ao paciente no final</label>
-     <button class="btn gold" data-add="${x.id}">Adicionar pergunta ou bloco</button></div>
-   <div class="list">${x.questionnaire_questions.sort((a,b)=>a.position-b.position).map(qq=>`<div class="item"><div><div class="name" data-q="${qq.id}">${qq.position}. ${esc(qq.title)}</div><div class="meta">${esc(qq.prompt.length>110?qq.prompt.slice(0,110)+'…':qq.prompt)}${qq.type==='single_choice'?` · ${qq.options.length} alternativas`:''}</div></div><span class="meta">${TYPES[qq.type]}</span></div>`).join('')}</div>`).join('')}
-  ${qs.length?'':'<div class="empty">Nenhum questionário.</div>'}<div class="row" style="margin-top:20px"><button class="btn" id="dup">Criar cópia do Check-in de Elite</button></div>`;
-  dup.onclick=async()=>{await q(sb.rpc('create_checkin_elite_template'));toast('Cópia criada');questionarios()};
+  const qs=await q(sb.from('questionnaires').select('*, questionnaire_questions(*)').eq('active',true).order('created_at'));
+  const checkins=qs.filter(x=>x.kind==='checkin'), pre=qs.filter(x=>x.kind==='pre_consulta');
+  const ELITE='b696e6ea-3472-4c7d-b2d8-07b1d3b5500c';
+  const model=(x,isCheckin)=>{const list=x.questionnaire_questions.slice().sort((a,b)=>a.position-b.position);
+    return `<details class="qmodel box" data-id="${x.id}" ${QOPEN.has(x.id)?'open':''}>
+    <summary><div><div class="name">${esc(x.name.trim())}</div><div class="meta">${list.filter(y=>y.type!=='info').length} perguntas${x.id===ELITE?' · modelo padrão':''}</div></div></summary>
+    <div class="row" style="margin:14px 0 10px;gap:10px;flex-wrap:wrap">
+      <label class="row meta"><input type="checkbox" data-score="${x.id}" ${x.show_score?'checked':''} style="width:auto"> Mostrar pontuação ao paciente no final</label><span class="spacer"></span>
+      ${isCheckin?`<button class="btn ghost" data-ren="${x.id}">Renomear</button><button class="btn ghost" data-dupm="${x.id}">Duplicar modelo</button>`:''}
+      <button class="btn gold" data-add="${x.id}">Adicionar pergunta ou bloco</button></div>
+    <div class="list">${list.map(qq=>`<div class="item"><div><div class="name" data-q="${qq.id}">${qq.position}. ${esc(qq.title)}</div><div class="meta">${esc(qq.prompt.length>110?qq.prompt.slice(0,110)+'…':qq.prompt)}${qq.type==='single_choice'?` · ${qq.options.length} alternativas`:''}</div></div><span class="meta">${TYPES[qq.type]}</span></div>`).join('')||'<div class="empty">Nenhuma pergunta ainda. Use “Adicionar pergunta ou bloco”.</div>'}</div></details>`};
+  view().innerHTML=`<h1>Questionários</h1><p class="sub">Clique no modelo para ver as perguntas. Toque numa pergunta para editar. A pontuação de cada alternativa vai de 0 (pior) a 100 (melhor).</p>
+  <div class="row" style="margin:30px 0 12px"><h2 style="margin:0">Modelos de check-in</h2><span class="spacer"></span><button class="btn gold" id="newm">Novo modelo de check-in</button></div>
+  <div class="qmodels">${checkins.map(x=>model(x,true)).join('')||'<div class="empty">Nenhum modelo de check-in.</div>'}</div>
+  <h2 style="margin:34px 0 12px">Pré-consulta</h2>
+  <div class="qmodels">${pre.map(x=>model(x,false)).join('')||'<div class="empty">Nenhuma pré-consulta.</div>'}</div>`;
   const all=qs.flatMap(x=>x.questionnaire_questions);
+  view().querySelectorAll('details.qmodel').forEach(d=>d.addEventListener('toggle',()=>{d.open?QOPEN.add(d.dataset.id):QOPEN.delete(d.dataset.id)}));
   view().querySelectorAll('[data-q]').forEach(n=>n.onclick=()=>questionForm(all.find(x=>x.id===n.dataset.q)));
   view().querySelectorAll('[data-score]').forEach(c=>c.onchange=async()=>{await q(sb.from('questionnaires').update({show_score:c.checked}).eq('id',c.dataset.score));toast(c.checked?'Pontuação visível ao paciente':'Pontuação oculta do paciente')});
   view().querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const x=qs.find(y=>y.id===b.dataset.add);questionForm(null,x)});
+  view().querySelectorAll('[data-ren]').forEach(b=>b.onclick=async()=>{const x=qs.find(y=>y.id===b.dataset.ren);const n=prompt('Nome do modelo',x.name.trim());if(!n||!n.trim())return;
+    await q(sb.from('questionnaires').update({name:n.trim()}).eq('id',x.id));toast('Nome salvo');questionarios()});
+  view().querySelectorAll('[data-dupm]').forEach(b=>b.onclick=async()=>{const x=qs.find(y=>y.id===b.dataset.dupm);const n=prompt('Nome do novo modelo',x.name.trim()+' (cópia)');if(!n||!n.trim())return;
+    const nq=await q(sb.from('questionnaires').insert({name:n.trim(),kind:'checkin',description:x.description,default_frequency_days:x.default_frequency_days||7,default_window_hours:x.default_window_hours||48,active:true,show_score:x.show_score}).select('id').single());
+    const rows=x.questionnaire_questions.map(({id,created_at,owner_id,questionnaire_id,...r})=>({...r,questionnaire_id:nq.id}));
+    if(rows.length) await q(sb.from('questionnaire_questions').insert(rows));
+    QOPEN.add(nq.id);toast('Modelo duplicado');questionarios()});
+  newm.onclick=async()=>{const n=prompt('Nome do novo modelo de check-in (ex.: Check-in menopausa)');if(!n||!n.trim())return;
+    const nq=await q(sb.from('questionnaires').insert({name:n.trim(),kind:'checkin',default_frequency_days:7,default_window_hours:48,active:true}).select('id').single());
+    QOPEN.add(nq.id);toast('Modelo criado. Adicione as perguntas.');questionarios()};
 }
 const optRow=o=>`<div class="opt-r"><div class="r"><input class="ol" value="${esc(o.label)}" placeholder="Texto da alternativa"><input class="os" type="number" min="0" max="100" value="${o.score}" aria-label="Pontos"></div>
   <input class="oe" value="${esc(o.explanation||'')}" placeholder="Explicação para o paciente (opcional)"></div>`;
