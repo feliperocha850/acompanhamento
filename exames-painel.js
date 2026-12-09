@@ -101,7 +101,7 @@ function resForm(p,date,res){
   const cRow=(c={},k)=>`<div class="cr" style="display:grid;grid-template-columns:minmax(120px,1.6fr) 90px 60px 64px 64px;gap:6px;align-items:center;padding:3px 0">
      <input data-c="n" value="${esc(c.marker||'')}" placeholder="Nome do exame" style="padding:6px 8px"><input data-c="v" type="number" step="any" value="${c.value??''}" placeholder="Valor" style="padding:6px 8px">
      <input data-c="u" value="${esc(c.unit||'')}" placeholder="unid." style="padding:6px 6px"><input data-c="lo" type="number" step="any" value="${c.ref_min??''}" placeholder="mín" style="padding:6px 6px"><input data-c="hi" type="number" step="any" value="${c.ref_max??''}" placeholder="máx" style="padding:6px 6px"></div>`;
-  dlg.innerHTML=`<form method="dialog" id="rsf" class="grid" style="max-width:760px"><h2 style="margin:0">${date?'Editar resultados':'Lançar resultados de exames'}</h2>
+  dlg.innerHTML=`<form method="dialog" id="rsf" style="display:flex;flex-direction:column;gap:12px;width:min(760px,86vw)"><h2 style="margin:0">${date?'Editar resultados':'Lançar resultados de exames'}</h2>
    <p class="meta" style="margin:0">Preencha só os exames que vieram no laudo. As faixas já vêm sugeridas${p.sex?` para o sexo ${fem?'feminino':'masculino'}`:''}; ajuste pela faixa do laboratório quando for diferente.</p>
    <div class="row" style="gap:10px"><label class="f">Data da coleta<input type="date" name="dt" required value="${date||new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'})}"></label><span class="spacer"></span><span class="meta" id="rsc"></span></div>
    <div id="rsg" style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px">
