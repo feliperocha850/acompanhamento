@@ -39,12 +39,14 @@ async function planSection(p){
     q(sb.from('meal_plans').select('id,name,status,starts_on,published_at,target_kcal,updated_at,weekdays').eq('patient_id',p.id).order('created_at',{ascending:false})),
     q(sb.from('patient_goals').select('*').eq('patient_id',p.id).neq('status','dropped').order('created_at'))]);
   const ST={draft:'Rascunho',published:'Publicado',archived:'Arquivado'};
+  const gbox=document.getElementById('goalsSec');
   box.innerHTML=`<h2>Plano alimentar</h2>
   <div class="row" style="margin-bottom:12px"><button class="btn gold" id="npl">Novo plano</button><button class="btn" id="fpl">Usar cardápio pronto</button><span class="spacer"></span>
    <button class="btn ghost" id="cpl">Copiar link da área do paciente</button></div>
   <div class="list">${plans.length?plans.map(x=>`<div class="item"><div><div class="name" data-plan="${x.id}">${esc(x.name)}</div><div class="meta">${ST[x.status]}${x.weekdays?.length?` · ${daysLabel(x.weekdays)}`:''}${x.published_at?` em ${dt(x.published_at)}`:''}${x.target_kcal?` · meta ${fmt(x.target_kcal)} kcal`:''}</div></div>
-   <div class="row"><button class="btn ghost" data-dupl="${x.id}">Duplicar</button>${x.status==='published'?`<a class="btn" target="_blank" rel="noopener" href="${waLink(p,`Oi, ${p.full_name.split(' ')[0]}! Seu plano alimentar está aqui: ${patientUrl(p.access_token)}`)}">Enviar no WhatsApp</a>`:''}</div></div>`).join(''):'<div class="empty">Nenhum plano ainda. Comece do zero ou a partir de um cardápio pronto.</div>'}</div>
-  <h2>Metas</h2><div class="list">${goals.length?goals.map(g=>`<div class="item"><div><div style="${g.status==='done'?'text-decoration:line-through;color:var(--mute)':''}">${esc(g.title)}</div><div class="meta">${esc(g.details||'')}${g.due_on?` · até ${new Date(g.due_on+'T12:00').toLocaleDateString('pt-BR')}`:''}</div></div>
+   <div class="row"><button class="btn ghost" data-dupl="${x.id}">Duplicar</button>${x.status==='published'?`<a class="btn" target="_blank" rel="noopener" href="${waLink(p,`Oi, ${p.full_name.split(' ')[0]}! Seu plano alimentar está aqui: ${patientUrl(p.access_token)}`)}">Enviar no WhatsApp</a>`:''}</div></div>`).join(''):'<div class="empty">Nenhum plano ainda. Comece do zero ou a partir de um cardápio pronto.</div>'}</div>`;
+  const gb=gbox||box;
+  gb.innerHTML=`<h2>Metas</h2><div class="list">${goals.length?goals.map(g=>`<div class="item"><div><div style="${g.status==='done'?'text-decoration:line-through;color:var(--mute)':''}">${esc(g.title)}</div><div class="meta">${esc(g.details||'')}${g.due_on?` · até ${new Date(g.due_on+'T12:00').toLocaleDateString('pt-BR')}`:''}</div></div>
    <div class="row">${g.status==='active'?`<button class="btn ghost" data-gdone="${g.id}">Concluída</button>`:''}<button class="btn ghost" data-gdrop="${g.id}">Remover</button></div></div>`).join(''):'<div class="empty">Nenhuma meta.</div>'}</div>
   <form id="gform" class="row" style="margin-top:12px"><input name="title" placeholder="Nova meta (ex.: beber 2,5 L de água por dia)" required style="flex:2;min-width:220px"><input name="due" type="date" style="width:auto"><button class="btn">Adicionar meta</button></form>`;
   npl.onclick=async()=>{const id=await createBlankPlan({patient_id:p.id,name:`Plano ${new Date().toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}`});planEditor(id)};
@@ -52,8 +54,8 @@ async function planSection(p){
   cpl.onclick=()=>{navigator.clipboard.writeText(patientUrl(p.access_token));toast('Link copiado')};
   box.querySelectorAll('[data-plan]').forEach(n=>n.onclick=()=>planEditor(n.dataset.plan));
   box.querySelectorAll('[data-dupl]').forEach(b=>b.onclick=async()=>{const id=await q(sb.rpc('copy_meal_plan',{p_plan:b.dataset.dupl,p_patient:p.id}));toast('Plano duplicado');planEditor(id)});
-  box.querySelectorAll('[data-gdone]').forEach(b=>b.onclick=async()=>{await q(sb.from('patient_goals').update({status:'done'}).eq('id',b.dataset.gdone));planSection(p)});
-  box.querySelectorAll('[data-gdrop]').forEach(b=>b.onclick=async()=>{await q(sb.from('patient_goals').update({status:'dropped'}).eq('id',b.dataset.gdrop));planSection(p)});
+  gb.querySelectorAll('[data-gdone]').forEach(b=>b.onclick=async()=>{await q(sb.from('patient_goals').update({status:'done'}).eq('id',b.dataset.gdone));planSection(p)});
+  gb.querySelectorAll('[data-gdrop]').forEach(b=>b.onclick=async()=>{await q(sb.from('patient_goals').update({status:'dropped'}).eq('id',b.dataset.gdrop));planSection(p)});
   gform.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(gform));
     await q(sb.from('patient_goals').insert({patient_id:p.id,title:f.title.trim(),due_on:f.due||null}));toast('Meta adicionada');planSection(p)};
 }

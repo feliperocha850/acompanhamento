@@ -53,7 +53,7 @@ async function supPickPatient(by,models){
     const p=pats.find(x=>x.id===id);dlg.close();supEditor(id,p.full_name,by[id]?.items||[],models)};
 }
 
-async function supEditor(pid,pname,items,models){
+async function supEditor(pid,pname,items,models,after=suplementos){
   let list=items.map(i=>({name:i.name,dose:i.dose||'',timing:i.timing||'',notes:i.notes||''}));
   if(!list.length) list=[{name:'',dose:'',timing:'',notes:''}];
   const draw=()=>{
@@ -80,7 +80,7 @@ async function supEditor(pid,pname,items,models){
       try{
         await q(sb.from('supplement_prescriptions').delete().eq('patient_id',pid));
         if(clean.length) await q(sb.from('supplement_prescriptions').insert(clean.map((i,k)=>({...i,patient_id:pid,position:k}))));
-        dlg.close(); toast(clean.length?'Prescrição salva':'Prescrição removida'); suplementos();
+        dlg.close(); toast(clean.length?'Prescrição salva':'Prescrição removida'); after();
       }catch(err){console.error(err);toast('Não foi possível salvar: '+(err.message||err));sok.disabled=false}};
   };
   draw(); dlg.showModal();
@@ -147,4 +147,16 @@ async function guidelineForm(g){
       if(aud==='selected') await q(sb.from('guideline_patients').insert([...chosen].map(pid=>({guideline_id:saved.id,patient_id:pid}))));
       dlg.close(); toast('Orientação salva'); orientacoes();
     }catch(err){console.error(err);toast('Não foi possível salvar: '+(err.message||err));gok.disabled=false}};
+}
+
+// Seção "Suplementos" na ficha do paciente
+async function supSection(p){
+  const box=document.getElementById('supSec'); if(!box) return;
+  const [items,models]=await Promise.all([q(sb.from('supplement_prescriptions').select('*').eq('patient_id',p.id).order('position').order('created_at')),q(sb.from('supplement_models').select('*').order('name'))]);
+  box.innerHTML=`<h2>Suplementos</h2>
+   <div class="row" style="margin-bottom:12px"><button class="btn gold" id="spedit">${items.length?'Editar prescrição':'Prescrever suplementos'}</button>${items.length?'<button class="btn" id="spprint">Imprimir</button>':''}</div>
+   <div class="list">${items.length?items.map(i=>`<div class="item"><div><div class="name" style="cursor:default">${esc(i.name)}</div><div class="meta">${esc([i.dose,i.timing].filter(Boolean).join(' · ')||'sem dose definida')}${i.notes?' · '+esc(i.notes):''}</div></div></div>`).join(''):'<div class="empty">Nenhum suplemento prescrito.</div>'}</div>`;
+  spedit.onclick=()=>supEditor(p.id,p.full_name,items,models,()=>patientView(p.id));
+  const pp=document.getElementById('spprint'); if(pp) pp.onclick=async()=>{const w=window.open('','_blank');if(!w){toast('Permita janelas pop-up');return}
+    const prof=await loadProf();w.document.open();w.document.write(supDocHtml(items,p.full_name,prof));w.document.close()};
 }
