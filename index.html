@@ -286,11 +286,10 @@ async function patientView(id,focusDispatch){
    <div class="box"><h3>Plano contratado</h3>${svcNow?`<div class="meta">${esc(svcNow.services.name)} · ${new Date(svcNow.starts_on+'T12:00').toLocaleDateString('pt-BR')} a ${new Date(svcNow.ends_on+'T12:00').toLocaleDateString('pt-BR')}</div>`:'<div class="meta">Nenhum registrado.</div>'}<button class="btn" id="ns" style="margin-top:8px">Registrar plano</button></div>
   </div>
   <h2>Evolução</h2>${answered.length?'<div class="charts" id="ch"></div>':'<p class="meta">Os gráficos aparecem depois do primeiro check-in respondido.</p>'}
-  ${sel?`<h2>Check-in de ${dt(sel.answered_at||sel.sent_at)}${prev?` comparado com ${dt(prev.answered_at)}`:''}</h2>
-  <table><thead><tr><th>Pergunta</th>${prev?'<th>Anterior</th>':''}<th>Agora</th></tr></thead><tbody>
-  ${questions.filter(x=>x.questionnaire_id===sel.questionnaire_id&&x.type!=='info').map(qq=>{const n=val(sel,qq),o=val(prev,qq);
-    let cls=''; if(n?.n!=null&&o?.n!=null&&n.n!==o.n&&qq.type!=='number') cls=n.n>o.n?'up':'down';
-    return `<tr><td>${esc(qq.title)}</td>${prev?`<td class="meta">${esc(o?.txt??'—')}</td>`:''}<td class="${cls}">${esc(n?.txt??'—')}</td></tr>`}).join('')}
+  ${sel?`<h2>Check-in de ${dt(sel.answered_at||sel.sent_at)}</h2>
+  <table><thead><tr><th>Pergunta</th><th>Resposta</th></tr></thead><tbody>
+  ${questions.filter(x=>x.questionnaire_id===sel.questionnaire_id&&x.type!=='info').map(qq=>{const n=val(sel,qq);
+    return `<tr><td>${esc(qq.title)}</td><td>${esc(n?.txt??'—')}</td></tr>`}).join('')}
   </tbody></table>
   <div class="box" style="margin-top:16px"><h3>Revisão</h3>${sel.reviews?.length?`<p class="meta">Revisado em ${dth(sel.reviews[0].reviewed_at)}${sel.reviews[0].needs_plan_change?' · ajustar plano':''}</p><p>${esc(sel.reviews[0].note||'')}</p>`:
     `<textarea id="rn" placeholder="Anotação sobre este check-in (opcional)"></textarea><div class="row" style="margin-top:10px"><label class="row meta"><input type="checkbox" id="rc" style="width:auto"> Precisa ajustar o plano</label><span class="spacer"></span><button class="btn gold" id="rv">Marcar como revisado</button></div>`}</div>`:''}
