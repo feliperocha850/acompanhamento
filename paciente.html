@@ -67,6 +67,12 @@ h1,h2,.prompt{letter-spacing:.01em}
 .tab{white-space:nowrap;flex:1 0 74px;display:flex!important;flex-direction:column;align-items:center;gap:4px;padding:7px 6px!important;border:0!important;border-radius:12px!important;font-size:11.5px!important;color:var(--mute);background:none}
 .tab .ti{width:23px;height:23px;margin:0;vertical-align:0}
 .tab[aria-current=true]{background:rgba(95,220,152,.14)!important;color:var(--gold2)!important}
+.mrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:10px;cursor:pointer}
+.mrow:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.mrow .ti{width:26px;height:26px;margin:0;color:var(--gold);flex:none}.mrow b{font-size:16px}.mrow small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.mrow .go{margin-left:auto;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi .v{font:700 32px/1 "Barlow Condensed",sans-serif;color:var(--gold2)}.kpi .l{font-size:13px;color:var(--mute);margin-top:4px}.kpi .d{font-size:12.5px;color:var(--bone);margin-top:6px}
+.avt{width:100%;border-collapse:collapse;font-size:14px}.avt td,.avt th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}.avt th:first-child,.avt td:first-child{text-align:left}.avt th{color:var(--mute);font-weight:500;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -112,6 +118,52 @@ const DN=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 function planDays(x){const w=x.weekdays;if(!w||!w.length||w.length===7)return 'Todos os dias';const s=[...w].sort((a,b)=>a-b);
   if(s.length>2&&s.at(-1)-s[0]===s.length-1)return DN[s[0]-1]+' a '+DN[s.at(-1)-1];return s.map(d=>DN[d-1]).join(', ')}
 async function pickPlan(id){const {data}=await sb.rpc('patient_get_plan',{p_token:token,p_plan:id});if(data){D.plan=data.plan;D.plans=data.plans;opt={};draw()}}
+
+const IC={plano:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4.5-3.5 8H17"/>',diario:'<path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2V5zM5 20a2 2 0 0 0 2 1h12v-3M9 7h6"/>',
+ avaliacao:'<circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6m0 0-3.2 6m3.2-6 3.2 6"/>',metas:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+ mais:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
+ fotos:'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.3"/>',compras:'<path d="M3 4h2.5l2 10h10l2-7H6.5"/><circle cx="9" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/>',
+ exames:'<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v2.5H9zM9 12.5l1.7 1.7L14.5 10.5M9 17.5h6"/>',materiais:'<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+ aulas:'<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',bonus:'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M4 13h16M12 9c-2.5 0-4-1-4-2.5S9.5 4 12 9c2.5-5 4-3.5 4-2.5S14.5 9 12 9z"/>'};
+const ico=k=>`<svg class="ti" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const MORE=['mais','fotos','compras','exames','materiais'];
+let AV=null, matCat=null;
+async function avMount(){const {data}=await sb.rpc('patient_assessment',{p_token:token});AV=data?.rows||[];draw()}
+const nf=(x,d=1)=>x==null||x===''?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:d});
+const dBR=s=>new Date(s+'T12:00').toLocaleDateString('pt-BR');
+function dlt(a,b,u,d=1){if(a==null||b==null)return '';const v=Number(a)-Number(b);if(!isFinite(v)||Math.abs(v)<0.05)return `<div class="d">igual à anterior</div>`;return `<div class="d">${v>0?'+':'−'}${nf(Math.abs(v),d)} ${u} desde a anterior</div>`}
+function spark(rows,key,title,u){const pts=rows.filter(r=>r[key]!=null).slice(0,12).reverse();if(pts.length<2)return '';
+  const v=pts.map(r=>Number(r[key])),mn=Math.min(...v),mx=Math.max(...v),W=320,H=96,px=14,py=16,sx=i=>px+i*(W-2*px)/(pts.length-1),sy=y=>mx===mn?H/2:H-py-(y-mn)/(mx-mn)*(H-2*py);
+  const path=pts.map((r,i)=>`${i?'L':'M'}${sx(i).toFixed(1)} ${sy(v[i]).toFixed(1)}`).join('');
+  return `<div class="card"><b>${title}</b><svg viewBox="0 0 ${W} ${H+14}" style="width:100%;margin-top:8px" role="img" aria-label="${title}"><path d="${path}" fill="none" stroke="#5fdc98" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${pts.map((r,i)=>`<circle cx="${sx(i).toFixed(1)}" cy="${sy(v[i]).toFixed(1)}" r="3.4" fill="#5fdc98"/>`).join('')}
+   <text x="${px}" y="${H+10}" font-size="10" fill="#a1a6a4">${dBR(pts[0].measured_on).slice(0,5)}</text><text x="${W-px}" y="${H+10}" font-size="10" fill="#a1a6a4" text-anchor="end">${dBR(pts.at(-1).measured_on).slice(0,5)}</text>
+   <text x="${sx(pts.length-1).toFixed(1)}" y="${(sy(v.at(-1))-8).toFixed(1)}" font-size="11" font-weight="700" fill="#8ff0bb" text-anchor="end">${nf(v.at(-1))} ${u}</text></svg></div>`}
+function avHtml(rows){
+  if(!rows.length) return '<p class="empty">Sua avaliação física ainda não foi registrada. Assim que o Felipe fizer, ela aparece aqui.</p>';
+  const a=rows[0],b=rows[1]||{},bmi=a.weight_kg&&a.height_cm?Number(a.weight_kg)/Math.pow(Number(a.height_cm)/100,2):null;
+  const CL={cintura:'Cintura',abdomen:'Abdômen',quadril:'Quadril',torax:'Tórax',braco_rel:'Braço relaxado',braco_con:'Braço contraído',antebraco:'Antebraço',coxa:'Coxa',panturrilha:'Panturrilha',pescoco:'Pescoço'};
+  const ci=Object.entries(CL).filter(([k])=>a.circumferences?.[k]!=null);
+  return `<p class="muted">Última avaliação em ${dBR(a.measured_on)}</p>
+  <div class="kpis">
+   <div class="kpi"><div class="v">${nf(a.weight_kg)} kg</div><div class="l">Peso</div>${dlt(a.weight_kg,b.weight_kg,'kg')}</div>
+   <div class="kpi"><div class="v">${nf(a.body_fat_pct)}%</div><div class="l">Gordura corporal</div>${dlt(a.body_fat_pct,b.body_fat_pct,'p.p.')}</div>
+   <div class="kpi"><div class="v">${nf(a.lean_mass_kg)} kg</div><div class="l">Massa magra</div>${dlt(a.lean_mass_kg,b.lean_mass_kg,'kg')}</div>
+   <div class="kpi"><div class="v">${nf(a.fat_mass_kg)} kg</div><div class="l">Massa de gordura</div>${dlt(a.fat_mass_kg,b.fat_mass_kg,'kg')}</div>
+   <div class="kpi"><div class="v">${nf(a.height_cm,0)} cm</div><div class="l">Altura</div></div>
+   <div class="kpi"><div class="v">${nf(bmi)}</div><div class="l">IMC</div></div></div>
+  ${spark(rows,'weight_kg','Evolução do peso','kg')}${spark(rows,'body_fat_pct','Evolução da gordura corporal','%')}${spark(rows,'lean_mass_kg','Evolução da massa magra','kg')}
+  ${ci.length?`<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">Medidas (cm)</h2><table class="avt"><tr><th></th><th>${dBR(a.measured_on).slice(0,5)}</th>${rows[1]?`<th>${dBR(b.measured_on).slice(0,5)}</th><th>Variação</th>`:''}</tr>
+   ${ci.map(([k,l])=>{const x=a.circumferences[k],y=b.circumferences?.[k],v=y!=null?Number(x)-Number(y):null;return `<tr><td>${l}</td><td><b>${nf(x)}</b></td>${rows[1]?`<td>${nf(y)}</td><td>${v==null?'—':(v>0?'+':v<0?'−':'')+nf(Math.abs(v))}</td>`:''}</tr>`}).join('')}</table></section>`:''}
+  ${a.notes?`<div class="notes"><b>Observações do Felipe</b>\n${esc(a.notes)}</div>`:''}
+  ${rows.length>1?`<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">Histórico</h2><table class="avt"><tr><th>Data</th><th>Peso</th><th>Gordura</th><th>Massa magra</th></tr>${rows.map(r=>`<tr><td>${dBR(r.measured_on)}</td><td>${nf(r.weight_kg)} kg</td><td>${r.body_fat_pct==null?'—':nf(r.body_fat_pct)+'%'}</td><td>${r.lean_mass_kg==null?'—':nf(r.lean_mass_kg)+' kg'}</td></tr>`).join('')}</table></section>`:''}`}
+function maisHtml(){
+  const gs={};for(const m of MAT)(gs[m.category||'Outros']||=[]).push(m);
+  const row=(go,cat,k,t,sub)=>`<button class="mrow" data-go="${go}"${cat!=null?` data-cat="${esc(cat)}"`:''}>${ico(k)}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="go" aria-hidden="true">›</span></button>`;
+  const ck=n=>/aula|curso|v[ií]deo/i.test(n)?'aulas':/b[oô]nus/i.test(n)?'bonus':'materiais';
+  return row('fotos',null,'fotos','Fotos','Suas fotos de evolução')+row('compras',null,'compras','Lista de compras','Do seu plano alimentar')
+   +(EX?.requests?.length?row('exames',null,'exames','Exames','Pedidos de exames'):'')
+   +Object.keys(gs).map(c=>row('materiais',c,ck(c),c,gs[c].length+(gs[c].length>1?' itens':' item'))).join('')
+   +(MAT.length?'':'<p class="obs" style="margin-top:14px">Aulas, bônus e materiais do Felipe vão aparecer aqui.</p>')}
 function draw(){
   const p=D.plan;
   const goalsN=D.goals.filter(x=>x.status==='active').length;
@@ -131,7 +183,7 @@ function draw(){
        ${m.notes&&its.length?`<p class="obs" style="margin-top:8px">${esc(m.notes)}</p>`:''}</section>`}).join('')
       +(p.supplements.length?`<section class="meal"><h2>Suplementos</h2>${p.supplements.map(s=>`<div class="card"><b>${esc(s.name)}</b>${s.dose?` · ${esc(s.dose)}`:''}${s.timing?`<div class="obs">${esc(s.timing)}</div>`:''}${s.notes?`<div class="obs">${esc(s.notes)}</div>`:''}</div>`).join('')}</section>`:'');
   }else if(view==='materiais'){
-    const gs={}; for(const m of MAT)(gs[m.category||'Outros'] ||= []).push(m);
+    const gs={}; for(const m of MAT.filter(m=>matCat==null||(m.category||'Outros')===matCat))(gs[m.category||'Outros'] ||= []).push(m);
     body=Object.keys(gs).map(g=>`<section class="meal" style="padding:16px 0"><h2 style="font-size:22px">${esc(g)}</h2>${gs[g].map(m=>{
       const vid=m.kind==='link'&&/youtu\.?be/i.test(m.url||''), lbl=vid?'Assistir':m.kind==='link'?'Abrir link':/pdf/i.test(m.mime||m.file_name||'')?'Abrir PDF':'Abrir';
       return `<div class="card"><b>${esc(m.title)}</b>${m.description?`<div class="obs" style="white-space:pre-line">${esc(m.description)}</div>`:''}
@@ -142,6 +194,10 @@ function draw(){
       ${r.notes?`<div class="notes"><b>Preparo</b>\n${esc(r.notes)}</div>`:''}
       <button class="dbtn" data-exd="${k}">Abrir pedido para imprimir ou salvar em PDF</button></section>`).join('')
       +'<p class="obs" style="margin-top:14px">Quando sair o resultado, envie para o Felipe pelo WhatsApp.</p>';
+  }else if(view==='mais'){
+    body=maisHtml();
+  }else if(view==='avaliacao'){
+    body=AV===null?'<p class="empty">Carregando…</p>':avHtml(AV);
   }else if(view==='diario'){
     body='<div id="diaryBox"><p class="empty">Carregando…</p></div>';
   }else if(view==='fotos'){
@@ -157,11 +213,15 @@ function draw(){
   }else{
     body=D.goals.length?D.goals.map(x=>`<div class="card goal ${x.status==='done'?'done':''}"><span class="dot" aria-hidden="true"></span><div><div class="tt">${esc(x.title)}</div>${x.details?`<div class="obs">${esc(x.details)}</div>`:''}${x.due_on?`<div class="obs">Até ${new Date(x.due_on+'T12:00').toLocaleDateString('pt-BR')}</div>`:''}${x.status==='done'?'<div class="obs">Concluída</div>':''}</div></div>`).join(''):'<p class="empty">Nenhuma meta por enquanto.</p>';
   }
+  if(MORE.includes(view)&&view!=='mais') body=`<p style="margin:0 0 10px"><button class="ot" id="backmais">‹ Mais</button></p>`+body;
   app.innerHTML=`<header><span class="brand"><span class="mk-row"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a3.5 3.5 0 0 1-1.2-6.6 3.6 3.6 0 0 1 6.2-2.4 3.6 3.6 0 0 1 6.2 2.4A3.5 3.5 0 0 1 17 14z"/><path d="M10.2 14 9.6 21h4.8l-.6-7"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="4.6" r="1.8"/><path d="M13.2 8.6 10.6 13.4M13.2 8.6l3.6 2.2 2.4-1.2M13.2 8.6 9.2 10.2 7.6 13M10.6 13.4l3.8 2.4-.8 5M10.6 13.4l-3 1.6-1.9 4"/></svg></span><span class="wm">Método <b>ELITE</b></span></span></header>
    <h1>Olá, ${esc(D.patient_first_name)}.</h1><p class="muted">${p?`${esc(p.name)}${p.starts_on?` · desde ${new Date(p.starts_on+'T12:00').toLocaleDateString('pt-BR')}`:''}`:''}</p>
-   <nav class="tabs"><button class="tab" data-v="plano" aria-current="${view==='plano'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4.5-3.5 8H17"/></svg>Plano alimentar</button><button class="tab" data-v="diario" aria-current="${view==='diario'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2V5zM5 20a2 2 0 0 0 2 1h12v-3M9 7h6"/></svg>Diário</button><button class="tab" data-v="fotos" aria-current="${view==='fotos'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.3"/></svg>Fotos</button><button class="tab" data-v="compras" aria-current="${view==='compras'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2 10h10l2-7H6.5"/><circle cx="9" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></svg>Lista de compras</button>${MAT.length?`<button class="tab" data-v="materiais" aria-current="${view==='materiais'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Materiais</button>`:''}${EX?.requests?.length?`<button class="tab" data-v="exames" aria-current="${view==='exames'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v2.5H9zM9 12.5l1.7 1.7L14.5 10.5M9 17.5h6"/></svg>Exames</button>`:''}<button class="tab" data-v="metas" aria-current="${view==='metas'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>Metas${goalsN?` (${goalsN})`:''}</button></nav>
+   <nav class="tabs">${[['plano','Plano'],['diario','Diário'],['avaliacao','Avaliação'],['metas','Metas'+(goalsN?` (${goalsN})`:'')],['mais','Mais']].map(([k,l])=>`<button class="tab" data-v="${k}" aria-current="${k==='mais'?MORE.includes(view):view===k}">${ico(k)}${l}</button>`).join('')}</nav>
    ${body}<p class="foot">Dúvidas sobre o plano? Fale com o Felipe pelo WhatsApp.</p>`;
-  app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.v;draw()});
+  app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.v;matCat=null;draw();window.scrollTo(0,0)});
+  if(view==='avaliacao'&&AV===null) avMount();
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{view=b.dataset.go;matCat=b.dataset.cat??null;draw();window.scrollTo(0,0)});
+  const bm=document.getElementById('backmais'); if(bm) bm.onclick=()=>{view='mais';matCat=null;draw()};
   if(view==='diario') DI?diaryDraw():diaryMount();
   if(view==='fotos') FT?fotosDraw():fotosMount();
   app.querySelectorAll('[data-exd]').forEach(b=>b.onclick=()=>openExamDoc(EX.requests[+b.dataset.exd],EX.patient_name,EX.professional));
