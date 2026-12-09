@@ -95,13 +95,13 @@ function resForm(p,date,res){
   const customs=cur.filter(r=>!known.has(r.marker));
   const refOf=m=>fem?[m[5],m[6]]:[m[3],m[4]];
   const rowHtml=(m,i)=>{const c=byName[m[1]],[lo,hi]=c?[c.ref_min,c.ref_max]:refOf(m);
-    return `<div class="rr" data-m="${i}" style="display:grid;grid-template-columns:minmax(120px,1.6fr) 90px 60px 64px 64px;gap:6px;align-items:center;padding:3px 0">
+    return `<div class="rr" data-m="${i}" style="display:grid;grid-template-columns:minmax(110px,1.6fr) minmax(70px,90px) 62px minmax(54px,66px) minmax(54px,66px);gap:6px;align-items:center;padding:3px 0">
      <span style="font-size:13px">${esc(m[1])}</span><input type="number" step="any" name="v${i}" value="${c?c.value:''}" placeholder="Valor" style="padding:6px 8px">
      <span class="meta" style="font-size:12px">${esc(m[2])}</span><input type="number" step="any" name="lo${i}" value="${lo??''}" placeholder="mín" style="padding:6px 6px"><input type="number" step="any" name="hi${i}" value="${hi??''}" placeholder="máx" style="padding:6px 6px"></div>`};
-  const cRow=(c={},k)=>`<div class="cr" style="display:grid;grid-template-columns:minmax(120px,1.6fr) 90px 60px 64px 64px;gap:6px;align-items:center;padding:3px 0">
+  const cRow=(c={},k)=>`<div class="cr" style="display:grid;grid-template-columns:minmax(110px,1.6fr) minmax(70px,90px) 62px minmax(54px,66px) minmax(54px,66px);gap:6px;align-items:center;padding:3px 0">
      <input data-c="n" value="${esc(c.marker||'')}" placeholder="Nome do exame" style="padding:6px 8px"><input data-c="v" type="number" step="any" value="${c.value??''}" placeholder="Valor" style="padding:6px 8px">
      <input data-c="u" value="${esc(c.unit||'')}" placeholder="unid." style="padding:6px 6px"><input data-c="lo" type="number" step="any" value="${c.ref_min??''}" placeholder="mín" style="padding:6px 6px"><input data-c="hi" type="number" step="any" value="${c.ref_max??''}" placeholder="máx" style="padding:6px 6px"></div>`;
-  dlg.innerHTML=`<form method="dialog" id="rsf" style="display:flex;flex-direction:column;gap:12px;width:min(760px,86vw)"><h2 style="margin:0">${date?'Editar resultados':'Lançar resultados de exames'}</h2>
+  dlg.innerHTML=`<form method="dialog" id="rsf" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">${date?'Editar resultados':'Lançar resultados de exames'}</h2>
    <p class="meta" style="margin:0">Preencha só os exames que vieram no laudo. As faixas já vêm sugeridas${p.sex?` para o sexo ${fem?'feminino':'masculino'}`:''}; ajuste pela faixa do laboratório quando for diferente.</p>
    <div class="row" style="gap:10px"><label class="f">Data da coleta<input type="date" name="dt" required value="${date||new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'})}"></label><span class="spacer"></span><span class="meta" id="rsc"></span></div>
    <div id="rsg" style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px">
@@ -110,7 +110,7 @@ function resForm(p,date,res){
     <details ${customs.length?'open':''} style="padding:6px 0"><summary style="cursor:pointer;font-weight:700">Outros exames</summary><div id="rsco">${customs.map(c=>cRow(c)).join('')}</div><button type="button" class="btn ghost" id="rsadd" style="margin-top:6px">Adicionar outro exame</button></details></div>
    <label class="row meta"><input type="checkbox" name="vis" ${cur.length&&cur.every(r=>!r.visible_to_patient)?'':'checked'} style="width:auto"> Mostrar na área do paciente</label>
    <div class="row" style="justify-content:flex-end">${date?'<button type="button" class="btn ghost danger" id="rsdel">Excluir coleta</button><span class="spacer"></span>':''}<button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="save">Salvar resultados</button></div></form>`;
-  dlg.showModal();
+  dlg.style.width='min(760px,94vw)'; dlg.addEventListener('close',()=>{dlg.style.width=''},{once:true}); dlg.showModal();
   const count=()=>{const n=EXAM_MARKERS.filter((m,i)=>rsf['v'+i].value!=='').length+[...rsco.querySelectorAll('.cr')].filter(r=>r.querySelector('[data-c=n]').value.trim()&&r.querySelector('[data-c=v]').value!=='').length; rsc.textContent=n?`${n} ${n===1?'resultado':'resultados'}`:''};
   rsg.addEventListener('input',count); count();
   rsadd.onclick=()=>{rsco.insertAdjacentHTML('beforeend',cRow());rsco.lastElementChild.querySelector('input').focus()};
