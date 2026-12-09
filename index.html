@@ -471,7 +471,7 @@ function questionForm(qq,qn){
 <script>start();</script>
 <script>
 // Seções da ficha do paciente que abrem e fecham ao clicar no título
-(()=>{const FOLD=['evolução','avaliação por fotos','antropometria','metas','pedidos de exames'],OPEN=new Set();
+(()=>{const FOLD=['evolução','diário e água','avaliação por fotos','antropometria','gasto energético','plano alimentar','metas','pedidos de exames','histórico de check-ins'],OPEN=new Set();
  const isHead=n=>n.nodeType===1&&(n.tagName==='H2'||(n.classList.contains('row')&&n.querySelector(':scope > h2')));
  function fold(){const root=document.getElementById('view'); if(!root) return;
   root.querySelectorAll('h2').forEach(h=>{ if(h.closest('details.fold')) return;
