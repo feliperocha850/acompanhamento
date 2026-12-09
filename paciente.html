@@ -98,13 +98,18 @@ function textMeal(t){const [main,subs]=t.split(/\n\s*\nRefeições substitutas:\
   const li=l=>l.startsWith('Observação:')?`<p class="obs" style="margin-top:8px">${esc(l)}</p>`:/^— Opção/.test(l)?`<p class="ot" style="display:inline-block;margin:10px 0 4px">${esc(l.slice(2))}</p>`:`<li><div class="food"><b>${esc(l)}</b></div></li>`;
   const block=x=>x.split('\n').filter(Boolean).map(li).join('').replace(/(<li>.*?<\/li>)+/gs,m=>`<ul>${m}</ul>`);
   return block(main)+(subs?`<details style="margin-top:10px"><summary class="obs" style="cursor:pointer">Ver refeições substitutas</summary>${block(subs)}</details>`:'')}
+const DN=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+function planDays(x){const w=x.weekdays;if(!w||!w.length||w.length===7)return 'Todos os dias';const s=[...w].sort((a,b)=>a-b);
+  if(s.length>2&&s.at(-1)-s[0]===s.length-1)return DN[s[0]-1]+' a '+DN[s.at(-1)-1];return s.map(d=>DN[d-1]).join(', ')}
+async function pickPlan(id){const {data}=await sb.rpc('patient_get_plan',{p_token:token,p_plan:id});if(data){D.plan=data.plan;D.plans=data.plans;opt={};draw()}}
 function draw(){
   const p=D.plan;
   const goalsN=D.goals.filter(x=>x.status==='active').length;
   let body='';
   if(view==='plano'){
+    const pls=D.plans||[], dtabs=pls.length>1?`<div class="otabs" role="tablist" style="margin-bottom:14px">${pls.map(x=>`<button class="ot" role="tab" aria-current="${x.id===p?.id}" data-pl="${x.id}">${esc(planDays(x))}</button>`).join('')}</div>`:'';
     if(!p) body='<p class="empty">Seu plano ainda não foi publicado. Assim que estiver pronto, ele aparece aqui.</p>';
-    else body=`${p.notes?`<div class="notes">${esc(p.notes)}</div>`:''}`+p.meals.map((m,k)=>{
+    else body=dtabs+`${p.notes?`<div class="notes">${esc(p.notes)}</div>`:''}`+p.meals.map((m,k)=>{
       const opts=[...new Set(m.items.map(i=>i.option_no))].sort(); const cur=opt[k]??opts[0];
       const its=m.items.filter(i=>i.option_no===cur);
       return `<section class="meal"><div class="meal-h"><h2>${esc(m.name)}</h2>${m.time_hint?`<span class="t">${esc(m.time_hint)}</span>`:''}</div>
@@ -151,6 +156,7 @@ function draw(){
   if(view==='fotos') FT?fotosDraw():fotosMount();
   app.querySelectorAll('[data-exd]').forEach(b=>b.onclick=()=>openExamDoc(EX.requests[+b.dataset.exd],EX.patient_name,EX.professional));
   app.querySelectorAll('.ot[data-k]').forEach(b=>b.onclick=()=>{opt[b.dataset.k]=+b.dataset.o;draw()});
+  app.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>pickPlan(b.dataset.pl));
   app.querySelectorAll('.ot[data-d]').forEach(b=>b.onclick=()=>{days=+b.dataset.d;draw()});
   app.querySelectorAll('[data-ck]').forEach(c=>c.onchange=()=>{checked[c.dataset.ck]=c.checked;try{localStorage.setItem(ckKey(),JSON.stringify(checked))}catch{};draw()});
   const cc=document.getElementById('ckclr'); if(cc) cc.onclick=()=>{checked={};try{localStorage.removeItem(ckKey())}catch{};draw()};
