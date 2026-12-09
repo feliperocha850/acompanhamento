@@ -24,13 +24,14 @@ async function checkins(){
   const byName=(a,b)=>(a.patients.full_name).localeCompare(b.patients.full_name,'pt');
   todo.sort((a,b)=>new Date(b.answered_at)-new Date(a.answered_at)); waiting.sort((a,b)=>new Date(a.due_at)-new Date(b.due_at)); done.sort(byName);
   const pre=rq.filter(r=>r.kind==='pre_consulta');
+  const AL=c=>`<svg viewBox="0 0 24 24" aria-label="Sem resposta" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px;fill:none;stroke:${c};stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17.2v.1"/></svg>`;
   const tile=(n,l,c)=>`<div class="box" style="padding:16px"><div class="score" style="text-align:left;${c||''}">${n}</div><div class="meta">${l}</div></div>`;
   view().innerHTML=`<h1>Pendências</h1><p class="sub">Check-ins: quem respondeu, quem ainda não respondeu e o que falta você analisar. Vale o ciclo de cada paciente (semanal ou quinzenal).</p>
-   <div class="grid" style="margin-bottom:8px">${tile(todo.length,'responderam e esperam sua análise','color:var(--gold2)')}<a href="#naoresp" id="tnr" style="text-decoration:none;color:inherit">${tile(noResp,'ainda não responderam (veja os nomes abaixo)')}</a>${tile(done.length,'já analisados neste ciclo')}</div>
+   <div class="grid" style="margin-bottom:8px">${tile(todo.length,'responderam e esperam sua análise','color:var(--gold2)')}<div id="tnr" role="button" tabindex="0" style="cursor:pointer">${tile(noResp,'ainda não responderam. Clique para ver os nomes','color:var(--red)')}</div>${tile(done.length,'já analisados neste ciclo')}</div>
    <h2>Para analisar <span class="meta">(${todo.length})</span></h2>
    <div class="list">${todo.length?todo.map(d=>`<div class="item"><div><div class="name" data-p="${d.patient_id}" data-d="${d.id}">${esc(d.patients.full_name)}</div><div class="meta">Respondeu ${dth(d.answered_at)}</div></div><div class="row"><span class="score">${d.score??''}</span><button class="btn gold" data-an="${d.patient_id}|${d.id}">Analisar</button></div></div>`).join(''):'<div class="empty">Nenhum check-in esperando análise.</div>'}</div>
    <h2 id="naoresp">Ainda não responderam <span class="meta">(${noResp})</span></h2>
-   <div class="list">${waiting.length?waiting.map(d=>{const late=new Date(d.due_at)<new Date(),sent=d.whatsapp_status!=='queued';return `<div class="item"><div><div class="name" data-p="${d.patient_id}">${esc(d.patients.full_name)}</div>
+   <div class="list">${waiting.length?waiting.map(d=>{const late=new Date(d.due_at)<new Date(),sent=d.whatsapp_status!=='queued';return `<div class="item"><div><div class="name" data-p="${d.patient_id}">${AL(late?'#c4443c':'#d9a21b')}${esc(d.patients.full_name)}</div>
       <div class="meta">${sent?`Enviado ${dt(d.sent_at)}`:'Ainda não enviado'} · ${late?'<span class="risk">prazo vencido</span> ':''}prazo ${dth(d.due_at)}${d.status==='partial'?' · respondeu parte':''}</div></div>
       <div class="row"><button class="btn ghost" data-cp="${d.id}">Copiar link</button><a class="btn" target="_blank" rel="noopener" href="${waLink(d.patients,sent?`Oi, ${d.patients.full_name.split(' ')[0]}! Passando pra lembrar do seu check-in. Leva poucos minutos: ${checkinUrl(d.patients.access_token,d.id)}`:checkinMsg(d.patients,d))}">${sent?'Lembrar no WhatsApp':'Enviar no WhatsApp'}</a></div></div>`}).join(''):'<div class="empty">Todo mundo respondeu.</div>'}</div>
    ${pre.length?`<h2>Pré-consultas para analisar <span class="meta">(${pre.length})</span></h2><div class="list">${pre.map(r=>`<div class="item"><div><div class="name" data-p="${r.patient_id}" data-d="${r.dispatch_id}">${esc(r.full_name)}</div><div class="meta">Respondeu ${dth(r.answered_at)}</div></div></div>`).join('')}</div>`:''}
@@ -42,6 +43,6 @@ async function checkins(){
     if(!qid){toast('Crie um questionário primeiro');return}
     const d=await q(sb.from('questionnaire_dispatches').insert({patient_id:x.p.id,questionnaire_id:qid,assignment_id:a?.id||null,due_at:new Date(Date.now()+(a?.window_hours||48)*36e5).toISOString(),whatsapp_status:'sent'}).select().single());
     window.open(waLink(x.p,checkinMsg(x.p,d)),'_blank','noopener'); checkins()});
-  const tn=document.getElementById('tnr'); if(tn) tn.onclick=e=>{e.preventDefault();document.getElementById('naoresp').scrollIntoView({behavior:'smooth'})};
+  const tn=document.getElementById('tnr'); if(tn){const go=()=>{const h=document.getElementById('naoresp');window.scrollTo({top:h.getBoundingClientRect().top+window.scrollY-20,behavior:'smooth'})};tn.onclick=go;tn.onkeydown=e=>{if(e.key==='Enter')go()}}
   view().querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const d=waiting.find(x=>x.id===b.dataset.cp);navigator.clipboard.writeText(checkinUrl(d.patients.access_token,d.id));toast('Link copiado')});
 }
