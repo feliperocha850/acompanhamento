@@ -320,6 +320,7 @@ async function patientView(id,focusDispatch){
   <div id="energySec"></div>
   <div id="goalsSec"></div>
   <div id="anthroSec"></div>
+  <div id="matSec"></div>
   <div id="examSec"></div>
   <h2>Evolução</h2>${answered.length?'<div class="charts" id="ch"></div>':'<p class="meta">Os gráficos aparecem depois do primeiro check-in respondido.</p>'}
   ${sel?`<h2>Check-in de ${dt(sel.answered_at||sel.sent_at)}</h2>
@@ -333,7 +334,7 @@ async function patientView(id,focusDispatch){
   <div id="photoSec"></div>`;
 
   preSection(p,pre,qById,focusDispatch);
-  diarySection(p); photoSection(p); anthroSection(p); energySection(p); planSection(p); supSection(p); examSection(p);
+  diarySection(p); photoSection(p); anthroSection(p); matrizSection(p); energySection(p); planSection(p); supSection(p); examSection(p);
   spre.onclick=async()=>{const qq=(await q(sb.from('questionnaires').select('id,default_window_hours').eq('kind','pre_consulta').eq('active',true).order('created_at').limit(1)))[0];
     if(!qq){toast('Crie um questionário de pré-consulta primeiro');return}
     const open=pre.find(d=>['open','partial'].includes(d.status)&&new Date(d.due_at)>new Date());
@@ -514,6 +515,7 @@ function questionForm(qq,qn){
 <script src="fotos-comparar.js?v=202612082330"></script>
 <script src="fotos-painel.js?v=202612082330"></script>
 <script src="exames.js?v=202612092100"></script>
+<script src="matriz.js?v=202612092200"></script>
 <script src="exames-painel.js?v=202612092140"></script>
 <script src="materiais.js?v=202612082330"></script>
 <script src="prescricoes.js?v=202612091600"></script>
@@ -522,7 +524,7 @@ function questionForm(qq,qn){
 <script>start();</script>
 <script>
 // Seções da ficha do paciente que abrem e fecham ao clicar no título
-(()=>{const FOLD=['evolução','diário e água','avaliação por fotos','antropometria','gasto energético','plano alimentar','suplementos','metas','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set();
+(()=>{const FOLD=['evolução','diário e água','avaliação por fotos','antropometria','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set();
  const isHead=n=>n.nodeType===1&&(n.tagName==='H2'||(n.classList.contains('row')&&n.querySelector(':scope > h2')));
  function fold(){const root=document.getElementById('view'); if(!root) return;
   root.querySelectorAll('h2').forEach(h=>{ if(h.closest('details.fold')) return;
