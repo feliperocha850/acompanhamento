@@ -122,6 +122,10 @@ table.items td{font-size:14px}.fname{font-weight:700}.subs{display:flex;flex-wra
 .qmodel>summary .name{font-weight:700;font-size:16px}
 .qmodel>.row,.qmodel>.list{margin-left:20px;margin-right:20px}
 .qmodel>.list{margin-bottom:20px}
+
+.tl{display:flex;align-items:center;gap:12px}
+.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.85}
+.tab[aria-current=true] .ti{stroke:var(--gold);opacity:1}
 </style>
 </head>
 <body>
@@ -171,10 +175,12 @@ async function render(){
     sb.from('questionnaire_dispatches').select('id',{count:'exact',head:true}).eq('whatsapp_status','queued').in('status',['open','partial']),
     sb.from('v_review_queue').select('dispatch_id',{count:'exact',head:true})]);
   counts.hoje=(queued.count||0)+(review.count||0);
+  const TI={"hoje": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15\" rx=\"2.5\"/><path d=\"M3.5 10h17M8 3v4M16 3v4M9.5 15l2 2 3.5-3.8\"/>", "pacientes": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><circle cx=\"17.5\" cy=\"9\" r=\"2.4\"/><path d=\"M17 14.6c2.4.1 4 1.8 4 4.4\"/>", "ranking": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5v1.5A3 3 0 0 0 8 10.5M16 6h3.5v1.5a3 3 0 0 1-3.5 3M12 13v4M8.5 20h7M10 17h4\"/>", "renovacoes": "<path d=\"M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4\"/>", "questionarios": "<rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"2.5\"/><path d=\"M9 4h6v2.5H9zM9 12.5l1.7 1.7L14.5 10.5M9 17.5h6\"/>", "cardapios": "<path d=\"M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4.5-3.5 8H17\"/>", "receitas": "<path d=\"M7 14a3.5 3.5 0 0 1-.5-6.9A4.5 4.5 0 0 1 12 4a4.5 4.5 0 0 1 5.5 3.1A3.5 3.5 0 0 1 17 14M7 14v6h10v-6M7 17.5h10\"/>", "materiais": "<path d=\"M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2V5zM5 20a2 2 0 0 0 2 1h12v-3M9 7h6\"/>", "alimentos": "<path d=\"M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z\"/><path d=\"M12 7.5c0-2 1-3.2 2.6-3.8\"/>", "sair": "<path d=\"M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9.5\"/>"};
+  const ti=k=>`<svg class="ti" viewBox="0 0 24 24" aria-hidden="true">${TI[k]}</svg>`;
   const tabs=[['hoje','Hoje'],['pacientes','Pacientes'],['ranking','Ranking'],['renovacoes','Renovações'],['questionarios','Questionários'],['cardapios','Cardápios'],['receitas','Receitas'],['materiais','Materiais'],['alimentos','Alimentos']];
   root.innerHTML=`<div class="layout"><aside><div class="brand"><span class="mk-row"><svg class="mk" viewBox="0 0 24 24" aria-label="Halter"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Brócolis"><path d="M7 14a3.5 3.5 0 0 1-1.2-6.6 3.6 3.6 0 0 1 6.2-2.4 3.6 3.6 0 0 1 6.2 2.4A3.5 3.5 0 0 1 17 14z"/><path d="M10.2 14 9.6 21h4.8l-.6-7"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Maçã"><path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Corredor"><circle cx="15.5" cy="4.6" r="1.8"/><path d="M13.2 8.6 10.6 13.4M13.2 8.6l3.6 2.2 2.4-1.2M13.2 8.6 9.2 10.2 7.6 13M10.6 13.4l3.8 2.4-.8 5M10.6 13.4l-3 1.6-1.9 4"/></svg></span><span class="wm">Método<b>ELITE</b></span><small>Painel do Felipe Rocha</small></div>
-   ${tabs.map(([k,l])=>`<button class="tab" data-t="${k}" aria-current="${tab===k}">${l}${k==='hoje'&&counts.hoje?`<b>${counts.hoje}</b>`:''}</button>`).join('')}
-   <button class="tab out" id="out">Sair</button></aside><main id="view"></main></div>`;
+   ${tabs.map(([k,l])=>`<button class="tab" data-t="${k}" aria-current="${tab===k}"><span class="tl">${ti(k)}${l}</span>${k==='hoje'&&counts.hoje?`<b>${counts.hoje}</b>`:''}</button>`).join('')}
+   <button class="tab out" id="out"><span class="tl">${ti('sair')}Sair</span></button></aside><main id="view"></main></div>`;
   root.querySelectorAll('.tab[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
   document.getElementById('out').onclick=async()=>{await sb.auth.signOut();loginView()};
   ({hoje,pacientes,ranking,renovacoes,questionarios,cardapios,receitas,materiais,alimentos})[tab]();
