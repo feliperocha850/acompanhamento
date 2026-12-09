@@ -82,7 +82,7 @@ h1,h2,.prompt{letter-spacing:.01em}
 </head>
 <body>
 <main id="app"><p class="muted">Carregando…</p></main>
-<script src="exames.js?v=202612082330"></script>
+<script src="exames.js?v=202612092100"></script>
 <script src="diario.js?v=202612082330"></script>
 <script src="compras.js?v=202612082330"></script>
 <script src="fotos-comparar.js?v=202612082330"></script>
@@ -93,7 +93,7 @@ const token=new URLSearchParams(location.search).get('t');
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const g=n=>`${(+n).toLocaleString('pt-BR',{maximumFractionDigits:0})} g`;
-let EX=null, MAT=[], D, view=({exames:'exames',fotos:'fotos'})[new URLSearchParams(location.search).get('v')]||'plano', opt={}, days=7, checked={};
+let EX=null, ER=[], MAT=[], D, view=({exames:'exames',fotos:'fotos'})[new URLSearchParams(location.search).get('v')]||'plano', opt={}, days=7, checked={};
 const ckKey=()=>'compras:'+token;
 try{checked=JSON.parse(localStorage.getItem(ckKey())||'{}')}catch{}
 
@@ -101,10 +101,11 @@ async function load(){
   if(!token) return fail();
   const [{data,error},ex,mt]=await Promise.all([sb.rpc('patient_get_plan',{p_token:token}),sb.rpc('patient_exam_requests',{p_token:token}),
     sb.functions.invoke('diario',{body:{token,action:'materials'}}).catch(()=>({}))]);
+  try{const er=await sb.rpc('patient_exam_results',{p_token:token}); ER=er.data||[]}catch{}
   try{const [su,gl]=await Promise.all([sb.rpc('patient_supplements',{p_token:token}),sb.rpc('patient_guidelines',{p_token:token})]);SUP=su.data||{items:[]};GL=gl.data||{items:[]}}catch{}
   MAT=mt?.data?.materials||[]; if(new URLSearchParams(location.search).get('v')==='materiais'&&MAT.length) view='materiais';
   if(error) return fail();
-  EX=ex.data||null; if(view==='exames'&&!EX?.requests?.length) view='plano';
+  EX=ex.data||null; if(view==='exames'&&!EX?.requests?.length&&!ER.length) view='plano';
   D=data; draw();
 }
 function recipeBox(i){const r=i.recipe, k=(+i.grams||0)/(+r.yield_g||1), por=(+r.yield_g||0)/(+r.servings||1);
@@ -176,7 +177,7 @@ function maisHtml(){
   const ck=n=>/aula|curso|v[ií]deo/i.test(n)?'aulas':/b[oô]nus/i.test(n)?'bonus':'materiais';
   return row('fotos',null,'fotos','Fotos','Suas fotos de evolução')+row('compras',null,'compras','Lista de compras','Do seu plano alimentar')
    +row('suplementos',null,'suplementos','Suplementos',SUP.items.length?SUP.items.length+(SUP.items.length>1?' itens prescritos':' item prescrito'):'Sua prescrição de suplementos')+row('orientacoes',null,'orientacoes','Orientações',GL.items.length?GL.items.length+(GL.items.length>1?' orientações':' orientação'):'Orientações gerais do Felipe')
-   +(EX?.requests?.length?row('exames',null,'exames','Exames','Pedidos de exames'):'')
+   +((EX?.requests?.length||ER.length)?row('exames',null,'exames','Exames',ER.length?'Seus resultados e pedidos':'Pedidos de exames'):'')
    +Object.keys(gs).map(c=>row('materiais',c,ck(c),c,gs[c].length+(gs[c].length>1?' itens':' item'))).join('')
    +row('config',null,'config','Configurações','Tema do aplicativo')+(MAT.length?'':'<p class="obs" style="margin-top:14px">Aulas, bônus e materiais do Felipe vão aparecer aqui.</p>')}
 
@@ -221,11 +222,14 @@ function draw(){
       return `<div class="card"><b>${esc(m.title)}</b>${m.description?`<div class="obs" style="white-space:pre-line">${esc(m.description)}</div>`:''}
         ${m.url?`<a class="ot" style="display:inline-block;margin-top:10px;text-decoration:none" href="${esc(m.url)}" target="_blank" rel="noopener">${lbl}</a>`:'<div class="obs">Arquivo indisponível no momento.</div>'}</div>`}).join('')}</section>`).join('');
   }else if(view==='exames'){
-    body=EX.requests.map((r,k)=>`<section class="meal"><div class="meal-h"><h2 style="font-size:22px">Pedido de ${new Date(r.requested_on+'T12:00').toLocaleDateString('pt-BR')}</h2></div>
+    const dts=[...new Set(ER.map(r=>r.collected_on))];
+    body=dts.map((d,i)=>`<section class="meal" style="padding:14px 0"><div class="meal-h"><h2 style="font-size:22px">Resultados de ${new Date(d+'T12:00').toLocaleDateString('pt-BR')}</h2></div>${examGridHtml(ER.filter(r=>r.collected_on===d),ER)}</section>`).join('')
+      +(dts.length?'<p class="obs" style="margin:8px 0 18px">Os selos mostram onde cada resultado está em relação à faixa de referência. A interpretação completa é feita pelo Felipe junto com você.</p>':'')
+      +(EX?.requests||[]).map((r,k)=>`<section class="meal"><div class="meal-h"><h2 style="font-size:22px">Pedido de ${new Date(r.requested_on+'T12:00').toLocaleDateString('pt-BR')}</h2></div>
       <ul>${r.exams.map(e=>`<li style="padding:4px 0">${esc(e)}</li>`).join('')}</ul>
       ${r.notes?`<div class="notes"><b>Preparo</b>\n${esc(r.notes)}</div>`:''}
       <button class="dbtn" data-exd="${k}">Abrir pedido para imprimir ou salvar em PDF</button></section>`).join('')
-      +'<p class="obs" style="margin-top:14px">Quando sair o resultado, envie para o Felipe pelo WhatsApp.</p>';
+      +(EX?.requests?.length?'<p class="obs" style="margin-top:14px">Quando sair o resultado, envie para o Felipe pelo WhatsApp.</p>':'');
   }else if(view==='config'){
     const cur=temaAtual();
     body=`<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">Aparência</h2><p class="obs" style="margin:6px 0 14px">Escolha o tema do aplicativo. Fica salvo neste aparelho.</p>

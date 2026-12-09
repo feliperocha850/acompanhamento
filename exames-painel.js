@@ -6,14 +6,20 @@ const profForDoc=()=>({name:PROF?.display_name,crn:PROF?.crn,phone:PROF?.phone,c
 
 async function examSection(p){
   const box=document.getElementById('examSec'); if(!box) return;
-  const [rs]=await Promise.all([q(sb.from('exam_requests').select('*').eq('patient_id',p.id).order('requested_on',{ascending:false}).order('created_at',{ascending:false})),loadProf()]);
+  const [rs,res]=await Promise.all([q(sb.from('exam_requests').select('*').eq('patient_id',p.id).order('requested_on',{ascending:false}).order('created_at',{ascending:false})),
+    q(sb.from('exam_results').select('*').eq('patient_id',p.id).order('collected_on',{ascending:false}).order('created_at')),loadProf()]);
   box.innerHTML=`<div class="row" style="margin-top:34px"><h2 style="margin:0">Pedidos de exames</h2><span class="spacer"></span>${PROF?.crn?'<button class="btn ghost" id="exprof">Meus dados no pedido</button>':''}<button class="btn" id="exn">Novo pedido</button></div>
    <div class="list" style="margin-top:12px">${rs.length?rs.map(r=>`<div class="item"><div><div class="name" data-exo="${r.id}">${new Date(r.requested_on+'T12:00').toLocaleDateString('pt-BR')} · ${r.exams.length} ${r.exams.length===1?'exame':'exames'}</div>
       <div class="meta">${esc(r.exams.slice(0,5).join(', '))}${r.exams.length>5?'…':''}${r.visible_to_patient?'':' · oculto para o paciente'}</div></div>
       <div class="row"><button class="btn ghost" data-exe="${r.id}">Editar</button><button class="btn ghost" data-exw="${r.id}">WhatsApp</button><button class="btn" data-exo="${r.id}">Abrir para imprimir</button></div></div>`).join('')
-     :'<div class="empty">Nenhum pedido ainda.</div>'}</div>`;
+     :'<div class="empty">Nenhum pedido ainda.</div>'}</div>${resHtml(res)}`;
   exn.onclick=()=>examForm(p,null);
   const ep=document.getElementById('exprof'); if(ep) ep.onclick=()=>profForm(()=>examSection(p));
+  document.getElementById('exrn').onclick=()=>resForm(p,null,res);
+  box.querySelectorAll('[data-exre]').forEach(b=>b.onclick=()=>resForm(p,b.dataset.exre,res));
+  box.querySelectorAll('[data-exrw]').forEach(b=>b.onclick=()=>{const first=p.full_name.split(' ')[0];
+    const url=new URL(`paciente.html?t=${p.access_token}&v=exames`,location.href).href;
+    window.open(waLink(p,`Oi, ${first}! Seus resultados de exames já estão no app, com a leitura de cada marcador: ${url}`),'_blank','noopener')});
   box.querySelectorAll('[data-exo]').forEach(b=>b.onclick=()=>{const r=rs.find(x=>x.id===b.dataset.exo);openExamDoc(r,p.full_name,profForDoc())});
   box.querySelectorAll('[data-exe]').forEach(b=>b.onclick=()=>examForm(p,rs.find(x=>x.id===b.dataset.exe)));
   box.querySelectorAll('[data-exw]').forEach(b=>b.onclick=()=>{const first=p.full_name.split(' ')[0];
@@ -68,4 +74,54 @@ function profForm(done){
   pff.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();
     PROF=await q(sb.from('professional_settings').upsert({display_name:pff.pn.value.trim()||'Felipe Rocha',crn:pff.pc.value.trim(),phone:pff.pp.value.trim()||null,city:pff.pci.value.trim()||null,updated_at:new Date().toISOString()}).select().single());
     dlg.close();toast('Dados salvos');done&&done()};
+}
+
+
+// ===== Resultados de exames (valores, faixa de referência e selo) =====
+function resHtml(res){
+  const dates=[...new Set(res.map(r=>r.collected_on))];
+  const hidden=d=>res.filter(r=>r.collected_on===d).every(r=>!r.visible_to_patient);
+  return `<div class="row" style="margin-top:34px"><h2 style="margin:0">Resultados de exames</h2><span class="spacer"></span><button class="btn" id="exrn">Lançar resultados</button></div>
+   ${dates.length?dates.map((d,i)=>{const rows=res.filter(r=>r.collected_on===d);const out=rows.filter(r=>['acima','abaixo'].includes(examStatus(r))).length;
+     return `<details ${i===0?'open':''} style="margin-top:14px"><summary style="cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Coleta de ${new Date(d+'T12:00').toLocaleDateString('pt-BR')}</b>
+       <span class="meta">${rows.length} ${rows.length===1?'marcador':'marcadores'}${out?` · <b style="color:#d9760a">${out} fora da faixa</b>`:''}${hidden(d)?' · oculto para o paciente':''}</span></summary>
+       <div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost" data-exre="${d}">Editar</button><button class="btn ghost" data-exrw="${d}">Avisar no WhatsApp</button></div>${examGridHtml(rows,res)}</details>`}).join('')
+     :'<div class="list" style="margin-top:12px"><div class="empty">Nenhum resultado lançado ainda.</div></div>'}`;
+}
+
+function resForm(p,date,res){
+  const fem=/fem/i.test(p.sex||''), cur=date?res.filter(r=>r.collected_on===date):[];
+  const byName=Object.fromEntries(cur.map(r=>[r.marker,r])), known=new Set(EXAM_MARKERS.map(m=>m[1]));
+  const customs=cur.filter(r=>!known.has(r.marker));
+  const refOf=m=>fem?[m[5],m[6]]:[m[3],m[4]];
+  const rowHtml=(m,i)=>{const c=byName[m[1]],[lo,hi]=c?[c.ref_min,c.ref_max]:refOf(m);
+    return `<div class="rr" data-m="${i}" style="display:grid;grid-template-columns:minmax(120px,1.6fr) 90px 60px 64px 64px;gap:6px;align-items:center;padding:3px 0">
+     <span style="font-size:13px">${esc(m[1])}</span><input type="number" step="any" name="v${i}" value="${c?c.value:''}" placeholder="Valor" style="padding:6px 8px">
+     <span class="meta" style="font-size:12px">${esc(m[2])}</span><input type="number" step="any" name="lo${i}" value="${lo??''}" placeholder="mín" style="padding:6px 6px"><input type="number" step="any" name="hi${i}" value="${hi??''}" placeholder="máx" style="padding:6px 6px"></div>`};
+  const cRow=(c={},k)=>`<div class="cr" style="display:grid;grid-template-columns:minmax(120px,1.6fr) 90px 60px 64px 64px;gap:6px;align-items:center;padding:3px 0">
+     <input data-c="n" value="${esc(c.marker||'')}" placeholder="Nome do exame" style="padding:6px 8px"><input data-c="v" type="number" step="any" value="${c.value??''}" placeholder="Valor" style="padding:6px 8px">
+     <input data-c="u" value="${esc(c.unit||'')}" placeholder="unid." style="padding:6px 6px"><input data-c="lo" type="number" step="any" value="${c.ref_min??''}" placeholder="mín" style="padding:6px 6px"><input data-c="hi" type="number" step="any" value="${c.ref_max??''}" placeholder="máx" style="padding:6px 6px"></div>`;
+  dlg.innerHTML=`<form method="dialog" id="rsf" class="grid" style="max-width:760px"><h2 style="margin:0">${date?'Editar resultados':'Lançar resultados de exames'}</h2>
+   <p class="meta" style="margin:0">Preencha só os exames que vieram no laudo. As faixas já vêm sugeridas${p.sex?` para o sexo ${fem?'feminino':'masculino'}`:''}; ajuste pela faixa do laboratório quando for diferente.</p>
+   <div class="row" style="gap:10px"><label class="f">Data da coleta<input type="date" name="dt" required value="${date||new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'})}"></label><span class="spacer"></span><span class="meta" id="rsc"></span></div>
+   <div id="rsg" style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px">
+    ${EXAM_MGROUPS.map(g=>{const ms=EXAM_MARKERS.map((m,i)=>[m,i]).filter(([m])=>m[0]===g), n=ms.filter(([m])=>byName[m[1]]).length;
+     return `<details ${n?'open':''} style="padding:6px 0;border-bottom:1px solid var(--line)"><summary style="cursor:pointer;font-weight:700">${esc(g)}${n?` <span class="meta">(${n})</span>`:''}</summary>${ms.map(([m,i])=>rowHtml(m,i)).join('')}</details>`}).join('')}
+    <details ${customs.length?'open':''} style="padding:6px 0"><summary style="cursor:pointer;font-weight:700">Outros exames</summary><div id="rsco">${customs.map(c=>cRow(c)).join('')}</div><button type="button" class="btn ghost" id="rsadd" style="margin-top:6px">Adicionar outro exame</button></details></div>
+   <label class="row meta"><input type="checkbox" name="vis" ${cur.length&&cur.every(r=>!r.visible_to_patient)?'':'checked'} style="width:auto"> Mostrar na área do paciente</label>
+   <div class="row" style="justify-content:flex-end">${date?'<button type="button" class="btn ghost danger" id="rsdel">Excluir coleta</button><span class="spacer"></span>':''}<button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="save">Salvar resultados</button></div></form>`;
+  dlg.showModal();
+  const count=()=>{const n=EXAM_MARKERS.filter((m,i)=>rsf['v'+i].value!=='').length+[...rsco.querySelectorAll('.cr')].filter(r=>r.querySelector('[data-c=n]').value.trim()&&r.querySelector('[data-c=v]').value!=='').length; rsc.textContent=n?`${n} ${n===1?'resultado':'resultados'}`:''};
+  rsg.addEventListener('input',count); count();
+  rsadd.onclick=()=>{rsco.insertAdjacentHTML('beforeend',cRow());rsco.lastElementChild.querySelector('input').focus()};
+  if(date) rsdel.onclick=async()=>{if(!confirm('Excluir todos os resultados desta coleta?'))return; await q(sb.from('exam_results').delete().eq('patient_id',p.id).eq('collected_on',date)); dlg.close(); toast('Coleta excluída'); examSection(p)};
+  rsf.onsubmit=async e=>{if(e.submitter?.value==='cancel')return; e.preventDefault();
+    const num=v=>v===''||v==null?null:+v, dt=rsf.dt.value, vis=rsf.vis.checked, rows=[];
+    EXAM_MARKERS.forEach((m,i)=>{const v=rsf['v'+i].value; if(v==='')return; rows.push({patient_id:p.id,collected_on:dt,marker:m[1],grp:m[0],value:+v,unit:m[2]||null,ref_min:num(rsf['lo'+i].value),ref_max:num(rsf['hi'+i].value),visible_to_patient:vis})});
+    rsco.querySelectorAll('.cr').forEach(r=>{const g=k=>r.querySelector(`[data-c=${k}]`).value, n=g('n').trim(); if(!n||g('v')==='')return;
+      rows.push({patient_id:p.id,collected_on:dt,marker:n,grp:'Outros',value:+g('v'),unit:g('u').trim()||null,ref_min:num(g('lo')),ref_max:num(g('hi')),visible_to_patient:vis})});
+    if(!rows.length){toast('Preencha pelo menos um valor');return}
+    if(date) await q(sb.from('exam_results').delete().eq('patient_id',p.id).eq('collected_on',date));
+    else await q(sb.from('exam_results').delete().eq('patient_id',p.id).eq('collected_on',dt).in('marker',rows.map(r=>r.marker)));
+    await q(sb.from('exam_results').insert(rows)); dlg.close(); toast('Resultados salvos'); examSection(p)};
 }

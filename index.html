@@ -513,8 +513,8 @@ function questionForm(qq,qn){
 <script src="diario-painel.js?v=202612082330"></script>
 <script src="fotos-comparar.js?v=202612082330"></script>
 <script src="fotos-painel.js?v=202612082330"></script>
-<script src="exames.js?v=202612082330"></script>
-<script src="exames-painel.js?v=202612082330"></script>
+<script src="exames.js?v=202612092100"></script>
+<script src="exames-painel.js?v=202612092100"></script>
 <script src="materiais.js?v=202612082330"></script>
 <script src="prescricoes.js?v=202612091600"></script>
 <script src="checkins.js?v=202612091740"></script>
@@ -522,7 +522,7 @@ function questionForm(qq,qn){
 <script>start();</script>
 <script>
 // Seções da ficha do paciente que abrem e fecham ao clicar no título
-(()=>{const FOLD=['evolução','diário e água','avaliação por fotos','antropometria','gasto energético','plano alimentar','suplementos','metas','pedidos de exames','histórico de check-ins'],OPEN=new Set();
+(()=>{const FOLD=['evolução','diário e água','avaliação por fotos','antropometria','gasto energético','plano alimentar','suplementos','metas','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set();
  const isHead=n=>n.nodeType===1&&(n.tagName==='H2'||(n.classList.contains('row')&&n.querySelector(':scope > h2')));
  function fold(){const root=document.getElementById('view'); if(!root) return;
   root.querySelectorAll('h2').forEach(h=>{ if(h.closest('details.fold')) return;
