@@ -10,8 +10,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-:root{--ink:#fff;--panel:#f7f5f0;--panel2:#efece4;--line:#e3ded2;--gold:#b08a3e;--gold2:#8a6a25;--bone:#1f1d1a;--mute:#6f695d;--soft:#4a463d;--red:#c4443c;--green:#2f8f57}
-aside{--gold:#c9a45c;--gold2:#e8d3a3;--bone:#f5f1e8;--mute:#a4a6ab;--soft:#cfd0d4;--line:#3a3d43;--panel2:#3b3e44}
+:root{--ink:#fff;--panel:#f7f5f0;--panel2:#efece4;--line:#e3ded2;--gold:#46c983;--gold2:#17804f;--bone:#1f1d1a;--mute:#6f695d;--soft:#4a463d;--red:#c4443c;--green:#2f8f57}
+aside{--gold:#5fdc98;--gold2:#8ff0bb;--bone:#f2f4f3;--mute:#a1a6a4;--soft:#cdd2d0;--line:#2e3134;--panel2:#2c3033}
 *{box-sizing:border-box;margin:0}
 body{background:var(--ink);color:var(--bone);font:15px/1.5 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--gold2)}
@@ -22,11 +22,11 @@ aside{border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-dir
 aside .brand{font:600 24px/1.05 "Cormorant Garamond",serif;color:var(--gold2);margin:0 10px 28px}
 aside .brand small{display:block;font:500 12px Manrope,sans-serif;color:var(--mute);margin-top:6px}
 aside .brand{margin:0 10px 28px}
-aside{background:#2b2d31;border-right-color:#3a3d43}
-aside .tab[aria-current=true]{background:#3b3e44}
-aside .tab:hover{background:#34373c}
+aside{background:#1b1d1f;border-right-color:#2a2d30}
+aside .tab[aria-current=true]{background:#2c3033}
+aside .tab:hover{background:#25282a}
 .mk-row{display:flex;gap:4px;margin-bottom:14px}
-.mk{width:28px;height:28px;fill:none;stroke:#f3d98b;stroke-width:1.7;filter:drop-shadow(0 0 3px rgba(243,217,139,.55));stroke-linecap:round;stroke-linejoin:round}
+.mk{width:28px;height:28px;fill:none;stroke:#7ff0b0;stroke-width:1.7;filter:drop-shadow(0 0 3px rgba(127,240,176,.55));stroke-linecap:round;stroke-linejoin:round}
 .wm{display:block;font:500 30px/1 "Cormorant Garamond",serif;color:var(--bone);letter-spacing:.01em}
 .wm b{display:block;font:700 30px/1.1 "Cormorant Garamond",serif;-webkit-text-stroke:.9px currentColor;letter-spacing:.14em;color:var(--gold2);margin-top:5px;padding-left:2px}
 aside .brand small{margin-top:10px}
@@ -58,7 +58,7 @@ h3{font-size:15px;font-weight:700;margin-bottom:8px}
 .pill{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;border:1px solid var(--line);color:var(--soft)}
 .pill.answered{color:var(--green);border-color:#bfe0cb}
 .pill.lost{color:var(--red);border-color:#f0c9c5}
-.pill.partial{color:var(--gold2);border-color:#e5d4a8}
+.pill.partial{color:var(--gold2);border-color:#b9e6cd}
 .pill.open{color:var(--soft)}
 .score{font:600 22px "Cormorant Garamond",serif;color:var(--gold2);min-width:44px;text-align:right}
 .risk{color:var(--red);font-weight:700}
@@ -325,7 +325,7 @@ async function patientView(id,focusDispatch){
       charts.push(new Chart(el.querySelector('canvas'),{type:'line',data:{labels:pts.map(x=>dt(x.d.answered_at)),datasets:[{data:pts.map(x=>x.v.n),borderColor:'#c9a45c',backgroundColor:'#c9a45c',pointRadius:3,tension:.3}]},
         options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6f695d'}},y:{grid:{color:'#e3ded2'},ticks:{color:'#6f695d'},...(qq.type==='scale'?{min:1,max:5}:qq.type==='single_choice'?{min:0,max:100}:{})}}}}))});
     const sc=answered.filter(d=>d.score!=null); if(sc.length){const el=document.createElement('div');el.className='box';el.innerHTML='<h3>Pontuação do check-in</h3><canvas></canvas>';box.prepend(el);
-      charts.push(new Chart(el.querySelector('canvas'),{type:'line',data:{labels:sc.map(d=>dt(d.answered_at)),datasets:[{data:sc.map(d=>+d.score),borderColor:'#b08a3e',backgroundColor:'#b08a3e',pointRadius:3,tension:.3}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6f695d'}},y:{min:0,max:100,grid:{color:'#e3ded2'},ticks:{color:'#6f695d'}}}}}))}
+      charts.push(new Chart(el.querySelector('canvas'),{type:'line',data:{labels:sc.map(d=>dt(d.answered_at)),datasets:[{data:sc.map(d=>+d.score),borderColor:'#2fae6f',backgroundColor:'#2fae6f',pointRadius:3,tension:.3}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6f695d'}},y:{min:0,max:100,grid:{color:'#e3ded2'},ticks:{color:'#6f695d'}}}}}))}
   }
 }
 
