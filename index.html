@@ -153,10 +153,11 @@ const view=()=>document.getElementById('view');
 
 // ---------- Hoje ----------
 async function hoje(){
-  const [toSend,review,eng]=await Promise.all([
+  const [toSend,review,eng,venc]=await Promise.all([
     q(sb.from('questionnaire_dispatches').select('*, patients(full_name,whatsapp,access_token)').eq('whatsapp_status','queued').in('status',['open','partial']).order('sent_at')),
     q(sb.from('v_review_queue').select('*')),
-    q(sb.from('v_engagement').select('*').eq('at_risk',true))]);
+    q(sb.from('v_engagement').select('*').eq('at_risk',true)),
+    q(sb.from('v_renewals').select('*').lte('days_left',15).order('days_left'))]);
   const dnew=await q(sb.from('food_diary').select('patient_id, patients(full_name)').is('seen_at',null).limit(500));
   const dby={}; for(const x of dnew){(dby[x.patient_id] ||= {name:x.patients.full_name,n:0}).n++}
   const fnew=await q(sb.from('photo_sessions').select('patient_id, taken_on, patients(full_name)').is('seen_at',null).eq('source','patient').limit(200));
@@ -167,6 +168,8 @@ async function hoje(){
   <h2>Para revisar</h2><div class="list">${review.length?review.map(r=>`<div class="item"><div><div class="name" data-p="${r.patient_id}" data-d="${r.dispatch_id}">${esc(r.full_name)}</div><div class="meta">${r.kind==='pre_consulta'?'Pré-consulta respondida':'Respondeu'} ${dth(r.answered_at)}</div></div><span class="score">${r.kind==='pre_consulta'?'':r.score??'—'}</span></div>`).join(''):'<div class="empty">Tudo revisado.</div>'}</div>
   ${Object.keys(dby).length?`<h2>Diário alimentar</h2><div class="list">${Object.entries(dby).map(([pid,x])=>`<div class="item"><div><div class="name" data-p="${pid}">${esc(x.name)}</div><div class="meta">${x.n} ${x.n===1?'registro novo':'registros novos'} no diário</div></div></div>`).join('')}</div>`:''}
   ${Object.keys(fby).length?`<h2>Fotos novas</h2><div class="list">${Object.entries(fby).map(([pid,x])=>`<div class="item"><div><div class="name" data-p="${pid}">${esc(x.name)}</div><div class="meta">${x.n} ${x.n===1?'avaliação por fotos nova':'avaliações por fotos novas'}</div></div></div>`).join('')}</div>`:''}
+  <h2>Planos vencendo</h2><p class="meta" style="margin:-6px 0 12px">Termina em até 15 dias, ou já terminou. Hora de conversar sobre a renovação.</p><div class="list">${venc.length?venc.map(x=>`<div class="item"><div><div class="name" data-p="${x.patient_id}">${esc(x.full_name)}</div><div class="meta">${esc(x.service_name||'')} · ${x.days_left<0?`terminou há ${-x.days_left} ${-x.days_left===1?'dia':'dias'}`:x.days_left===0?'termina hoje':`termina em ${x.days_left} ${x.days_left===1?'dia':'dias'}`}</div></div>
+     <a class="btn ${x.days_left<=7?'gold':''}" target="_blank" rel="noopener" href="${waLink(x,`Oi, ${x.full_name.split(' ')[0]}! Seu plano termina em ${new Date(x.ends_on+'T12:00').toLocaleDateString('pt-BR')}. Quer conversar sobre a renovação e os próximos passos?`)}">Chamar no WhatsApp</a></div>`).join(''):'<div class="empty">Nenhum plano perto de vencer.</div>'}</div>
   <h2>Risco de abandono</h2><p class="meta" style="margin:-6px 0 12px">Perderam os dois últimos check-ins.</p><div class="list">${eng.length?eng.map(e=>`<div class="item"><div><div class="name" data-p="${e.patient_id}">${esc(e.full_name)}</div><div class="meta">Respondeu ${e.answered_pct??0}% · último em ${dt(e.last_answered_at)}</div></div>
      <a class="btn" target="_blank" rel="noopener" href="${waLink(e,`Oi, ${e.full_name.split(' ')[0]}! Senti sua falta nos últimos check-ins. Está tudo bem por aí? Me conta como está a rotina que a gente ajusta o que for preciso.`)}">Chamar no WhatsApp</a></div>`).join(''):'<div class="empty">Ninguém em risco agora.</div>'}</div>`;
   bindNames();
@@ -435,7 +438,7 @@ function questionForm(qq,qn){
 
 </script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612091330"></script>
+<script src="fase2.js?v=202612091400"></script>
 <script src="gasto.js?v=202612082330"></script>
 <script src="antropo.js?v=202612082330"></script>
 <script src="diario-painel.js?v=202612082330"></script>
