@@ -115,7 +115,7 @@ function fail(){app.innerHTML=`<header><span class="brand"><span class="mk-row">
 function textMeal(t){const [main,subs]=t.split(/\n\s*\nRefeições substitutas:\n/);
   const li=l=>l.startsWith('Observação:')?`<p class="obs" style="margin-top:8px">${esc(l)}</p>`:/^— Opção/.test(l)?`<p class="ot" style="display:inline-block;margin:10px 0 4px">${esc(l.slice(2))}</p>`:`<li><div class="food"><b>${esc(l)}</b></div></li>`;
   const block=x=>x.split('\n').filter(Boolean).map(li).join('').replace(/(<li>.*?<\/li>)+/gs,m=>`<ul>${m}</ul>`);
-  return block(main)+(subs?`<details style="margin-top:10px"><summary class="obs" style="cursor:pointer">Ver refeições substitutas</summary>${block(subs)}</details>`:'')}
+  return block(main)+(subs?`<details style="margin-top:10px"><summary class="obs" style="cursor:pointer;font-weight:700;color:var(--bone)">Ver refeições substitutas</summary>${block(subs)}</details>`:'')}
 const DN=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 function planDays(x){const w=x.weekdays;if(!w||!w.length||w.length===7)return 'Todos os dias';const s=[...w].sort((a,b)=>a-b);
   if(s.length>2&&s.at(-1)-s[0]===s.length-1)return DN[s[0]-1]+' a '+DN[s.at(-1)-1];return s.map(d=>DN[d-1]).join(', ')}
