@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <title>Método ELITE · Painel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700;1,800&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700;1,800&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
@@ -16,10 +16,10 @@ aside{--gold:#5fdc98;--gold2:#8ff0bb;--bone:#f2f4f3;--mute:#a1a6a4;--soft:#cdd2d
 body{background:var(--ink);color:var(--bone);font:15px/1.5 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--gold2)}
 button,input,select,textarea{font:inherit;color:inherit}
-.serif{font-family:"Cormorant Garamond",serif;font-weight:600}
+.serif{font-family:"Barlow Condensed",sans-serif;font-weight:700}
 .layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
 aside{border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-aside .brand{font:600 24px/1.05 "Cormorant Garamond",serif;color:var(--gold2);margin:0 10px 28px}
+aside .brand{font:700 29px/1.05 "Barlow Condensed",sans-serif;color:var(--gold2);margin:0 10px 28px}
 aside .brand small{display:block;font:500 12px Manrope,sans-serif;color:var(--mute);margin-top:6px}
 aside .brand{margin:0 10px 28px}
 aside{background:#1b1d1f;border-right-color:#2a2d30}
@@ -27,8 +27,8 @@ aside .tab[aria-current=true]{background:#2c3033}
 aside .tab:hover{background:#25282a}
 .mk-row{display:flex;gap:4px;margin-bottom:14px}
 .mk{width:28px;height:28px;fill:none;stroke:#7ff0b0;stroke-width:1.7;filter:drop-shadow(0 0 3px rgba(127,240,176,.55));stroke-linecap:round;stroke-linejoin:round}
-.wm{display:block;font:italic 700 38px/.9 "Barlow Condensed",sans-serif;color:var(--bone);letter-spacing:.04em}
-.wm b{display:block;font:italic 800 38px/.9 "Barlow Condensed",sans-serif;letter-spacing:.1em;color:var(--gold2);margin-top:-2px;padding-left:2px}
+.wm{display:block;font:italic 700 38px/.78 "Barlow Condensed",sans-serif;color:var(--bone);letter-spacing:.04em}
+.wm b{display:block;font:italic 800 38px/.78 "Barlow Condensed",sans-serif;letter-spacing:.1em;color:var(--gold2);margin-top:-4px;padding-left:2px}
 aside .brand small{margin-top:10px}
 
 .tab{all:unset;cursor:pointer;padding:10px 12px;border-radius:10px;color:var(--soft);display:flex;justify-content:space-between}
@@ -38,8 +38,8 @@ aside .brand small{margin-top:10px}
 .tab b{font-size:12px;background:var(--gold);color:#000;border-radius:999px;padding:1px 8px;align-self:center}
 aside .out{margin-top:auto;color:var(--mute)}
 main{padding:34px 40px 80px;max-width:1180px;width:100%}
-h1{font:600 40px/1.1 "Cormorant Garamond",serif;margin-bottom:6px}
-h2{font:600 26px/1.2 "Cormorant Garamond",serif;margin:34px 0 14px}
+h1{font:700 48px/1.1 "Barlow Condensed",sans-serif;margin-bottom:6px}
+h2{font:700 31px/1.2 "Barlow Condensed",sans-serif;margin:34px 0 14px}
 h3{font-size:15px;font-weight:700;margin-bottom:8px}
 .sub{color:var(--mute);margin-bottom:26px}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -60,7 +60,7 @@ h3{font-size:15px;font-weight:700;margin-bottom:8px}
 .pill.lost{color:var(--red);border-color:#f0c9c5}
 .pill.partial{color:var(--gold2);border-color:#b9e6cd}
 .pill.open{color:var(--soft)}
-.score{font:600 22px "Cormorant Garamond",serif;color:var(--gold2);min-width:44px;text-align:right}
+.score{font:700 26px "Barlow Condensed",sans-serif;color:var(--gold2);min-width:44px;text-align:right}
 .risk{color:var(--red);font-weight:700}
 input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%}
 textarea{min-height:80px;resize:vertical}
@@ -74,7 +74,7 @@ th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertic
 th{color:var(--mute);font-weight:500}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
 .up{color:var(--green)}.down{color:var(--red)}
-.rank{font:600 30px/1 "Cormorant Garamond",serif;color:var(--gold);width:40px}
+.rank{font:700 36px/1 "Barlow Condensed",sans-serif;color:var(--gold);width:40px}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--gold);color:#000;font-weight:700;padding:10px 18px;border-radius:999px;display:none}
 .login{max-width:360px;margin:16vh auto;padding:0 22px;display:grid;gap:14px}
 .login h1{color:var(--gold2)}
@@ -88,14 +88,14 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .pk-list button{all:unset;display:block;width:100%;box-sizing:border-box;padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--line)}.pk-list button:hover,.pk-list button:focus-visible{background:#efe9da}
 .pk-list small{display:block;color:var(--mute)}.pk-list em{color:var(--gold);font-style:normal;font-size:12px}
 .meal{border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:16px;background:var(--panel)}
-.meal-h{display:flex;gap:10px;align-items:center}.meal-h .mn{font:600 22px "Cormorant Garamond",serif;background:none;border:0;padding:2px 0;width:auto;flex:0 1 260px}.meal-h .mt{width:80px;background:none}
+.meal-h{display:flex;gap:10px;align-items:center}.meal-h .mn{font:700 26px "Barlow Condensed",sans-serif;background:none;border:0;padding:2px 0;width:auto;flex:0 1 260px}.meal-h .mt{width:80px;background:none}
 .opts-tabs{display:flex;gap:6px;margin:10px 0 4px;flex-wrap:wrap}.otab{all:unset;cursor:pointer;font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px;border:1px solid var(--line);color:var(--soft)}
 .otab[aria-current=true]{border-color:var(--gold);color:var(--gold2)}.otab.add{color:var(--mute)}.otab.rm{color:var(--red);border-color:transparent}
 table.items td{font-size:14px}.fname{font-weight:700}.subs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:center}
 .chip{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;color:var(--soft)}.chip button{all:unset;cursor:pointer;padding:0 6px;color:var(--mute)}
 .linkbtn{all:unset;cursor:pointer;font-size:12.5px;color:var(--gold)}.linkbtn.danger,.btn.danger{color:var(--red)}
 .qtybtn{all:unset;cursor:pointer;border-bottom:1px dashed var(--gold);white-space:nowrap}
-.btn.sm{padding:4px 10px}.title-input{font:600 34px "Cormorant Garamond",serif;background:none;border:0;padding:0;flex:1}
+.btn.sm{padding:4px 10px}.title-input{font:700 41px "Barlow Condensed",sans-serif;background:none;border:0;padding:0;flex:1}
 .tbar .track{height:6px;background:var(--line);border-radius:6px;margin-top:6px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--gold)}.tbar i.over{background:var(--red)}
 .tg{width:80px;padding:5px 8px}
 .fxlist{border:1px solid var(--line);border-radius:16px;overflow:hidden}.fxg{padding:12px 16px 6px;color:var(--gold);font-weight:700;font-size:13px;background:var(--panel)}
@@ -126,6 +126,7 @@ table.items td{font-size:14px}.fname{font-weight:700}.subs{display:flex;flex-wra
 .tl{display:flex;align-items:center;gap:12px}
 .ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.85}
 .tab[aria-current=true] .ti{stroke:var(--gold);opacity:1}
+h1,h2,h3{letter-spacing:.01em}h3{font-weight:700}
 </style>
 </head>
 <body>
