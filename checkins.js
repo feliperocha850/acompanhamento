@@ -17,7 +17,7 @@ async function checkins(){
   todo.sort((a,b)=>new Date(b.answered_at)-new Date(a.answered_at)); waiting.sort((a,b)=>new Date(a.due_at)-new Date(b.due_at)); done.sort(byName);
   const pre=rq.filter(r=>r.kind==='pre_consulta');
   const tile=(n,l,c)=>`<div class="box" style="padding:16px"><div class="score" style="text-align:left;${c||''}">${n}</div><div class="meta">${l}</div></div>`;
-  view().innerHTML=`<h1>Check-ins</h1><p class="sub">Quem respondeu, quem ainda não respondeu e o que falta você analisar. Vale o ciclo de cada paciente (semanal ou quinzenal).</p>
+  view().innerHTML=`<h1>Pendências</h1><p class="sub">Check-ins: quem respondeu, quem ainda não respondeu e o que falta você analisar. Vale o ciclo de cada paciente (semanal ou quinzenal).</p>
    <div class="grid" style="margin-bottom:8px">${tile(todo.length,'responderam e esperam sua análise','color:var(--gold2)')}${tile(waiting.length,'ainda não responderam')}${tile(done.length,'já analisados neste ciclo')}</div>
    <h2>Para analisar <span class="meta">(${todo.length})</span></h2>
    <div class="list">${todo.length?todo.map(d=>`<div class="item"><div><div class="name" data-p="${d.patient_id}" data-d="${d.id}">${esc(d.patients.full_name)}</div><div class="meta">Respondeu ${dth(d.answered_at)}</div></div><div class="row"><span class="score">${d.score??''}</span><button class="btn gold" data-an="${d.patient_id}|${d.id}">Analisar</button></div></div>`).join(''):'<div class="empty">Nenhum check-in esperando análise.</div>'}</div>
