@@ -97,6 +97,7 @@ async function load(){
   if(!token) return fail();
   const [{data,error},ex,mt]=await Promise.all([sb.rpc('patient_get_plan',{p_token:token}),sb.rpc('patient_exam_requests',{p_token:token}),
     sb.functions.invoke('diario',{body:{token,action:'materials'}}).catch(()=>({}))]);
+  try{const [su,gl]=await Promise.all([sb.rpc('patient_supplements',{p_token:token}),sb.rpc('patient_guidelines',{p_token:token})]);SUP=su.data||{items:[]};GL=gl.data||{items:[]}}catch{}
   MAT=mt?.data?.materials||[]; if(new URLSearchParams(location.search).get('v')==='materiais'&&MAT.length) view='materiais';
   if(error) return fail();
   EX=ex.data||null; if(view==='exames'&&!EX?.requests?.length) view='plano';
@@ -125,9 +126,11 @@ const IC={plano:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.
  mais:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
  fotos:'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.3"/>',compras:'<path d="M3 4h2.5l2 10h10l2-7H6.5"/><circle cx="9" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/>',
  exames:'<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v2.5H9zM9 12.5l1.7 1.7L14.5 10.5M9 17.5h6"/>',materiais:'<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+ suplementos:'<g transform="rotate(-40 12 12)"><rect x="2.5" y="8" width="19" height="8" rx="4"/><path d="M12 8v8"/></g>',orientacoes:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
  aulas:'<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',bonus:'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M4 13h16M12 9c-2.5 0-4-1-4-2.5S9.5 4 12 9c2.5-5 4-3.5 4-2.5S14.5 9 12 9z"/>'};
 const ico=k=>`<svg class="ti" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const MORE=['mais','fotos','compras','exames','materiais'];
+const MORE=['mais','fotos','compras','exames','materiais','suplementos','orientacoes'];
+let SUP={items:[]}, GL={items:[]};
 let AV=null, matCat=null;
 async function avMount(){const {data}=await sb.rpc('patient_assessment',{p_token:token});AV=data?.rows||[];draw()}
 const nf=(x,d=1)=>x==null||x===''?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:d});
@@ -167,6 +170,7 @@ function maisHtml(){
   const row=(go,cat,k,t,sub)=>`<button class="mrow" data-go="${go}"${cat!=null?` data-cat="${esc(cat)}"`:''}>${ico(k)}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="go" aria-hidden="true">›</span></button>`;
   const ck=n=>/aula|curso|v[ií]deo/i.test(n)?'aulas':/b[oô]nus/i.test(n)?'bonus':'materiais';
   return row('fotos',null,'fotos','Fotos','Suas fotos de evolução')+row('compras',null,'compras','Lista de compras','Do seu plano alimentar')
+   +(SUP.items.length?row('suplementos',null,'suplementos','Suplementos','Sua prescrição de suplementos'):'')+(GL.items.length?row('orientacoes',null,'orientacoes','Orientações','Orientações gerais do Felipe'):'')
    +(EX?.requests?.length?row('exames',null,'exames','Exames','Pedidos de exames'):'')
    +Object.keys(gs).map(c=>row('materiais',c,ck(c),c,gs[c].length+(gs[c].length>1?' itens':' item'))).join('')
    +(MAT.length?'':'<p class="obs" style="margin-top:14px">Aulas, bônus e materiais do Felipe vão aparecer aqui.</p>')}
@@ -213,6 +217,12 @@ function draw(){
       ${r.notes?`<div class="notes"><b>Preparo</b>\n${esc(r.notes)}</div>`:''}
       <button class="dbtn" data-exd="${k}">Abrir pedido para imprimir ou salvar em PDF</button></section>`).join('')
       +'<p class="obs" style="margin-top:14px">Quando sair o resultado, envie para o Felipe pelo WhatsApp.</p>';
+  }else if(view==='suplementos'){
+    body=SUP.items.length?SUP.items.map(i=>`<div class="card"><b>${esc(i.name)}</b>${(i.dose||i.timing)?`<div style="margin-top:4px;color:var(--gold2)">${[i.dose,i.timing].filter(Boolean).map(esc).join(' · ')}</div>`:''}${i.notes?`<div class="obs" style="white-space:pre-line">${esc(i.notes)}</div>`:''}</div>`).join('')
+      +`<p class="obs" style="margin-top:14px">Prescrito em ${dBR(SUP.items[0].prescribed_on)}. Qualquer dúvida sobre doses ou horários, fale com o Felipe.</p>`:'<p class="empty">Nenhum suplemento prescrito no momento.</p>';
+  }else if(view==='orientacoes'){
+    const gg={};for(const x of GL.items)(gg[x.category||'Geral']||=[]).push(x);
+    body=GL.items.length?Object.keys(gg).map(c=>`<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">${esc(c)}</h2>${gg[c].map(x=>`<details class="card"><summary style="cursor:pointer;font-weight:700">${esc(x.title)}</summary><div class="obs" style="white-space:pre-line;margin-top:10px;color:var(--bone)">${esc(x.body)}</div></details>`).join('')}</section>`).join(''):'<p class="empty">Nenhuma orientação por enquanto.</p>';
   }else if(view==='mais'){
     body=maisHtml();
   }else if(view==='avaliacao'){
