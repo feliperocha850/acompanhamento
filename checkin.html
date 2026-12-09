@@ -4,43 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Check-in · Felipe Rocha Nutrição</title>
+<title>Check-in · Método ELITE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--ink:#000;--panel:#15130f;--line:#2b261d;--gold:#c9a45c;--gold2:#e8d3a3;--bone:#f5f1e8;--mute:#9b9384;--red:#e0675f}
+:root{--ink:#141516;--panel:#1b1d1f;--line:#2e3134;--gold:#5fdc98;--gold2:#8ff0bb;--bone:#f2f4f3;--mute:#a1a6a4;--red:#e0675f}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:var(--ink);color:var(--bone);font:16px/1.5 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 main{min-height:100%;max-width:520px;margin:0 auto;padding:24px 22px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}
-.brand{font:600 20px/1 "Cormorant Garamond",serif;color:var(--gold2);letter-spacing:.01em}
 .count{color:var(--mute);font-size:14px}
 .bar{height:3px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:36px}
 .bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .35s ease}
-h1{font:600 34px/1.12 "Cormorant Garamond",serif;color:var(--bone);margin-bottom:12px}
+h1{font:700 41px/1.12 "Barlow Condensed",sans-serif;color:var(--bone);margin-bottom:12px}
 .q-title{color:var(--gold);font-size:14px;font-weight:700;margin-bottom:8px}
-.prompt{font:600 28px/1.18 "Cormorant Garamond",serif;margin-bottom:10px}
+.prompt{font:700 34px/1.18 "Barlow Condensed",sans-serif;margin-bottom:10px}
 .help{color:var(--mute);font-size:15px;margin-bottom:8px}
 p.lead{color:#cfc8b8;margin-bottom:14px}
 .body{flex:1}
 .opts{display:grid;gap:10px;margin-top:22px}
 .opt{all:unset;cursor:pointer;display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:16px;line-height:1.35;transition:border-color .15s,background .15s}
 .opt:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.opt[aria-pressed=true]{border-color:var(--gold);background:#231d12;color:var(--gold2)}
+.opt[aria-pressed=true]{border-color:var(--gold);background:#16291f;color:var(--gold2)}
 .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:26px}
 .scale .opt{text-align:center;padding:18px 0;font-size:20px;font-weight:700}
 .ends{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:8px}
 .field{display:flex;align-items:baseline;gap:10px;margin-top:26px;border-bottom:1px solid var(--gold);padding-bottom:6px}
-.field input{all:unset;flex:1;font:600 40px/1.1 "Cormorant Garamond",serif;color:var(--bone);min-width:0}
+.field input{all:unset;flex:1;font:700 48px/1.1 "Barlow Condensed",sans-serif;color:var(--bone);min-width:0}
 .field span{color:var(--mute)}
 textarea{width:100%;min-height:140px;margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--bone);font:inherit;padding:14px;resize:vertical}
 textarea:focus,.field input:focus{outline:none}
 textarea:focus{border-color:var(--gold)}
 nav{display:flex;gap:10px;margin-top:32px}
 button.main,button.back{font:700 16px Manrope,sans-serif;border-radius:999px;padding:16px 22px;cursor:pointer;border:0}
-button.main{flex:1;background:var(--gold);color:#000}
+button.main{flex:1;background:var(--gold);color:#0d1f15}
 button.main:disabled{opacity:.4;cursor:default}
 button.back{background:transparent;color:var(--bone);border:1px solid var(--line)}
 button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
@@ -53,7 +52,7 @@ button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 .muted{color:var(--mute)}
 .prompt.info{font-size:24px;line-height:1.3;font-weight:500}
 .result{display:flex;align-items:baseline;gap:12px;margin:28px 0 18px;padding-top:22px;border-top:1px solid var(--line)}
-.result .big{font:600 64px/1 "Cormorant Garamond",serif;color:var(--gold)}
+.result .big{font:700 77px/1 "Barlow Condensed",sans-serif;color:var(--gold)}
 .result span:last-child{color:var(--mute)}
 .items{list-style:none;padding:0;margin:0 0 30px}
 .items li{padding:14px 0;border-bottom:1px solid var(--line)}
@@ -63,6 +62,13 @@ button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 .expl{margin-top:6px;color:#cfc8b8;font-size:15px}
 .done{text-align:left;margin-top:4vh}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.brand{display:flex;align-items:center;gap:12px}
+.mk-row{display:flex;gap:3px}
+.mk{width:22px;height:22px;fill:none;stroke:#7ff0b0;stroke-width:1.7;filter:drop-shadow(0 0 3px rgba(127,240,176,.55));stroke-linecap:round;stroke-linejoin:round}
+.wm{font:italic 700 28px/1 "Barlow Condensed",sans-serif;color:var(--bone);letter-spacing:.04em}
+.wm b{font-weight:800;color:var(--gold2);letter-spacing:.1em}
+.ti{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:7px}
+h1,h2,.prompt{letter-spacing:.01em}
 </style>
 </head>
 <body>
@@ -83,12 +89,12 @@ const fmtDue=d=>new Date(d).toLocaleString('pt-BR',{weekday:'long',day:'2-digit'
 
 function shell(inner,progress){
   const n=data.questions.length;
-  app.innerHTML=`<header><span class="brand">Felipe Rocha Nutrição</span>${progress!=null?`<span class="count">${progress+1} de ${n}</span>`:''}</header>
+  app.innerHTML=`<header><span class="brand"><span class="mk-row"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a3.5 3.5 0 0 1-1.2-6.6 3.6 3.6 0 0 1 6.2-2.4 3.6 3.6 0 0 1 6.2 2.4A3.5 3.5 0 0 1 17 14z"/><path d="M10.2 14 9.6 21h4.8l-.6-7"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="4.6" r="1.8"/><path d="M13.2 8.6 10.6 13.4M13.2 8.6l3.6 2.2 2.4-1.2M13.2 8.6 9.2 10.2 7.6 13M10.6 13.4l3.8 2.4-.8 5M10.6 13.4l-3 1.6-1.9 4"/></svg></span><span class="wm">Método <b>ELITE</b></span></span>${progress!=null?`<span class="count">${progress+1} de ${n}</span>`:''}</header>
   ${progress!=null?`<div class="bar"><i style="width:${(progress/n)*100}%"></i></div>`:''}${inner}`;
   if(progress!=null) requestAnimationFrame(()=>{app.querySelector('.bar i').style.width=((progress+1)/n*100)+'%'});
 }
 
-function fail(t){app.innerHTML=`<header><span class="brand">Felipe Rocha Nutrição</span></header><div class="done"><h1>${esc(t)}</h1><p class="lead">Se achar que é um engano, chame o Felipe no WhatsApp.</p></div>`}
+function fail(t){app.innerHTML=`<header><span class="brand"><span class="mk-row"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a3.5 3.5 0 0 1-1.2-6.6 3.6 3.6 0 0 1 6.2-2.4 3.6 3.6 0 0 1 6.2 2.4A3.5 3.5 0 0 1 17 14z"/><path d="M10.2 14 9.6 21h4.8l-.6-7"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="4.6" r="1.8"/><path d="M13.2 8.6 10.6 13.4M13.2 8.6l3.6 2.2 2.4-1.2M13.2 8.6 9.2 10.2 7.6 13M10.6 13.4l3.8 2.4-.8 5M10.6 13.4l-3 1.6-1.9 4"/></svg></span><span class="wm">Método <b>ELITE</b></span></span></header><div class="done"><h1>${esc(t)}</h1><p class="lead">Se achar que é um engano, chame o Felipe no WhatsApp.</p></div>`}
 
 async function load(){
   if(!token||!dispatch) return fail('Este link está incompleto.');
@@ -182,7 +188,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='
 async function finished(already){
   let res=null;
   const r=await sb.rpc('patient_get_result',{p_token:token,p_dispatch:dispatch}); if(!r.error) res=r.data;
-  const head=`<header><span class="brand">Felipe Rocha Nutrição</span></header>`;
+  const head=`<header><span class="brand"><span class="mk-row"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a3.5 3.5 0 0 1-1.2-6.6 3.6 3.6 0 0 1 6.2-2.4 3.6 3.6 0 0 1 6.2 2.4A3.5 3.5 0 0 1 17 14z"/><path d="M10.2 14 9.6 21h4.8l-.6-7"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="4.6" r="1.8"/><path d="M13.2 8.6 10.6 13.4M13.2 8.6l3.6 2.2 2.4-1.2M13.2 8.6 9.2 10.2 7.6 13M10.6 13.4l3.8 2.4-.8 5M10.6 13.4l-3 1.6-1.9 4"/></svg></span><span class="wm">Método <b>ELITE</b></span></span></header>`;
   const planLink=`<p style="margin-top:18px"><a href="paciente.html?t=${encodeURIComponent(token)}" style="color:var(--gold2);font-weight:700">Ver meu plano alimentar e metas</a></p>`;
   const top=`<div class="mark" aria-hidden="true">✓</div><h1>${PRE()?(already?'Este questionário já foi enviado.':`Respostas enviadas, ${esc(data.patient_first_name)}.`):(already?'Este check-in já foi enviado.':`Check-in enviado, ${esc(data.patient_first_name)}.`)}</h1>
    <p class="lead">${PRE()?'Obrigado. Vou ler tudo com atenção para montar o seu planejamento. Se tiver exames recentes, me mande pelo WhatsApp.':already?'O próximo chega pelo WhatsApp.':'Obrigado. O Felipe vai analisar suas respostas e, se precisar de algum ajuste no plano, ele te chama.'}</p>`;

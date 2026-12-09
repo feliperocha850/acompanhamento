@@ -4,23 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Meu plano · Felipe Rocha Nutrição</title>
+<title>Meu plano · Método ELITE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--ink:#000;--panel:#15130f;--line:#2b261d;--gold:#c9a45c;--gold2:#e8d3a3;--bone:#f5f1e8;--mute:#9b9384}
+:root{--ink:#141516;--panel:#1b1d1f;--line:#2e3134;--gold:#5fdc98;--gold2:#8ff0bb;--bone:#f2f4f3;--mute:#a1a6a4}
 *{box-sizing:border-box;margin:0}
 body{background:var(--ink);color:var(--bone);font:16px/1.5 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:620px;margin:0 auto;padding:24px 20px calc(40px + env(safe-area-inset-bottom))}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
-.brand{font:600 20px/1 "Cormorant Garamond",serif;color:var(--gold2)}
-h1{font:600 36px/1.1 "Cormorant Garamond",serif;margin-bottom:8px}
-h2{font:600 26px/1.2 "Cormorant Garamond",serif;margin:0}
+h1{font:700 43px/1.1 "Barlow Condensed",sans-serif;margin-bottom:8px}
+h2{font:700 31px/1.2 "Barlow Condensed",sans-serif;margin:0}
 .muted{color:var(--mute)}
 .tabs{display:flex;gap:8px;overflow-x:auto;margin:22px 0 8px;position:sticky;top:0;background:var(--ink);padding:10px 0;z-index:2}
 .tab{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;border:1px solid var(--line);font-weight:700;font-size:14px}
-.tab[aria-current=true]{background:var(--gold);color:#000;border-color:var(--gold)}
+.tab[aria-current=true]{background:var(--gold);color:#0d1f15;border-color:var(--gold)}
 .tab:focus-visible,.ot:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 .notes{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:#d9d2c2;margin:14px 0;white-space:pre-line}
 .meal{padding:22px 0;border-bottom:1px solid var(--line)}
@@ -47,16 +46,23 @@ li{padding:10px 0}
 .dcard{margin-top:14px}.dcard b{font-size:16px}
 .wbar{height:8px;border-radius:99px;background:var(--line);margin:10px 0 2px;overflow:hidden}.wbar i{display:block;height:100%;background:var(--gold);border-radius:99px}
 .drow{display:flex;gap:10px;margin-top:10px}.dl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1;margin-top:10px}.drow .dl{margin-top:0}
-.dl select,.dl input,.dl textarea{font:inherit;font-size:16px;color:var(--bone);background:#0e0d0a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
+.dl select,.dl input,.dl textarea{font:inherit;font-size:16px;color:var(--bone);background:#101112;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
 .dthumb{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-top:10px}
-.dbtn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;background:var(--gold);color:#1a1510;font-weight:700;padding:13px;border-radius:12px;margin-top:6px}.dbtn:disabled{opacity:.6}
+.dbtn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;background:var(--gold);color:#0d1f15;font-weight:700;padding:13px;border-radius:12px;margin-top:6px}.dbtn:disabled{opacity:.6}
 .dbtn:focus-visible,.ot:focus-visible,.dlink:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 .err{color:#e58a7a;font-size:14px;min-height:0;margin:8px 0 0}
 .dentry{padding:12px 0;border-bottom:1px solid var(--line)}.dentry img{width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin-top:8px}
 .coach{margin-top:8px;padding:10px 12px;border-left:2px solid var(--gold);background:var(--panel);border-radius:0 10px 10px 0;font-size:14.5px}
 .dlink{all:unset;cursor:pointer;color:var(--mute);font-size:13px;margin-top:6px;text-decoration:underline}
 .ot:disabled{opacity:.45;cursor:default}
-@media print{body{background:#fff;color:#111}.tabs,.otabs{display:none}.notes,.card{background:#fff;border-color:#ccc;color:#333}.qty,.brand{color:#8a6d2f}}
+@media print{body{background:#fff;color:#111}.tabs,.otabs{display:none}.notes,.card{background:#fff;border-color:#ccc;color:#333}.qty,.brand{color:#17804f}}
+.brand{display:flex;align-items:center;gap:12px}
+.mk-row{display:flex;gap:3px}
+.mk{width:22px;height:22px;fill:none;stroke:#7ff0b0;stroke-width:1.7;filter:drop-shadow(0 0 3px rgba(127,240,176,.55));stroke-linecap:round;stroke-linejoin:round}
+.wm{font:italic 700 28px/1 "Barlow Condensed",sans-serif;color:var(--bone);letter-spacing:.04em}
+.wm b{font-weight:800;color:var(--gold2);letter-spacing:.1em}
+.ti{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:7px}
+h1,h2,.prompt{letter-spacing:.01em}
 </style>
 </head>
 <body>
@@ -92,7 +98,7 @@ function recipeBox(i){const r=i.recipe, k=(+i.grams||0)/(+r.yield_g||1), por=(+r
    <h3>Ingredientes da receita inteira</h3><ul class="ing">${r.ingredients.map(x=>`<li><span>${esc(x.food)}</span><span class="qty">${x.measure?esc(x.measure):g(x.grams)}</span></li>`).join('')}</ul>
    ${Math.abs(k*r.servings-1)>0.01?`<p class="obs">Sua parte no plano: ${g(i.grams)}${por?` (≈ ${(Math.round(i.grams/por*10)/10).toLocaleString('pt-BR')} porção)`:''}.</p>`:''}
    ${r.instructions?`<h3>Modo de preparo</h3><div class="prep">${esc(r.instructions)}</div>`:''}</details>`}
-function fail(){app.innerHTML=`<header><span class="brand">Felipe Rocha Nutrição</span></header><h1>Este link não é válido.</h1><p class="muted">Peça um novo link ao Felipe pelo WhatsApp.</p>`}
+function fail(){app.innerHTML=`<header><span class="brand"><span class="mk-row"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a3.5 3.5 0 0 1-1.2-6.6 3.6 3.6 0 0 1 6.2-2.4 3.6 3.6 0 0 1 6.2 2.4A3.5 3.5 0 0 1 17 14z"/><path d="M10.2 14 9.6 21h4.8l-.6-7"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="4.6" r="1.8"/><path d="M13.2 8.6 10.6 13.4M13.2 8.6l3.6 2.2 2.4-1.2M13.2 8.6 9.2 10.2 7.6 13M10.6 13.4l3.8 2.4-.8 5M10.6 13.4l-3 1.6-1.9 4"/></svg></span><span class="wm">Método <b>ELITE</b></span></span></header><h1>Este link não é válido.</h1><p class="muted">Peça um novo link ao Felipe pelo WhatsApp.</p>`}
 
 function textMeal(t){const [main,subs]=t.split(/\n\s*\nRefeições substitutas:\n/);
   const li=l=>l.startsWith('Observação:')?`<p class="obs" style="margin-top:8px">${esc(l)}</p>`:/^— Opção/.test(l)?`<p class="ot" style="display:inline-block;margin:10px 0 4px">${esc(l.slice(2))}</p>`:`<li><div class="food"><b>${esc(l)}</b></div></li>`;
@@ -147,9 +153,9 @@ function draw(){
   }else{
     body=D.goals.length?D.goals.map(x=>`<div class="card goal ${x.status==='done'?'done':''}"><span class="dot" aria-hidden="true"></span><div><div class="tt">${esc(x.title)}</div>${x.details?`<div class="obs">${esc(x.details)}</div>`:''}${x.due_on?`<div class="obs">Até ${new Date(x.due_on+'T12:00').toLocaleDateString('pt-BR')}</div>`:''}${x.status==='done'?'<div class="obs">Concluída</div>':''}</div></div>`).join(''):'<p class="empty">Nenhuma meta por enquanto.</p>';
   }
-  app.innerHTML=`<header><span class="brand">Felipe Rocha Nutrição</span></header>
+  app.innerHTML=`<header><span class="brand"><span class="mk-row"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a3.5 3.5 0 0 1-1.2-6.6 3.6 3.6 0 0 1 6.2-2.4 3.6 3.6 0 0 1 6.2 2.4A3.5 3.5 0 0 1 17 14z"/><path d="M10.2 14 9.6 21h4.8l-.6-7"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="4.6" r="1.8"/><path d="M13.2 8.6 10.6 13.4M13.2 8.6l3.6 2.2 2.4-1.2M13.2 8.6 9.2 10.2 7.6 13M10.6 13.4l3.8 2.4-.8 5M10.6 13.4l-3 1.6-1.9 4"/></svg></span><span class="wm">Método <b>ELITE</b></span></span></header>
    <h1>Olá, ${esc(D.patient_first_name)}.</h1><p class="muted">${p?`${esc(p.name)}${p.starts_on?` · desde ${new Date(p.starts_on+'T12:00').toLocaleDateString('pt-BR')}`:''}`:''}</p>
-   <nav class="tabs"><button class="tab" data-v="plano" aria-current="${view==='plano'}">Plano alimentar</button><button class="tab" data-v="diario" aria-current="${view==='diario'}">Diário</button><button class="tab" data-v="fotos" aria-current="${view==='fotos'}">Fotos</button><button class="tab" data-v="compras" aria-current="${view==='compras'}">Lista de compras</button>${MAT.length?`<button class="tab" data-v="materiais" aria-current="${view==='materiais'}">Materiais</button>`:''}${EX?.requests?.length?`<button class="tab" data-v="exames" aria-current="${view==='exames'}">Exames</button>`:''}<button class="tab" data-v="metas" aria-current="${view==='metas'}">Metas${goalsN?` (${goalsN})`:''}</button></nav>
+   <nav class="tabs"><button class="tab" data-v="plano" aria-current="${view==='plano'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4.5-3.5 8H17"/></svg>Plano alimentar</button><button class="tab" data-v="diario" aria-current="${view==='diario'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2V5zM5 20a2 2 0 0 0 2 1h12v-3M9 7h6"/></svg>Diário</button><button class="tab" data-v="fotos" aria-current="${view==='fotos'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.3"/></svg>Fotos</button><button class="tab" data-v="compras" aria-current="${view==='compras'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2 10h10l2-7H6.5"/><circle cx="9" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></svg>Lista de compras</button>${MAT.length?`<button class="tab" data-v="materiais" aria-current="${view==='materiais'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Materiais</button>`:''}${EX?.requests?.length?`<button class="tab" data-v="exames" aria-current="${view==='exames'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v2.5H9zM9 12.5l1.7 1.7L14.5 10.5M9 17.5h6"/></svg>Exames</button>`:''}<button class="tab" data-v="metas" aria-current="${view==='metas'}"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>Metas${goalsN?` (${goalsN})`:''}</button></nav>
    ${body}<p class="foot">Dúvidas sobre o plano? Fale com o Felipe pelo WhatsApp.</p>`;
   app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.v;draw()});
   if(view==='diario') DI?diaryDraw():diaryMount();
