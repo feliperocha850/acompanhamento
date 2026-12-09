@@ -140,21 +140,26 @@ function spark(rows,key,title,u){const pts=rows.filter(r=>r[key]!=null).slice(0,
    <text x="${sx(pts.length-1).toFixed(1)}" y="${(sy(v.at(-1))-8).toFixed(1)}" font-size="11" font-weight="700" fill="#8ff0bb" text-anchor="end">${nf(v.at(-1))} ${u}</text></svg></div>`}
 function avHtml(rows){
   if(!rows.length) return '<p class="empty">Sua avaliação física ainda não foi registrada. Assim que o Felipe fizer, ela aparece aqui.</p>';
-  const a=rows[0],b=rows[1]||{},bmi=a.weight_kg&&a.height_cm?Number(a.weight_kg)/Math.pow(Number(a.height_cm)/100,2):null;
+  const pk=k=>{const i=rows.findIndex(r=>r[k]!=null&&r[k]!=='');return i<0?[{},{}]:[rows[i],rows.slice(i+1).find(r=>r[k]!=null&&r[k]!=='')||{}]};
+  const [W,W0]=pk('weight_kg'),[F,F0]=pk('body_fat_pct'),[L,L0]=pk('lean_mass_kg'),[G,G0]=pk('fat_mass_kg'),[H]=pk('height_cm');
+  const hasC=r=>r.circumferences&&Object.keys(r.circumferences).length;const ci0=rows.findIndex(hasC);
+  const a=ci0>=0?rows[ci0]:rows[0],b=ci0>=0?(rows.slice(ci0+1).find(hasC)||{}):{};
+  const bmi=W.weight_kg&&H.height_cm?Number(W.weight_kg)/Math.pow(Number(H.height_cm)/100,2):null;
+  const dd=r=>r.measured_on?' · '+dBR(r.measured_on).slice(0,5):'';
   const CL={cintura:'Cintura',abdomen:'Abdômen',quadril:'Quadril',torax:'Tórax',braco_rel:'Braço relaxado',braco_con:'Braço contraído',antebraco:'Antebraço',coxa:'Coxa',panturrilha:'Panturrilha',pescoco:'Pescoço'};
   const ci=Object.entries(CL).filter(([k])=>a.circumferences?.[k]!=null);
-  return `<p class="muted">Última avaliação em ${dBR(a.measured_on)}</p>
+  return `<p class="muted">Última medição em ${dBR(rows[0].measured_on)}</p>
   <div class="kpis">
-   <div class="kpi"><div class="v">${nf(a.weight_kg)} kg</div><div class="l">Peso</div>${dlt(a.weight_kg,b.weight_kg,'kg')}</div>
-   <div class="kpi"><div class="v">${nf(a.body_fat_pct)}%</div><div class="l">Gordura corporal</div>${dlt(a.body_fat_pct,b.body_fat_pct,'p.p.')}</div>
-   <div class="kpi"><div class="v">${nf(a.lean_mass_kg)} kg</div><div class="l">Massa magra</div>${dlt(a.lean_mass_kg,b.lean_mass_kg,'kg')}</div>
-   <div class="kpi"><div class="v">${nf(a.fat_mass_kg)} kg</div><div class="l">Massa de gordura</div>${dlt(a.fat_mass_kg,b.fat_mass_kg,'kg')}</div>
-   <div class="kpi"><div class="v">${nf(a.height_cm,0)} cm</div><div class="l">Altura</div></div>
+   <div class="kpi"><div class="v">${nf(W.weight_kg)} kg</div><div class="l">Peso${dd(W)}</div>${dlt(W.weight_kg,W0.weight_kg,'kg')}</div>
+   <div class="kpi"><div class="v">${F.body_fat_pct==null?'—':nf(F.body_fat_pct)+'%'}</div><div class="l">Gordura corporal${dd(F)}</div>${dlt(F.body_fat_pct,F0.body_fat_pct,'p.p.')}</div>
+   <div class="kpi"><div class="v">${nf(L.lean_mass_kg)} kg</div><div class="l">Massa magra${dd(L)}</div>${dlt(L.lean_mass_kg,L0.lean_mass_kg,'kg')}</div>
+   <div class="kpi"><div class="v">${nf(G.fat_mass_kg)} kg</div><div class="l">Massa de gordura${dd(G)}</div>${dlt(G.fat_mass_kg,G0.fat_mass_kg,'kg')}</div>
+   <div class="kpi"><div class="v">${nf(H.height_cm,0)} cm</div><div class="l">Altura</div></div>
    <div class="kpi"><div class="v">${nf(bmi)}</div><div class="l">IMC</div></div></div>
   ${spark(rows,'weight_kg','Evolução do peso','kg')}${spark(rows,'body_fat_pct','Evolução da gordura corporal','%')}${spark(rows,'lean_mass_kg','Evolução da massa magra','kg')}
   ${ci.length?`<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">Medidas (cm)</h2><table class="avt"><tr><th></th><th>${dBR(a.measured_on).slice(0,5)}</th>${rows[1]?`<th>${dBR(b.measured_on).slice(0,5)}</th><th>Variação</th>`:''}</tr>
    ${ci.map(([k,l])=>{const x=a.circumferences[k],y=b.circumferences?.[k],v=y!=null?Number(x)-Number(y):null;return `<tr><td>${l}</td><td><b>${nf(x)}</b></td>${rows[1]?`<td>${nf(y)}</td><td>${v==null?'—':(v>0?'+':v<0?'−':'')+nf(Math.abs(v))}</td>`:''}</tr>`}).join('')}</table></section>`:''}
-  ${a.notes?`<div class="notes"><b>Observações do Felipe</b>\n${esc(a.notes)}</div>`:''}
+  ${rows[0].notes&&!/^Check-in/i.test(rows[0].notes)?`<div class="notes"><b>Observações do Felipe</b>\n${esc(rows[0].notes)}</div>`:''}
   ${rows.length>1?`<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">Histórico</h2><table class="avt"><tr><th>Data</th><th>Peso</th><th>Gordura</th><th>Massa magra</th></tr>${rows.map(r=>`<tr><td>${dBR(r.measured_on)}</td><td>${nf(r.weight_kg)} kg</td><td>${r.body_fat_pct==null?'—':nf(r.body_fat_pct)+'%'}</td><td>${r.lean_mass_kg==null?'—':nf(r.lean_mass_kg)+' kg'}</td></tr>`).join('')}</table></section>`:''}`}
 function maisHtml(){
   const gs={};for(const m of MAT)(gs[m.category||'Outros']||=[]).push(m);
