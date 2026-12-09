@@ -107,7 +107,7 @@ function draw(){
   const goalsN=D.goals.filter(x=>x.status==='active').length;
   let body='';
   if(view==='plano'){
-    const pls=D.plans||[], dtabs=pls.length>1?`<div class="otabs" role="tablist" style="margin-bottom:14px">${pls.map(x=>`<button class="ot" role="tab" aria-current="${x.id===p?.id}" data-pl="${x.id}">${esc(planDays(x))}</button>`).join('')}</div>`:'';
+    const pls=D.plans||[], dtabs=pls.length>1?`<div class="otabs" role="tablist" style="margin-bottom:14px">${pls.map(x=>`<button class="ot" role="tab" aria-current="${!!x.current}" data-pl="${x.id}">${esc(planDays(x))}</button>`).join('')}</div>`:'';
     if(!p) body='<p class="empty">Seu plano ainda não foi publicado. Assim que estiver pronto, ele aparece aqui.</p>';
     else body=dtabs+`${p.notes?`<div class="notes">${esc(p.notes)}</div>`:''}`+p.meals.map((m,k)=>{
       const opts=[...new Set(m.items.map(i=>i.option_no))].sort(); const cur=opt[k]??opts[0];
