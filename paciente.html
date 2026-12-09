@@ -12,7 +12,7 @@
 :root{--ink:#141516;--panel:#1b1d1f;--line:#2e3134;--gold:#5fdc98;--gold2:#8ff0bb;--bone:#f2f4f3;--mute:#a1a6a4}
 *{box-sizing:border-box;margin:0}
 body{background:var(--ink);color:var(--bone);font:16px/1.5 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:620px;margin:0 auto;padding:24px 20px calc(40px + env(safe-area-inset-bottom))}
+main{max-width:620px;margin:0 auto;padding:24px 20px calc(110px + env(safe-area-inset-bottom))}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
 h1{font:700 43px/1.1 "Barlow Condensed",sans-serif;margin-bottom:8px}
 h2{font:700 31px/1.2 "Barlow Condensed",sans-serif;margin:0}
@@ -63,7 +63,10 @@ li{padding:10px 0}
 .wm b{font-weight:800;color:var(--gold2);letter-spacing:.1em}
 .ti{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:7px}
 h1,h2,.prompt{letter-spacing:.01em}
-.tab{white-space:nowrap}
+.tabs{position:fixed!important;left:0;right:0;bottom:0;top:auto!important;margin:0!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important;background:#1b1d1f!important;border-top:1px solid var(--line);z-index:10;gap:2px!important;justify-content:safe center}
+.tab{white-space:nowrap;flex:1 0 74px;display:flex!important;flex-direction:column;align-items:center;gap:4px;padding:7px 6px!important;border:0!important;border-radius:12px!important;font-size:11.5px!important;color:var(--mute);background:none}
+.tab .ti{width:23px;height:23px;margin:0;vertical-align:0}
+.tab[aria-current=true]{background:rgba(95,220,152,.14)!important;color:var(--gold2)!important}
 </style>
 </head>
 <body>
