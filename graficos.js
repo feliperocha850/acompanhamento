@@ -9,9 +9,10 @@ const egNum=(v,d=1)=>v==null||isNaN(v)?'—':(+v).toLocaleString('pt-BR',{minimu
 const egDate=(t,long)=>new Date(t).toLocaleDateString('pt-BR',long?{day:'2-digit',month:'2-digit',year:'numeric'}:{day:'2-digit',month:'2-digit'});
 
 (()=>{const s=document.createElement('style');s.textContent=`
+:root{--eg-line:var(--gold2)}
 .eg-filters{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-bottom:2px}
 .eg-chip{all:unset;cursor:pointer;box-sizing:border-box;height:30px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font:700 13px Manrope,sans-serif;color:var(--soft);display:inline-flex;align-items:center;transition:background .12s,border-color .12s}
-.eg-chip:hover{border-color:var(--gold2);color:var(--gold2)}.eg-chip[aria-pressed=true]{background:var(--gold2);border-color:var(--gold2);color:#fff}
+.eg-chip:hover{border-color:var(--gold2);color:var(--gold2)}.eg-chip[aria-pressed=true]{background:var(--eg-line);border-color:var(--eg-line);color:var(--onacc,#fff)}
 .eg-chip:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 .eg{grid-column:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px 12px;position:relative;min-width:0}
 .eg.wide{grid-column:1/-1}
@@ -19,8 +20,8 @@ const egDate=(t,long)=>new Date(t).toLocaleDateString('pt-BR',long?{day:'2-digit
 .eg-t{font:700 14px Manrope,sans-serif;color:var(--soft);margin:2px 0 0}
 .eg-v{font:700 40px/1 'Barlow Condensed',sans-serif;color:var(--bone);letter-spacing:.01em;margin-top:6px}
 .eg-v small{font:600 14px Manrope,sans-serif;color:var(--mute);margin-left:5px}
-.eg-d{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--panel2);font:700 13px Manrope,sans-serif;color:var(--soft);white-space:nowrap}
-.eg-d.good{color:var(--green)}.eg-d.bad{color:var(--red)}
+.eg-d{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--accsoft,var(--panel2,#efece4));font:700 13px Manrope,sans-serif;color:var(--soft);white-space:nowrap}
+.eg-d.good{color:var(--green,#2f8f57)}.eg-d.bad{color:var(--red,#c4443c)}
 .eg-sub{font:500 12px Manrope,sans-serif;color:var(--mute);margin-top:4px;text-align:right}
 .eg-plot{position:relative;margin-top:8px}
 .eg-plot svg{display:block;width:100%;height:auto;overflow:visible;outline:none}
@@ -75,7 +76,7 @@ function egCard(host,sp,pts){
   if(pts.length<2){const e=document.createElement('div'); e.className='eg-empty'; e.textContent=pts.length?'Um registro até agora. A linha aparece a partir do segundo.':'Sem registros neste período.'; card.appendChild(e); host.appendChild(card); return}
 
   const plot=document.createElement('div'); plot.className='eg-plot'; card.appendChild(plot);
-  const W=Math.max(260,Math.round(host.clientWidth*(sp.wide?1:0.5))||520), H=sp.wide?210:170, m={l:38,r:16,t:12,b:24};
+  const W=Math.max(260,Math.round(host.clientWidth*(sp.wide||host._cols===1?1:0.5))||520), H=sp.wide?210:170, m={l:38,r:16,t:12,b:24};
   const ys=pts.map(p=>p.y), mean=ys.reduce((a,b)=>a+b,0)/ys.length;
   let lo=sp.min??Math.min(...ys), hi=sp.max??Math.max(...ys);
   if(sp.min==null||sp.max==null){const pad=(hi-lo)||Math.abs(hi)*0.05||1; if(sp.min==null) lo-=pad*0.4; if(sp.max==null) hi+=pad*0.4}
@@ -84,25 +85,25 @@ function egCard(host,sp,pts){
   const svg=egEl('svg',{viewBox:`0 0 ${W} ${H}`,role:'img',tabindex:'0','aria-label':`Gráfico de linha de ${sp.title}: ${pts.length} registros, último ${egNum(last.y,dec)} ${unit}`},plot);
   const id='eg'+Math.random().toString(36).slice(2,8);
   const defs=egEl('defs',{},svg), g=egEl('linearGradient',{id:id+'g',x1:0,y1:0,x2:0,y2:1},defs);
-  egEl('stop',{offset:'0%','stop-color':'#17804f','stop-opacity':.22},g); egEl('stop',{offset:'100%','stop-color':'#17804f','stop-opacity':0},g);
+  egEl('stop',{offset:'0%',style:'stop-color:var(--eg-line);stop-opacity:.22'},g); egEl('stop',{offset:'100%',style:'stop-color:var(--eg-line);stop-opacity:0'},g);
   ticks.forEach(tk=>{ if(tk<lo-1e-9||tk>hi+1e-9) return; const y=Y(tk);
-    egEl('line',{x1:m.l,x2:W-m.r,y1:y,y2:y,stroke:'#e3ded2','stroke-width':1},svg);
-    const tx=egEl('text',{x:m.l-8,y:y+4,'text-anchor':'end','font-size':11,fill:'#6f695d','font-family':'Manrope,sans-serif'},svg); tx.textContent=egNum(tk,dec>1?dec:(Number.isInteger(tk)?0:1))});
+    egEl('line',{x1:m.l,x2:W-m.r,y1:y,y2:y,style:'stroke:var(--line)','stroke-width':1},svg);
+    const tx=egEl('text',{x:m.l-8,y:y+4,'text-anchor':'end','font-size':11,style:'fill:var(--mute)','font-family':'Manrope,sans-serif'},svg); tx.textContent=egNum(tk,dec>1?dec:(Number.isInteger(tk)?0:1))});
   // datas no eixo: primeira, meio e última
   const xi=[0,...(pts.length>4?[Math.floor((pts.length-1)/2)]:[]),pts.length-1];
-  [...new Set(xi)].forEach((i,k,arr)=>{const tx=egEl('text',{x:X(pts[i].t),y:H-6,'text-anchor':k===0?'start':k===arr.length-1?'end':'middle','font-size':11,fill:'#6f695d','font-family':'Manrope,sans-serif'},svg); tx.textContent=egDate(pts[i].t)});
+  [...new Set(xi)].forEach((i,k,arr)=>{const tx=egEl('text',{x:X(pts[i].t),y:H-6,'text-anchor':k===0?'start':k===arr.length-1?'end':'middle','font-size':11,style:'fill:var(--mute)','font-family':'Manrope,sans-serif'},svg); tx.textContent=egDate(pts[i].t)});
   // média de referência (tracejada, com nome e número)
-  const ym=Y(mean); egEl('line',{x1:m.l,x2:W-m.r,y1:ym,y2:ym,stroke:'#6f695d','stroke-width':1.5,'stroke-dasharray':'6 4'},svg);
-  const mt=egEl('text',{x:m.l+4,y:ym-5,'font-size':11,fill:'#6f695d','font-family':'Manrope,sans-serif','font-weight':700},svg); mt.textContent='média '+egNum(mean,dec);
+  const ym=Y(mean); egEl('line',{x1:m.l,x2:W-m.r,y1:ym,y2:ym,style:'stroke:var(--mute)','stroke-width':1.5,'stroke-dasharray':'6 4'},svg);
+  const mt=egEl('text',{x:m.l+4,y:ym-5,'font-size':11,style:'fill:var(--mute)','font-family':'Manrope,sans-serif','font-weight':700},svg); mt.textContent='média '+egNum(mean,dec);
   const P=pts.map(p=>[X(p.t),Y(p.y)]), d=egCurve(P);
-  egEl('path',{d:`${d}L${P.at(-1)[0]},${H-m.b}L${P[0][0]},${H-m.b}Z`,fill:`url(#${id}g)`},svg);
-  const line=egEl('path',{d,fill:'none',stroke:'#17804f','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round',class:'eg-line'},svg);
+  egEl('path',{d:`${d}L${P.at(-1)[0]},${H-m.b}L${P[0][0]},${H-m.b}Z`,style:`fill:url(#${id}g)`},svg);
+  const line=egEl('path',{d,fill:'none',style:'stroke:var(--eg-line)','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round',class:'eg-line'},svg);
   try{line.style.setProperty('--len',Math.ceil(line.getTotalLength()))}catch{}
   // marcadores com anel na cor da superfície; o último em destaque
-  P.forEach((p,i)=>{const lastOne=i===P.length-1; egEl('circle',{cx:p[0],cy:p[1],r:lastOne?6:4,fill:'#17804f',stroke:'#f7f5f0','stroke-width':2},svg)});
-  const lv=egEl('text',{x:Math.min(P.at(-1)[0],W-m.r-2),y:P.at(-1)[1]-13,'text-anchor':P.at(-1)[0]>W-52?'end':'middle','font-size':12,'font-weight':700,fill:'#1f1d1a','font-family':'Manrope,sans-serif'},svg); lv.textContent=egNum(last.y,dec);
+  P.forEach((p,i)=>{const lastOne=i===P.length-1; egEl('circle',{cx:p[0],cy:p[1],r:lastOne?6:4,style:'fill:var(--eg-line);stroke:var(--panel)','stroke-width':2},svg)});
+  const lv=egEl('text',{x:Math.min(P.at(-1)[0],W-m.r-2),y:P.at(-1)[1]-13,'text-anchor':P.at(-1)[0]>W-52?'end':'middle','font-size':12,'font-weight':700,style:'fill:var(--bone)','font-family':'Manrope,sans-serif'},svg); lv.textContent=egNum(last.y,dec);
   // mira (crosshair) + destaque do ponto sob o cursor
-  const cross=egEl('line',{y1:m.t,y2:H-m.b,stroke:'#6f695d','stroke-width':1,opacity:0},svg), hot=egEl('circle',{r:7,fill:'#17804f',stroke:'#f7f5f0','stroke-width':2,opacity:0},svg);
+  const cross=egEl('line',{y1:m.t,y2:H-m.b,style:'stroke:var(--mute)','stroke-width':1,opacity:0},svg), hot=egEl('circle',{r:7,style:'fill:var(--eg-line);stroke:var(--panel)','stroke-width':2,opacity:0},svg);
   const tip=document.createElement('div'); tip.className='eg-tip'; plot.appendChild(tip);
   const show=i=>{const p=pts[i],pr=pts[i-1],x=P[i][0],y=P[i][1],sx=plot.clientWidth/W;
     cross.setAttribute('x1',x); cross.setAttribute('x2',x); cross.setAttribute('opacity',.6); hot.setAttribute('cx',x); hot.setAttribute('cy',y); hot.setAttribute('opacity',1);
@@ -125,8 +126,8 @@ function egCard(host,sp,pts){
   host.appendChild(card);
 }
 
-function eliteEvolution(host,specs){
-  host.replaceChildren();
+function eliteEvolution(host,specs,opts){
+  host.replaceChildren(); host._cols=opts?.cols;
   const bar=document.createElement('div'); bar.className='eg-filters'; host.appendChild(bar);
   const draw=()=>{[...host.querySelectorAll('.eg')].forEach(x=>x.remove());
     const days=EG_RANGES.find(r=>r[0]===EG_RANGE)[2], from=days?Date.now()-days*864e5:-Infinity;
