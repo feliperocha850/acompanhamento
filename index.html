@@ -48,6 +48,11 @@ h3{font-size:15px;font-weight:700;margin-bottom:8px}
 .item{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line)}
 .item .name{font-weight:700;cursor:pointer}
 .item .name:hover{color:var(--gold2)}
+.fold>summary{border-radius:10px;padding:0 8px;margin-left:-8px;transition:background .12s}.fold>summary:hover{background:var(--panel2)}.fold>summary:hover h2,.fold>summary:hover::before{color:var(--gold2)}
+.item{transition:background .12s}.item:hover{background:var(--panel2)}
+table.items tbody tr:hover,table tbody tr:hover td{background:var(--panel2)}
+.linkbtn:hover,.qtybtn:hover,.otab:hover{color:var(--gold2);border-color:var(--gold2)}
+details.box>summary:hover,.qmodel>summary:hover{color:var(--gold2)}
 .meta{color:var(--mute);font-size:13.5px}
 .empty{color:var(--mute);padding:18px 4px;border-bottom:1px solid var(--line)}
 .btn{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;white-space:nowrap}
@@ -446,7 +451,7 @@ async function renovacoes(){
 
 // ---------- Questionários ----------
 const TYPES={single_choice:'Múltipla escolha',number:'Número',text:'Texto livre',info:'Bloco de texto',scale:'Escala 1 a 5'};
-const QOPEN=new Set();
+const QOPEN=new Set(['check-in de']);
 async function questionarios(){
   const qs=await q(sb.from('questionnaires').select('*, questionnaire_questions(*)').eq('active',true).order('created_at'));
   const checkins=qs.filter(x=>x.kind==='checkin'), pre=qs.filter(x=>x.kind==='pre_consulta');
@@ -532,7 +537,7 @@ function questionForm(qq,qn){
 <script>start();</script>
 <script>
 // Seções da ficha do paciente que abrem e fecham ao clicar no título
-(()=>{const FOLD=['evolução','diário e água','avaliação por fotos','antropometria','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set();
+(()=>{const FOLD=['check-in de','evolução','diário e água','avaliação por fotos','antropometria','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set();
  const isHead=n=>n.nodeType===1&&(n.tagName==='H2'||(n.classList.contains('row')&&n.querySelector(':scope > h2')));
  function fold(){const root=document.getElementById('view'); if(!root) return;
   root.querySelectorAll('h2').forEach(h=>{ if(h.closest('details.fold')) return;
