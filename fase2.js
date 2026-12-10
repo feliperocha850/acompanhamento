@@ -75,9 +75,12 @@ async function pickTemplate(onPick){
 }
 
 // Texto livre da refeição (importado do Dietbox): um alimento por linha, observação e substitutas separadas
+function splitOu(l){const o=[];let d=0,s=0;for(let i=0;i<l.length;i++){const c=l[i];if(c==='(')d++;else if(c===')')d=Math.max(0,d-1);else if(!d&&l.startsWith(' ou ',i)){o.push(l.slice(s,i));s=i+4;i+=3}}o.push(l.slice(s));return o.map(x=>x.trim()).filter(Boolean)}
+function foodLineAdm(l){const p=splitOu(l);if(p.length<2)return `<li style="margin:3px 0">${esc(l)}</li>`;
+  return `<li style="margin:3px 0"><details><summary style="cursor:pointer;list-style:none">${esc(p[0])} <span class="meta" style="color:var(--gold);font-weight:700;border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin-left:6px;white-space:nowrap">+${p.length-1} ${p.length>2?'opções':'opção'} ▾</span></summary><div class="meta" style="margin:4px 0 2px;padding-left:12px;border-left:2px solid var(--line)">${p.slice(1).map(x=>`<div style="padding:2px 0">ou ${esc(x)}</div>`).join('')}</div></details></li>`}
 function mealTextHtml(t){
   const [main,subs]=String(t).split(/\n\s*\nRefeições substitutas:\n/);
-  const li=l=>l.startsWith('Observação:')?`<p class="meta" style="margin:6px 0 0">${esc(l)}</p>`:/^— Opção/.test(l)?`<h4 style="margin:12px 0 2px;color:var(--gold)">${esc(l.slice(2))}</h4>`:`<li style="margin:3px 0">${esc(l)}</li>`;
+  const li=l=>l.startsWith('Observação:')?`<p class="meta" style="margin:6px 0 0">${esc(l)}</p>`:/^— Opção/.test(l)?`<h4 style="margin:12px 0 2px;color:var(--gold)">${esc(l.slice(2))}</h4>`:foodLineAdm(l);
   const block=x=>x.split('\n').filter(Boolean).map(li).join('').replace(/(<li[^>]*>.*?<\/li>)+/gs,m=>`<ul style="margin:6px 0;padding-left:20px">${m}</ul>`);
   return `<div class="mtxt">${block(main)}${subs?`<details style="margin-top:10px"><summary class="meta" style="cursor:pointer;font-weight:700">Refeições substitutas</summary>${block(subs)}</details>`:''}</div>`}
 
