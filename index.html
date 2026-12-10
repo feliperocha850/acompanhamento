@@ -342,7 +342,7 @@ async function patientView(id,focusDispatch){
   ${sel?`<h2>Check-in de ${dt(sel.answered_at||sel.sent_at)}</h2>
   <table><thead><tr><th>Pergunta</th><th>Resposta</th></tr></thead><tbody>
   ${questions.filter(x=>x.questionnaire_id===sel.questionnaire_id&&x.type!=='info').map(qq=>{const n=val(sel,qq);
-    return `<tr><td>${esc(qq.title)}</td><td>${esc(n?.txt??'—')}</td></tr>`}).join('')}
+    const an=sel.questionnaire_answers.find(y=>y.question_id===qq.id); return `<tr><td>${esc(qq.title)}</td><td>${an&&an.score!=null&&qq.type!=='text'?carinha(an.score)+' ':''}${esc(n?.txt??'—')}</td></tr>`}).join('')}
   </tbody></table>
   <div class="box" style="margin-top:16px"><h3>Revisão</h3>${sel.reviews?.length?`<p class="meta">Revisado em ${dth(sel.reviews[0].reviewed_at)}${sel.reviews[0].needs_plan_change?' · ajustar plano':''}</p><p>${esc(sel.reviews[0].note||'')}</p>`:
     `<textarea id="rn" placeholder="Anotação sobre este check-in (opcional)"></textarea><div class="row" style="margin-top:10px"><label class="row meta"><input type="checkbox" id="rc" style="width:auto"> Precisa ajustar o plano</label><span class="spacer"></span><button class="btn gold" id="rv">Marcar como revisado</button></div>`}</div>`:''}
@@ -539,6 +539,7 @@ function questionForm(qq,qn){
 <script src="checkins.js?v=202612101830"></script>
 <script src="notas.js?v=202612101930"></script>
 <script src="graficos.js?v=202612102140"></script>
+<script src="carinhas.js?v=202612102200"></script>
 <script src="receitas.js?v=202612082330"></script>
 <script>start();</script>
 <script>

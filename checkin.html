@@ -77,6 +77,7 @@ h1,h2,.prompt{letter-spacing:.01em}
 </head>
 <body>
 <main id="app"><p class="muted">Carregando…</p></main>
+<script src="carinhas.js?v=202612102200"></script>
 <script>
 const SUPABASE_URL='https://pqhhqymvqijwqgdgudvk.supabase.co';
 const SUPABASE_KEY='sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC';
@@ -199,7 +200,7 @@ async function finished(already){
   if(!res?.show_score||res.score==null){app.innerHTML=head+`<div class="done">${top}${planLink}</div>`;return}
   app.innerHTML=head+`<div class="done">${top}
    <div class="result"><span class="big">${Math.round(res.score)}</span><span>de 100 pontos nesta semana</span></div>
-   <ul class="items">${res.items.map(x=>`<li><div class="it-h"><span>${esc(x.title)}</span><b class="r-${x.rating.normalize('NFD').replace(/[^a-z]/gi,'').toLowerCase()}">${esc(x.rating)}</b></div>
+   <ul class="items">${res.items.map(x=>`<li><div class="it-h"><span style="display:flex;gap:10px;align-items:center">${carinha(x.score)}${esc(x.title)}</span><b class="r-${x.rating.normalize('NFD').replace(/[^a-z]/gi,'').toLowerCase()}">${esc(x.rating)}</b></div>
      <div class="muted">${esc(x.answer??'')}</div>${x.explanation?`<p class="expl">${esc(x.explanation)}</p>`:''}</li>`).join('')}</ul>${planLink}</div>`;
 }
 load();
