@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--eg-line:var(--gold)}.egrid{display:grid;grid-template-columns:1fr;gap:14px}.egrid .eg{margin:0}
+:root{--eg-line:var(--gold)}.avt-img{border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--gold);display:block}.avt-ini{display:grid;place-items:center;background:var(--accsoft);color:var(--gold2);font-weight:800}.egrid{display:grid;grid-template-columns:1fr;gap:14px}.egrid .eg{margin:0}
 :root{--ink:#141516;--panel:#1b1d1f;--line:#2e3134;--gold:#5fdc98;--gold2:#8ff0bb;--bone:#f2f4f3;--mute:#a1a6a4}
 :root{--soft:#cdd2d0;--field:#101112;--onacc:#0d1f15;--tabbg:#1b1d1f;--accsoft:rgba(95,220,152,.14);--mkc:#7ff0b0;--mksh:drop-shadow(0 0 3px rgba(127,240,176,.55));--sel:#16291f}
 [data-theme=cinza]{--ink:#e4e6e8;--panel:#f2f3f4;--line:#cfd3d6;--gold:#1f9d62;--gold2:#17804f;--bone:#17191a;--mute:#5b6267;--soft:#3a4146;--field:#ffffff;--onacc:#ffffff;--tabbg:#f2f3f4;--accsoft:rgba(31,157,98,.14);--mkc:#17804f;--mksh:none;--sel:#dcefe5}
@@ -111,6 +111,7 @@ async function load(){
   MAT=mt?.data?.materials||[]; if(new URLSearchParams(location.search).get('v')==='materiais'&&MAT.length) view='materiais';
   if(error) return fail();
   EX=ex.data||null; if(view==='exames'&&!EX?.requests?.length&&!ER.length) view='plano';
+  try{AVT=(await sb.rpc('patient_avatar_get',{p_token:token})).data||null}catch{}
   D=data; draw();
 }
 function recipeBox(i){const r=i.recipe, k=(+i.grams||0)/(+r.yield_g||1), por=(+r.yield_g||0)/(+r.servings||1);
@@ -146,7 +147,10 @@ const IC={plano:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.
 const ico=k=>`<svg class="ti" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const MORE=['mais','checkins','fotos','compras','exames','materiais','suplementos','orientacoes','config'];
 let SUP={items:[]}, GL={items:[]};
-let AV=null, matCat=null, CK=null;
+let AV=null, matCat=null, CK=null, AVT=null;
+const avatarImg=(sz,ini)=>AVT?`<img class="avt-img" src="${AVT}" alt="Sua foto de perfil" style="width:${sz}px;height:${sz}px">`:`<span class="avt-img avt-ini" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz/2.4)}px" aria-hidden="true">${esc(ini||'')}</span>`;
+function avatarResize(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const S=320,c=document.createElement('canvas');c.width=c.height=S;const m=Math.min(im.width,im.height),x=(im.width-m)/2,y=(im.height-m)/2;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,S,S);g.drawImage(im,x,y,m,m,0,0,S,S);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.85))}catch(e){no(e)}};im.onerror=()=>no(new Error('Não foi possível abrir essa imagem'));im.src=u})}
 async function ckMount(){const {data}=await sb.rpc('patient_checkin_history',{p_token:token});CK=data||{score:[],series:[]};draw()}
 function ckDraw(){const box=document.getElementById('ckBox');if(!box)return;
   const T=x=>new Date(x.t).getTime(), specs=[];
@@ -249,7 +253,10 @@ function draw(){
       +(EX?.requests?.length?'<p class="obs" style="margin-top:14px">Quando sair o resultado, envie para o Felipe pelo WhatsApp.</p>':'');
   }else if(view==='config'){
     const cur=temaAtual();
-    body=`<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">Aparência</h2><p class="obs" style="margin:6px 0 14px">Escolha o tema do aplicativo. Fica salvo neste aparelho.</p>
+    body=`<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">Foto de perfil</h2><p class="obs" style="margin:6px 0 14px">Ela aparece no topo do seu aplicativo e o Felipe também vê no seu cadastro.</p>
+     <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">${avatarImg(88,(D.patient_first_name||'?')[0])}<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="ot" id="avpick">${AVT?'Trocar foto':'Escolher foto'}</button>${AVT?'<button class="ot" id="avdel">Remover foto</button>':''}</div>
+     <input type="file" id="avfile" accept="image/*" hidden></div><p class="obs" id="avmsg" style="margin-top:10px" role="status"></p></section>
+     <section class="meal" style="padding:14px 0"><h2 style="font-size:22px">Aparência</h2><p class="obs" style="margin:6px 0 14px">Escolha o tema do aplicativo. Fica salvo neste aparelho.</p>
      ${TEMAS.map(([k,n,d,bg,fg])=>`<button class="mrow" data-tema="${k}" aria-pressed="${cur===k}" style="${cur===k?'border-color:var(--gold)':''}"><span style="width:44px;height:44px;border-radius:12px;background:${bg};border:1px solid #888;display:grid;place-items:center;flex:none"><b style="color:${fg};font-size:18px;font-family:Barlow Condensed,sans-serif">Aa</b></span><span><b>${n}</b><small>${d}</small></span><span class="go" style="color:var(--gold)">${cur===k?'✓':''}</span></button>`).join('')}</section>`;
   }else if(view==='suplementos'){
     body=SUP.items.length?SUP.items.map(i=>`<div class="card"><b>${esc(i.name)}</b>${(i.dose||i.timing)?`<div style="margin-top:4px;color:var(--gold2)">${[i.dose,i.timing].filter(Boolean).map(esc).join(' · ')}</div>`:''}${i.notes?`<div class="obs" style="white-space:pre-line">${esc(i.notes)}</div>`:''}</div>`).join('')
@@ -280,11 +287,15 @@ function draw(){
   }
   if(MORE.includes(view)&&view!=='mais') body=`<p style="margin:0 0 10px"><button class="ot" id="backmais">‹ Mais</button></p>`+body;
   app.innerHTML=`<header><span class="brand"><span class="mk-row"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a3.5 3.5 0 0 1-1.2-6.6 3.6 3.6 0 0 1 6.2-2.4 3.6 3.6 0 0 1 6.2 2.4A3.5 3.5 0 0 1 17 14z"/><path d="M10.2 14 9.6 21h4.8l-.6-7"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/></svg><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="4.6" r="1.8"/><path d="M13.2 8.6 10.6 13.4M13.2 8.6l3.6 2.2 2.4-1.2M13.2 8.6 9.2 10.2 7.6 13M10.6 13.4l3.8 2.4-.8 5M10.6 13.4l-3 1.6-1.9 4"/></svg></span><span class="wm">Método <b>ELITE</b></span></span></header>
-   <h1>Olá, ${esc(D.patient_first_name)}.</h1><p class="muted">${p?`${esc(p.name)}${p.starts_on?` · desde ${new Date(p.starts_on+'T12:00').toLocaleDateString('pt-BR')}`:''}`:''}</p>
+   <div style="display:flex;align-items:center;gap:14px">${AVT?avatarImg(56):''}<div><h1>Olá, ${esc(D.patient_first_name)}.</h1><p class="muted">${p?`${esc(p.name)}${p.starts_on?` · desde ${new Date(p.starts_on+'T12:00').toLocaleDateString('pt-BR')}`:''}`:''}</p></div></div>
    <nav class="tabs">${[['plano','Plano'],['diario','Diário'],['avaliacao','Avaliação'],['metas','Metas'+(goalsN?` (${goalsN})`:'')],['mais','Mais']].map(([k,l])=>`<button class="tab" data-v="${k}" aria-current="${k==='mais'?MORE.includes(view):view===k}">${ico(k)}${l}</button>`).join('')}</nav>
    ${body}<p class="foot">Dúvidas sobre o plano? Fale com o Felipe pelo WhatsApp.</p>`;
   app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.v;matCat=null;draw();window.scrollTo(0,0)});
   if(view==='avaliacao'&&AV===null) avMount();
+  const avp=document.getElementById('avpick'); if(avp){const af=document.getElementById('avfile'),am=document.getElementById('avmsg');
+    avp.onclick=()=>af.click();
+    af.onchange=async()=>{const f=af.files[0];if(!f)return;am.textContent='Salvando…';try{const d=await avatarResize(f);const {error}=await sb.rpc('patient_avatar_set',{p_token:token,p_data:d});if(error)throw error;AVT=d;draw()}catch(e){am.textContent='Não consegui salvar a foto. Tente outra imagem.'}};
+    const ad=document.getElementById('avdel'); if(ad) ad.onclick=async()=>{if(!confirm('Remover sua foto de perfil?'))return;const {error}=await sb.rpc('patient_avatar_set',{p_token:token,p_data:null});if(!error){AVT=null;draw()}}}
   app.querySelectorAll('[data-tema]').forEach(b=>b.onclick=()=>{setTema(b.dataset.tema);draw()});
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{view=b.dataset.go;matCat=b.dataset.cat??null;draw();window.scrollTo(0,0)});
   const bm=document.getElementById('backmais'); if(bm) bm.onclick=()=>{view='mais';matCat=null;draw()};

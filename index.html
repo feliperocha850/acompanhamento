@@ -320,7 +320,7 @@ async function patientView(id,focusDispatch){
      <div class="meta">${d.status==='answered'?`Respondido ${dth(d.answered_at)}`:`Prazo ${dth(d.due_at)}`}${d.whatsapp_status==='queued'?' · aguardando envio':''}</div></div>
      <div class="row">${['open','partial'].includes(d.status)?`<button class="btn ghost" data-copy="${d.id}">Copiar link</button>`:''}<span class="score">${d.score??''}</span></div></div>`).join(''):'<div class="empty">Nenhum check-in ainda.</div>'}</div>`;
   view().innerHTML=`<span class="back" id="bk">← Pacientes</span>
-  <div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:26px"><div><h1>${esc(p.full_name)}</h1><p class="sub">${esc(p.whatsapp)}${p.status==='inactive'?' · inativo':''}${svcNow?` · ${esc(svcNow.services.name)} até ${new Date(svcNow.ends_on+'T12:00').toLocaleDateString('pt-BR')}`:''}</p></div><span class="spacer"></span>
+  <div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:26px"><div style="display:flex;align-items:center;gap:14px"><span id="pAvt"></span><div><h1>${esc(p.full_name)}</h1><p class="sub">${esc(p.whatsapp)}${p.status==='inactive'?' · inativo':''}${svcNow?` · ${esc(svcNow.services.name)} até ${new Date(svcNow.ends_on+'T12:00').toLocaleDateString('pt-BR')}`:''}</p></div></div><span class="spacer"></span>
    <div class="pbtns"><button class="btn" id="ed">Editar</button><button class="btn" id="st">${p.status==='active'?'Marcar inativo':'Reativar'}</button><button class="btn" id="hist">Histórico de check-ins</button><button class="btn" id="spre">${pre.length?'Reenviar pré-consulta':'Enviar pré-consulta'}</button><button class="btn gold" id="sn">Enviar check-in agora</button></div></div>
   <div id="preSec"></div>
   <div class="grid">
@@ -350,6 +350,7 @@ async function patientView(id,focusDispatch){
   <div id="photoSec"></div>`;
 
   preSection(p,pre,qById,focusDispatch);
+  sb.from('patient_avatars').select('data_url').eq('patient_id',p.id).maybeSingle().then(({data})=>{const h=document.getElementById('pAvt');if(h&&data?.data_url)h.innerHTML=`<img src="${data.data_url}" alt="Foto do paciente" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold2);display:block">`});
   notasSection(p); diarySection(p); photoSection(p); anthroSection(p); matrizSection(p); energySection(p); planSection(p); supSection(p); examSection(p);
   spre.onclick=async()=>{const qq=(await q(sb.from('questionnaires').select('id,default_window_hours').eq('kind','pre_consulta').eq('active',true).order('created_at').limit(1)))[0];
     if(!qq){toast('Crie um questionário de pré-consulta primeiro');return}
