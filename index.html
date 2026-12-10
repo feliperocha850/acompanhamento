@@ -197,12 +197,12 @@ async function render(){
    ${(()=>{const T=Object.fromEntries(tabs),B=k=>{const l=T[k];return `<button class="tab" data-t="${k}" aria-current="${tab===k}"><span class="tl">${ti(k)}${l}</span>${counts[k]?`<b>${counts[k]}</b>`:''}</button>`};
      const G=[['acomp','Acompanhamento',['checkins','pacientes','ranking','renovacoes','questionarios']],['conteudo','Conteúdo',['cardapios','receitas','materiais','suplementos','orientacoes','alimentos']]];
      return B('hoje')+G.map(([id,nm,ks])=>`<details class="grp" data-g="${id}" ${(GOPEN.has(id)||ks.includes(tab))?'open':''}><summary>${nm}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${ks.map(B).join('')}</details>`).join('')})()}
-   <button class="tab" id="bk"><span class="tl">Backup (baixar dados)</span></button>
+   <button class="tab" id="bkp"><span class="tl">Backup (baixar dados)</span></button>
    <button class="tab out" id="out"><span class="tl">${ti('sair')}Sair</span></button></aside><main id="view"></main></div>`;
   root.querySelectorAll('.tab[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
   root.querySelectorAll('details.grp').forEach(d=>d.ontoggle=()=>{d.open?GOPEN.add(d.dataset.g):GOPEN.delete(d.dataset.g)});
   document.getElementById('out').onclick=async()=>{await sb.auth.signOut();loginView()};
-  document.getElementById('bk').onclick=async function(){const b=this,t=b.querySelector('.tl');const L=t.textContent;b.disabled=true;
+  document.getElementById('bkp').onclick=async function(){const b=this,t=b.querySelector('.tl');const L=t.textContent;b.disabled=true;
    const TB=['patients','meal_plans','plan_meals','plan_items','plan_item_substitutes','anthropometry','patient_goals','supplement_prescriptions','guidelines','guideline_patients','exam_requests','exam_results','flex_matrix','questionnaires','questionnaire_questions','patient_questionnaires','questionnaire_dispatches','questionnaire_answers','reviews','photo_sessions','photos','crm_store','lancamentos','app_settings','import_log'];
    const out={_backup_em:new Date().toISOString()},erros=[];
    try{for(const n of TB){t.textContent='Lendo '+n+'...';let rows=[],from=0;for(;;){const {data,error}=await sb.from(n).select('*').range(from,from+999);if(error){erros.push(n+': '+error.message);break}rows=rows.concat(data);if(data.length<1000)break;from+=1000}out[n]=rows}
