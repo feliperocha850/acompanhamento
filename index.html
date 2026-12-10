@@ -374,13 +374,14 @@ async function patientView(id,focusDispatch){
   if(sel&&!sel.reviews?.length) rv.onclick=async()=>{await q(sb.from('reviews').insert({dispatch_id:sel.id,note:rn.value||null,needs_plan_change:rc.checked}));toast('Check-in revisado');patientView(id)};
   if(answered.length){
     const cq=questions.filter(x=>x.show_in_charts&&x.type!=='text');
-    const box=document.getElementById('ch');
+    const box=document.getElementById('ch'); const specs=[];
+    const sc=answered.filter(d=>d.score!=null);
+    if(sc.length) specs.push({title:'Pontuação do check-in',unit:'pts',dec:0,min:0,max:100,ticks:[0,25,50,75,100],wide:true,goodUp:true,pts:sc.map(d=>({t:new Date(d.answered_at).getTime(),y:+d.score}))});
     cq.forEach(qq=>{const pts=answered.map(d=>({d,v:val(d,qq)})).filter(x=>x.v?.n!=null); if(!pts.length) return;
-      const el=document.createElement('div');el.className='box';el.innerHTML=`<h3>${esc(qq.title)}${qq.unit?` <span class="meta">(${esc(qq.unit)})</span>`:qq.type==='single_choice'?' <span class="meta">(pontos)</span>':''}</h3><canvas></canvas>`;box.append(el);
-      charts.push(new Chart(el.querySelector('canvas'),{type:'line',data:{labels:pts.map(x=>dt(x.d.answered_at)),datasets:[{data:pts.map(x=>x.v.n),borderColor:'#c9a45c',backgroundColor:'#c9a45c',pointRadius:3,tension:.3}]},
-        options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6f695d'}},y:{grid:{color:'#e3ded2'},ticks:{color:'#6f695d'},...(qq.type==='scale'?{min:1,max:5}:qq.type==='single_choice'?{min:0,max:100}:{})}}}}))});
-    const sc=answered.filter(d=>d.score!=null); if(sc.length){const el=document.createElement('div');el.className='box';el.innerHTML='<h3>Pontuação do check-in</h3><canvas></canvas>';box.prepend(el);
-      charts.push(new Chart(el.querySelector('canvas'),{type:'line',data:{labels:sc.map(d=>dt(d.answered_at)),datasets:[{data:sc.map(d=>+d.score),borderColor:'#2fae6f',backgroundColor:'#2fae6f',pointRadius:3,tension:.3}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6f695d'}},y:{min:0,max:100,grid:{color:'#e3ded2'},ticks:{color:'#6f695d'}}}}}))}
+      specs.push({title:qq.title,unit:qq.type==='scale'?'':(qq.unit||(qq.type==='single_choice'?'pts':'')),dec:qq.type==='scale'||qq.type==='single_choice'?0:1,
+        ...(qq.type==='scale'?{min:1,max:5,ticks:[1,2,3,4,5]}:qq.type==='single_choice'?{min:0,max:100,ticks:[0,50,100]}:{}),
+        pts:pts.map(x=>({t:new Date(x.d.answered_at).getTime(),y:+x.v.n}))})});
+    eliteEvolution(box,specs);
   }
 }
 
@@ -526,7 +527,7 @@ function questionForm(qq,qn){
 <script src="compras.js?v=202612082330"></script>
 <script src="fase2.js?v=202612101800"></script>
 <script src="gasto.js?v=202612082330"></script>
-<script src="antropo.js?v=202612082330"></script>
+<script src="antropo.js?v=202612102030"></script>
 <script src="diario-painel.js?v=202612082330"></script>
 <script src="fotos-comparar.js?v=202612082330"></script>
 <script src="fotos-painel.js?v=202612082330"></script>
@@ -537,6 +538,7 @@ function questionForm(qq,qn){
 <script src="prescricoes.js?v=202612091600"></script>
 <script src="checkins.js?v=202612101830"></script>
 <script src="notas.js?v=202612101930"></script>
+<script src="graficos.js?v=202612102030"></script>
 <script src="receitas.js?v=202612082330"></script>
 <script>start();</script>
 <script>

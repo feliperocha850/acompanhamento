@@ -43,19 +43,16 @@ async function anthroSection(p){
     return ` <span class="${(v<0)!==inv?'up':'down'}">${v>0?'+':''}${fmt(v,dec)}</span>`};
   box.innerHTML=`<h2>Antropometria</h2>
    <div class="row" style="margin-bottom:12px"><button class="btn gold" id="nan">Nova avaliação</button></div>
-   ${list.length>1?'<div class="charts"><div class="box"><canvas id="anCh"></canvas></div></div>':''}
+   ${list.length>1?'<div class="charts" id="anCh"></div>':''}
    <div class="list">${list.length?list.map((e,k)=>{const prev=list[k+1];const c=e.circumferences||{},pc=prev?.circumferences||{};
      return `<div class="item"><div><div class="name" data-an="${e.id}">${new Date(e.measured_on+'T12:00').toLocaleDateString('pt-BR')}${k===0?' <span class="pill answered">última</span>':''}</div>
      <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${d(e,prev,'body_fat_pct')}`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div>`;
   nan.onclick=()=>anthroForm(p,null,list[0]);
   box.querySelectorAll('[data-an]').forEach(n=>n.onclick=()=>anthroForm(p,list.find(e=>e.id===n.dataset.an)));
-  if(list.length>1&&window.Chart){const asc=[...list].reverse();
-    const ch=new Chart(document.getElementById('anCh'),{type:'line',data:{labels:asc.map(e=>new Date(e.measured_on+'T12:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})),
-      datasets:[{label:'Peso (kg)',data:asc.map(e=>e.weight_kg),borderColor:'#c9a45c',backgroundColor:'#c9a45c',yAxisID:'y',tension:.3,spanGaps:true},
-        {label:'% gordura',data:asc.map(e=>e.body_fat_pct),borderColor:'#f5f1e8',backgroundColor:'#f5f1e8',yAxisID:'y1',tension:.3,spanGaps:true},
-        {label:'Cintura (cm)',data:asc.map(e=>e.circumferences?.cintura??null),borderColor:'#8a7a5a',backgroundColor:'#8a7a5a',borderDash:[4,4],yAxisID:'y',tension:.3,spanGaps:true}]},
-      options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cfc8b8'}}},scales:{x:{ticks:{color:'#8f887a'},grid:{color:'#2a2620'}},y:{ticks:{color:'#8f887a'},grid:{color:'#2a2620'}},y1:{position:'right',ticks:{color:'#8f887a'},grid:{display:false}}}}});
-    if(typeof charts!=='undefined') charts.push(ch)}
+  if(list.length>1&&typeof eliteEvolution==='function'){const asc=[...list].reverse(), T=e=>new Date(e.measured_on+'T12:00').getTime();
+    const mk=(title,unit,dec,get)=>({title,unit,dec,pts:asc.map(e=>({t:T(e),y:get(e)})).filter(x=>x.y!=null&&!isNaN(x.y))});
+    eliteEvolution(document.getElementById('anCh'),[mk('Peso','kg',1,e=>e.weight_kg!=null?+e.weight_kg:null),mk('% de gordura','%',1,e=>e.body_fat_pct!=null?+e.body_fat_pct:null),
+      mk('Massa magra','kg',1,e=>e.lean_mass_kg!=null?+e.lean_mass_kg:null),mk('Cintura','cm',1,e=>e.circumferences?.cintura!=null?+e.circumferences.cintura:null)].filter(sp=>sp.pts.length))}
 }
 
 // ---------- Formulário ----------
