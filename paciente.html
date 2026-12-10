@@ -91,7 +91,7 @@ h1,h2,.prompt{letter-spacing:.01em}
 <script src="compras.js?v=202612082330"></script>
 <script src="fotos-comparar.js?v=202612082330"></script>
 <script src="fotos.js?v=202612082330"></script>
-<script src="graficos.js?v=202612102130"></script>
+<script src="graficos.js?v=202612102140"></script>
 <script>
 const sb=supabase.createClient('https://pqhhqymvqijwqgdgudvk.supabase.co','sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC',{auth:{persistSession:false}});
 const token=new URLSearchParams(location.search).get('t');
@@ -152,7 +152,7 @@ function ckDraw(){const box=document.getElementById('ckBox');if(!box)return;
   const T=x=>new Date(x.t).getTime(), specs=[];
   if(CK.score.length) specs.push({title:'Pontuação do check-in',unit:'pts',dec:0,min:0,max:100,ticks:[0,25,50,75,100],goodUp:true,pts:CK.score.map(x=>({t:T(x),y:+x.y}))});
   CK.series.forEach(s=>specs.push({title:s.title,unit:s.type==='scale'?'':(s.unit||(s.type==='single_choice'?'pts':'')),dec:s.type==='scale'||s.type==='single_choice'?0:1,
-    ...(s.type==='scale'?{min:1,max:5,ticks:[1,2,3,4,5]}:s.type==='single_choice'?{min:0,max:100,ticks:[0,50,100]}:{}),pts:s.pts.map(x=>({t:T(x),y:+x.y}))}));
+    ...(s.type==='scale'?{min:1,max:5,ticks:[1,2,3,4,5]}:s.type==='single_choice'?{min:0,max:100,ticks:[0,50,100]}:{}),pts:s.pts.map(x=>({t:T(x),y:+x.y})).filter(x=>!/peso/i.test(s.title)||(x.y>=20&&x.y<=400))}));
   if(!specs.length){box.innerHTML='<p class="empty">Seu histórico aparece aqui depois do primeiro check-in respondido.</p>';return}
   box.className='egrid'; eliteEvolution(box,specs,{cols:1})}
 async function avMount(){const {data}=await sb.rpc('patient_assessment',{p_token:token});AV=data?.rows||[];draw()}

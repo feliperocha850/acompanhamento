@@ -380,7 +380,7 @@ async function patientView(id,focusDispatch){
     cq.forEach(qq=>{const pts=answered.map(d=>({d,v:val(d,qq)})).filter(x=>x.v?.n!=null); if(!pts.length) return;
       specs.push({title:qq.title,unit:qq.type==='scale'?'':(qq.unit||(qq.type==='single_choice'?'pts':'')),dec:qq.type==='scale'||qq.type==='single_choice'?0:1,
         ...(qq.type==='scale'?{min:1,max:5,ticks:[1,2,3,4,5]}:qq.type==='single_choice'?{min:0,max:100,ticks:[0,50,100]}:{}),
-        pts:pts.map(x=>({t:new Date(x.d.answered_at).getTime(),y:+x.v.n}))})});
+        pts:pts.map(x=>({t:new Date(x.d.answered_at).getTime(),y:+x.v.n})).filter(x=>!/peso/i.test(qq.title)||(x.y>=20&&x.y<=400))})});
     eliteEvolution(box,specs);
   }
 }
@@ -538,7 +538,7 @@ function questionForm(qq,qn){
 <script src="prescricoes.js?v=202612091600"></script>
 <script src="checkins.js?v=202612101830"></script>
 <script src="notas.js?v=202612101930"></script>
-<script src="graficos.js?v=202612102130"></script>
+<script src="graficos.js?v=202612102140"></script>
 <script src="receitas.js?v=202612082330"></script>
 <script>start();</script>
 <script>
