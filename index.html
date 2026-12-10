@@ -203,7 +203,7 @@ async function render(){
   root.querySelectorAll('details.grp').forEach(d=>d.ontoggle=()=>{d.open?GOPEN.add(d.dataset.g):GOPEN.delete(d.dataset.g)});
   document.getElementById('out').onclick=async()=>{await sb.auth.signOut();loginView()};
   document.getElementById('bkp').onclick=async function(){const b=this,t=b.querySelector('.tl');const L=t.textContent;b.disabled=true;
-   const TB=['patients','meal_plans','plan_meals','plan_items','plan_item_substitutes','anthropometry','patient_goals','supplement_prescriptions','guidelines','guideline_patients','exam_requests','exam_results','flex_matrix','questionnaires','questionnaire_questions','patient_questionnaires','questionnaire_dispatches','questionnaire_answers','reviews','photo_sessions','photos','crm_store','lancamentos','app_settings','import_log'];
+   const TB=['patients','meal_plans','plan_meals','plan_items','plan_item_substitutes','anthropometry','patient_goals','supplement_prescriptions','consultation_notes','guidelines','guideline_patients','exam_requests','exam_results','flex_matrix','questionnaires','questionnaire_questions','patient_questionnaires','questionnaire_dispatches','questionnaire_answers','reviews','photo_sessions','photos','crm_store','lancamentos','app_settings','import_log'];
    const out={_backup_em:new Date().toISOString()},erros=[];
    try{for(const n of TB){t.textContent='Lendo '+n+'...';let rows=[],from=0;for(;;){const {data,error}=await sb.from(n).select('*').range(from,from+999);if(error){erros.push(n+': '+error.message);break}rows=rows.concat(data);if(data.length<1000)break;from+=1000}out[n]=rows}
     out._erros=erros;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='backup-metodo-elite-'+new Date().toISOString().slice(0,10)+'.json';a.click();
@@ -330,6 +330,7 @@ async function patientView(id,focusDispatch){
      <button class="btn" id="pa">${a.active?'Pausar':'Retomar'}</button></div><div class="meta" style="margin-top:8px">Próximo envio: ${a.active?dth(a.next_send_at):'pausado'}</div>`:'<div class="meta">Nenhum configurado.</div><button class="btn" id="cfg" style="margin-top:8px">Configurar check-in</button>'}</div>
    <div class="box"><h3>Plano contratado</h3>${svcNow?`<div class="meta">${esc(svcNow.services.name)} · ${new Date(svcNow.starts_on+'T12:00').toLocaleDateString('pt-BR')} a ${new Date(svcNow.ends_on+'T12:00').toLocaleDateString('pt-BR')}</div>`:'<div class="meta">Nenhum registrado.</div>'}<button class="btn" id="ns" style="margin-top:8px">Registrar plano</button></div>
   </div>
+  <div id="notasSec"></div>
   <div id="planSec"></div>
   <div id="supSec"></div>
   <div id="energySec"></div>
@@ -349,7 +350,7 @@ async function patientView(id,focusDispatch){
   <div id="photoSec"></div>`;
 
   preSection(p,pre,qById,focusDispatch);
-  diarySection(p); photoSection(p); anthroSection(p); matrizSection(p); energySection(p); planSection(p); supSection(p); examSection(p);
+  notasSection(p); diarySection(p); photoSection(p); anthroSection(p); matrizSection(p); energySection(p); planSection(p); supSection(p); examSection(p);
   spre.onclick=async()=>{const qq=(await q(sb.from('questionnaires').select('id,default_window_hours').eq('kind','pre_consulta').eq('active',true).order('created_at').limit(1)))[0];
     if(!qq){toast('Crie um questionário de pré-consulta primeiro');return}
     const open=pre.find(d=>['open','partial'].includes(d.status)&&new Date(d.due_at)>new Date());
@@ -535,11 +536,12 @@ function questionForm(qq,qn){
 <script src="materiais.js?v=202612082330"></script>
 <script src="prescricoes.js?v=202612091600"></script>
 <script src="checkins.js?v=202612101830"></script>
+<script src="notas.js?v=202612101930"></script>
 <script src="receitas.js?v=202612082330"></script>
 <script>start();</script>
 <script>
 // Seções da ficha do paciente que abrem e fecham ao clicar no título
-(()=>{const FOLD=['check-in de','evolução','diário e água','avaliação por fotos','antropometria','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set(['check-in de']);
+(()=>{const FOLD=['anotações de consultas','check-in de','evolução','diário e água','avaliação por fotos','antropometria','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set(['check-in de','anotações de consultas']);
  const isHead=n=>n.nodeType===1&&(n.tagName==='H2'||(n.classList.contains('row')&&n.querySelector(':scope > h2')));
  function fold(){const root=document.getElementById('view'); if(!root) return;
   root.querySelectorAll('h2').forEach(h=>{ if(h.closest('details.fold')) return;
