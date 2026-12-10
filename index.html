@@ -114,7 +114,9 @@ table.items td{font-size:14px}.fname{font-weight:700}.subs{display:flex;flex-wra
 .fold>summary::-webkit-details-marker{display:none}
 .fold>summary::before{content:"▸";color:var(--gold2);font-size:18px;transition:transform .15s;flex:none;width:16px}
 .fold[open]>summary::before{transform:rotate(90deg)}
-.fold>summary>h2,.fold>summary>.row>h2{margin:16px 0}
+.fold>summary>h2,.fold>summary>.row>h2{margin:9px 0;font-size:22px}
+.fold{margin-top:12px}
+.pbtns{display:flex;gap:8px;flex-wrap:nowrap;align-items:center}.pbtns .btn{font-size:13px;line-height:1;height:34px;padding:0 14px;display:inline-flex;align-items:center;flex:none}
 .fold>summary>.row{flex:1;margin:0!important}
 .fold[open]>summary{margin-bottom:8px}
 
@@ -319,7 +321,7 @@ async function patientView(id,focusDispatch){
      <div class="row">${['open','partial'].includes(d.status)?`<button class="btn ghost" data-copy="${d.id}">Copiar link</button>`:''}<span class="score">${d.score??''}</span></div></div>`).join(''):'<div class="empty">Nenhum check-in ainda.</div>'}</div>`;
   view().innerHTML=`<span class="back" id="bk">← Pacientes</span>
   <div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:26px"><div><h1>${esc(p.full_name)}</h1><p class="sub">${esc(p.whatsapp)}${p.status==='inactive'?' · inativo':''}${svcNow?` · ${esc(svcNow.services.name)} até ${new Date(svcNow.ends_on+'T12:00').toLocaleDateString('pt-BR')}`:''}</p></div><span class="spacer"></span>
-   <button class="btn" id="ed">Editar</button><button class="btn" id="st">${p.status==='active'?'Marcar inativo':'Reativar'}</button><button class="btn" id="hist">Histórico de check-ins</button><button class="btn" id="spre">${pre.length?'Reenviar pré-consulta':'Enviar pré-consulta'}</button><button class="btn gold" id="sn">Enviar check-in agora</button></div>
+   <div class="pbtns"><button class="btn" id="ed">Editar</button><button class="btn" id="st">${p.status==='active'?'Marcar inativo':'Reativar'}</button><button class="btn" id="hist">Histórico de check-ins</button><button class="btn" id="spre">${pre.length?'Reenviar pré-consulta':'Enviar pré-consulta'}</button><button class="btn gold" id="sn">Enviar check-in agora</button></div></div>
   <div id="preSec"></div>
   <div class="grid">
    <div class="box"><h3>Engajamento</h3><div class="score" style="text-align:left">${eng?.answered_pct??'—'}${eng?.answered_pct!=null?'%':''}</div><div class="meta">respondidos · sequência de ${eng?.streak??0}${eng?.at_risk?' · <span class="risk">risco de abandono</span>':''}</div></div>
