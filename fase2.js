@@ -74,6 +74,13 @@ async function pickTemplate(onPick){
   dlg.querySelectorAll('[data-t]').forEach(n=>n.onclick=()=>{dlg.close();onPick(ts.find(t=>t.id===n.dataset.t))});
 }
 
+// Texto livre da refeição (importado do Dietbox): um alimento por linha, observação e substitutas separadas
+function mealTextHtml(t){
+  const [main,subs]=String(t).split(/\n\s*\nRefeições substitutas:\n/);
+  const li=l=>l.startsWith('Observação:')?`<p class="meta" style="margin:6px 0 0">${esc(l)}</p>`:/^— Opção/.test(l)?`<h4 style="margin:12px 0 2px;color:var(--gold)">${esc(l.slice(2))}</h4>`:`<li style="margin:3px 0">${esc(l)}</li>`;
+  const block=x=>x.split('\n').filter(Boolean).map(li).join('').replace(/(<li[^>]*>.*?<\/li>)+/gs,m=>`<ul style="margin:6px 0;padding-left:20px">${m}</ul>`);
+  return `<div class="mtxt">${block(main)}${subs?`<details style="margin-top:10px"><summary class="meta" style="cursor:pointer;font-weight:700">Refeições substitutas</summary>${block(subs)}</details>`:''}</div>`}
+
 // ---------- Editor do plano ----------
 let PE=null; // estado do editor
 async function planEditor(planId){
@@ -111,7 +118,7 @@ function drawEditor(){
       <button class="btn ghost sm" data-mmenu="${m.id}" aria-label="Mais ações">⋯</button></div>
      <div class="opts-tabs">${opts.map(o=>`<button class="otab" aria-current="${o===cur}" data-o="${o}">Opção ${o}</button>`).join('')}<button class="otab add" data-newopt="${Math.max(...opts)+1}">+ Opção</button>
       ${opts.length>1?`<button class="otab rm" data-rmopt="${cur}">Remover opção ${cur}</button>`:''}</div>
-     <table class="items"><thead><tr><th>Alimento</th><th>Quantidade</th><th class="num">kcal</th><th class="num">P</th><th class="num">C</th><th class="num">G</th><th></th></tr></thead><tbody>
+     ${(!its.length&&m.notes)?'':`<table class="items"><thead><tr><th>Alimento</th><th>Quantidade</th><th class="num">kcal</th><th class="num">P</th><th class="num">C</th><th class="num">G</th><th></th></tr></thead><tbody>
      ${shown.map(i=>{const n=nutr(i.foods,i.grams); const ss=subs.filter(s=>s.item_id===i.id);
        return `<tr data-i="${i.id}"><td><div class="fname">${esc(i.foods.name)}</div>
          <div class="subs">${ss.map(s=>`<span class="chip" title="${fmt(nutr(s.foods,s.grams).kcal)} kcal">ou ${esc(s.foods.name)} · ${qtyLabel(s)} <button data-rmsub="${s.id}" aria-label="Remover substituição">×</button></span>`).join('')}
@@ -120,8 +127,8 @@ function drawEditor(){
          <td><button class="qtybtn" data-qty="${i.id}">${qtyLabel(i)}</button></td>
          <td class="num">${fmt(n.kcal)}</td><td class="num">${fmt(n.p,1)}</td><td class="num">${fmt(n.c,1)}</td><td class="num">${fmt(n.g,1)}</td>
          <td><button class="linkbtn" data-note="${i.id}">obs.</button> <button class="linkbtn danger" data-rmi="${i.id}" aria-label="Remover alimento">remover</button></td></tr>`}).join('')}
-     </tbody></table><div class="addfood" data-add="${m.id}" data-o="${cur}"></div>
-     ${m.notes?`<p class="meta" style="margin-top:6px">${esc(m.notes)}</p>`:''}</section>`}).join('');
+     </tbody></table>`}<div class="addfood" data-add="${m.id}" data-o="${cur}"></div>
+     ${m.notes?(its.length?`<p class="meta" style="margin-top:6px">${esc(m.notes)}</p>`:mealTextHtml(m.notes)):''}</section>`}).join('');
 
   const tg=plan, pct=(v,t)=>t?Math.min(100,v/t*100):0;
   const bar=(lbl,v,t,u)=>`<div class="tbar"><div class="row"><span>${lbl}</span><span class="spacer"></span><b>${fmt(v)}${t?` / ${fmt(t)}`:''} ${u}</b></div><div class="track"><i style="width:${t?pct(v,t):0}%" class="${t&&v>t*1.05?'over':''}"></i></div></div>`;
@@ -286,7 +293,7 @@ function printPlan(){
   const {plan,meals,items,subs,sups}=PE;
   const w=window.open('','_blank'); if(!w){toast('Permita pop-ups para imprimir');return}
   const body=meals.map(m=>{const its=items.filter(i=>i.meal_id===m.id); const opts=[...new Set(its.map(i=>i.option_no))].sort();
-    return `<section><h2>${esc(m.name)}${m.time_hint?` <small>${esc(m.time_hint)}</small>`:''}</h2>${opts.map(o=>`${opts.length>1?`<h3>Opção ${o}</h3>`:''}<ul>${its.filter(i=>i.option_no===o).map(i=>`<li><b>${esc(i.foods.name)}</b> — ${qtyLabel(i)}${i.notes?` <em>(${esc(i.notes)})</em>`:''}${subs.filter(s=>s.item_id===i.id).map(s=>`<div class="sub">ou ${esc(s.foods.name)} — ${qtyLabel(s)}</div>`).join('')}</li>`).join('')}</ul>`).join('')}${m.notes?`<p class="n">${esc(m.notes)}</p>`:''}</section>`}).join('');
+    return `<section><h2>${esc(m.name)}${m.time_hint?` <small>${esc(m.time_hint)}</small>`:''}</h2>${opts.map(o=>`${opts.length>1?`<h3>Opção ${o}</h3>`:''}<ul>${its.filter(i=>i.option_no===o).map(i=>`<li><b>${esc(i.foods.name)}</b> — ${qtyLabel(i)}${i.notes?` <em>(${esc(i.notes)})</em>`:''}${subs.filter(s=>s.item_id===i.id).map(s=>`<div class="sub">ou ${esc(s.foods.name)} — ${qtyLabel(s)}</div>`).join('')}</li>`).join('')}</ul>`).join('')}${m.notes?(its.length?`<p class="n">${esc(m.notes)}</p>`:mealTextHtml(m.notes)):''}</section>`}).join('');
   w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(plan.name)}</title><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
    <style>body{font:12pt/1.5 Manrope,sans-serif;color:#111;max-width:720px;margin:28px auto;padding:0 20px}h1{font:600 28pt "Barlow Condensed",sans-serif;margin:0}h2{font:600 17pt "Barlow Condensed",sans-serif;border-bottom:1px solid #c9a45c;padding-bottom:4px;margin:22px 0 8px}h2 small{font:11pt Manrope;color:#777}h3{font-size:11pt;color:#8a6d2f;margin:10px 0 4px}ul{margin:0;padding-left:18px}li{margin:4px 0}.sub{color:#555;font-size:11pt;margin-left:10px}.n,.or{color:#444}.top{display:flex;justify-content:space-between;align-items:end;border-bottom:2px solid #111;padding-bottom:10px}section{break-inside:avoid}</style></head><body>
    <div class="top"><div><div style="color:#8a6d2f;font-weight:700">Felipe Rocha Nutrição</div><h1>${esc(plan.name)}</h1></div><div>${plan.patients?esc(plan.patients.full_name):''}</div></div>
