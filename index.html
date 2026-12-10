@@ -451,7 +451,7 @@ async function renovacoes(){
 
 // ---------- Questionários ----------
 const TYPES={single_choice:'Múltipla escolha',number:'Número',text:'Texto livre',info:'Bloco de texto',scale:'Escala 1 a 5'};
-const QOPEN=new Set(['check-in de']);
+const QOPEN=new Set();
 async function questionarios(){
   const qs=await q(sb.from('questionnaires').select('*, questionnaire_questions(*)').eq('active',true).order('created_at'));
   const checkins=qs.filter(x=>x.kind==='checkin'), pre=qs.filter(x=>x.kind==='pre_consulta');
@@ -537,7 +537,7 @@ function questionForm(qq,qn){
 <script>start();</script>
 <script>
 // Seções da ficha do paciente que abrem e fecham ao clicar no título
-(()=>{const FOLD=['check-in de','evolução','diário e água','avaliação por fotos','antropometria','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set();
+(()=>{const FOLD=['check-in de','evolução','diário e água','avaliação por fotos','antropometria','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set(['check-in de']);
  const isHead=n=>n.nodeType===1&&(n.tagName==='H2'||(n.classList.contains('row')&&n.querySelector(':scope > h2')));
  function fold(){const root=document.getElementById('view'); if(!root) return;
   root.querySelectorAll('h2').forEach(h=>{ if(h.closest('details.fold')) return;
