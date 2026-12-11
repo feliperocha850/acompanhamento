@@ -104,7 +104,7 @@ h1,h2,.prompt{letter-spacing:.01em}
 <script src="graficos.js?v=202612111330"></script>
 <script>
 const sb=supabase.createClient('https://pqhhqymvqijwqgdgudvk.supabase.co','sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC',{auth:{persistSession:false}});
-const APP_V='202612111440';
+const APP_V='202612111445';
 (async()=>{try{ if(!navigator.onLine) return;
   const chk=async()=>{const t=await (await fetch('paciente.html?chk='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_V='(\d+)'/);
     if(m&&m[1]!==APP_V){const k='apv_try';if(sessionStorage.getItem(k)===m[1])return;sessionStorage.setItem(k,m[1]);const u=new URL(location.href);u.searchParams.set('_v',m[1]);location.replace(u.toString())}};
@@ -236,7 +236,7 @@ function maisHtml(){
   const gs={};for(const m of MAT)(gs[m.category||'Outros']||=[]).push(m);
   const row=(go,cat,k,t,sub)=>`<button class="mrow" data-go="${go}"${cat!=null?` data-cat="${esc(cat)}"`:''}>${ico(k)}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="go" aria-hidden="true">›</span></button>`;
   const ck=n=>/aula|curso|v[ií]deo/i.test(n)?'aulas':/b[oô]nus/i.test(n)?'bonus':'materiais';
-  return row('checkins',null,'checkins','Histórico de análises','Veja sua evolução semana a semana')+row('compras',null,'compras','Lista de compras','Do seu plano alimentar')
+  return row('checkins',null,'checkins','Histórico - Análise de Elite','Veja sua evolução semana a semana')+row('compras',null,'compras','Lista de compras','Do seu plano alimentar')
    +row('suplementos',null,'suplementos','Suplementos',SUP.items.length?SUP.items.length+(SUP.items.length>1?' itens prescritos':' item prescrito'):'Sua prescrição de suplementos')+row('orientacoes',null,'orientacoes','Orientações',GL.items.length?GL.items.length+(GL.items.length>1?' orientações':' orientação'):'Orientações gerais do Felipe')
    +((EX?.requests?.length||ER.length)?row('exames',null,'exames','Exames',ER.length?'Seus resultados e pedidos':'Pedidos de exames'):'')
    +row('materiais',null,'materiais','Materiais',(()=>{const n=MAT.filter(m=>!isAula(m)).length;return n?n+(n>1?' itens':' item'):'E-books, guias e bônus'})())
