@@ -54,7 +54,7 @@ async function anthroSection(p){
      return `<div class="item"><div><div class="name" data-an="${e.id}">${new Date(e.measured_on+'T12:00').toLocaleDateString('pt-BR')}${k===0?' <span class="pill answered">última</span>':''}</div>
      <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${e.protocol==='bia'?' (bioimpedância)':e.protocol&&e.protocol!=='manual'?' (dobras)':''}`:''}${e.protocol!=='bia'&&e.bia?.bf_pct!=null?` · ${fmt(e.bia.bf_pct,1)}% gordura (bioimpedância)`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}${e.protocol!=='bia'&&e.bia&&Object.keys(e.bia).length?' + Bioimpedância':''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div><div id="anBia"></div><div id="anCirc"></div>`;
   const hKnown=list.find(e=>e.height_cm!=null)?.height_cm;
-  biaDetail(list); circCompare(list);
+  biaDetail(list,p); circCompare(list);
   nan.onclick=()=>anthroForm(p,null,{...list[0],height_cm:hKnown});
   box.querySelectorAll('[data-cmpgo]').forEach(b=>b.onclick=()=>document.getElementById('cmpSec')?._setMode?.(b.dataset.cmpgo,true));
   box.querySelectorAll('[data-an]').forEach(n=>n.onclick=()=>anthroForm(p,list.find(e=>e.id===n.dataset.an),{height_cm:hKnown}));
@@ -120,7 +120,8 @@ function anthroForm(p,ev,last){
     <h2>Bioimpedância (opcional, na mesma avaliação)</h2>
     <div class="box abox"><div class="grid" style="grid-template-columns:repeat(4,1fr)">${BIAF.map(([k,l])=>inp('bia',k,l)).join('')}</div>
      <p class="meta" style="margin:14px 0 8px">Análise segmentar (se o aparelho fizer)</p>
-     <div class="grid" style="grid-template-columns:repeat(5,1fr)">${SEGS.map(([k,l])=>inp('segM',k,l+' · magra (kg)')).join('')}${SEGS.map(([k,l])=>inp('segG',k,l+' · gordura (kg)')).join('')}</div></div>
+     <div class="grid" style="grid-template-columns:repeat(5,1fr)">${SEGS.map(([k,l])=>inp('segM',k,l+' · magra (kg)')).join('')}${SEGS.map(([k,l])=>inp('segG',k,l+' · gordura (kg)')).join('')}</div>
+     ${SEGS.some(([k])=>num(S.segM[k])!=null||num(S.segG[k])!=null)?'<div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn gold" id="biaBodyForm">Ver análise de massa magra e gordura</button></div>':''}</div>
 
     <h2>Percentual de gordura</h2>
     <div class="fxlist">${r.rows.map(o=>{const on=r.chosen===o.pr.id;
@@ -146,6 +147,8 @@ function anthroForm(p,ev,last){
       else el.oninput=()=>{tgt[k]=el.value; if(k==='manual'&&num(el.value)!=null) S.protocol='manual'; clearTimeout(el._t); el._t=setTimeout(()=>{const pos=el.selectionStart; draw();
         const n=view().querySelector(`[data-g="${g}"][data-k="${k}"]`); if(n){n.focus(); try{n.setSelectionRange(pos,pos)}catch{}}},450)}});
     view().querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-disabled')){toast('Este protocolo precisa de mais dados');return} S.protocol=b.dataset.pr; draw()});
+    const bbf=view().querySelector('#biaBodyForm'); if(bbf) bbf.onclick=()=>{const cl=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,num(v)]).filter(([,v])=>v!=null));
+      biaBodyView(p,{measured_on:S.on,weight_kg:num(S.w),bia:{...cl(S.bia),segmentar_magra_kg:cl(S.segM),segmentar_gordura_kg:cl(S.segG)}})};
     if(window.adel) adel.onclick=async()=>{if(!confirm('Excluir esta avaliação? Não dá para desfazer.'))return; await q(sb.from('anthropometry').delete().eq('id',ev.id)); toast('Avaliação excluída'); patientView(p.id)};
     asave.onclick=async()=>{const r=compute(); asave.disabled=true;
       const clean=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,num(v)]).filter(([,v])=>v!=null));
@@ -186,7 +189,7 @@ function circCompare(list){
 
 // Bioimpedância complementar: detalhes da última bioimpedância (água, composição, metabólico, segmentar)
 // comparados com a bioimpedância anterior, quando houver.
-function biaDetail(list){
+function biaDetail(list,pt){
   const host=document.getElementById('anBia'); if(!host) return;
   const has=e=>e.bia&&Object.keys(e.bia).some(k=>k!=='bf_pct'&&k!=='massa_gorda'&&k!=='massa_magra');
   const all=list.filter(e=>e.protocol==='bia'||has(e)).filter(e=>e.bia&&Object.keys(e.bia).length);
@@ -225,7 +228,64 @@ function biaDetail(list){
     <table class="cmp"><thead><tr><th>Frequência</th><th class="cmp-n">Braço D</th><th class="cmp-n">Braço E</th><th class="cmp-n">Tronco</th><th class="cmp-n">Perna D</th><th class="cmp-n">Perna E</th></tr></thead><tbody>
     ${fq.map(f=>`<tr><td>${esc(f.replace('khz',' kHz'))}</td>${['bd','be','tr','pd','pe'].map(k=>`<td class="cmp-n">${imp[f]?.[k]??'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`:'';
   host.innerHTML=`<h2 style="margin-top:22px">Bioimpedância complementar</h2>
-   <p class="meta" style="margin:-4px 0 10px">Avaliação de ${dstr(e.measured_on)}${prev?` comparada com a de ${dstr(prev.measured_on)}`:''}.</p>
+   <div class="row" style="margin:-4px 0 10px;gap:10px;flex-wrap:wrap"><p class="meta" style="margin:0">Avaliação de ${dstr(e.measured_on)}${prev?` comparada com a de ${dstr(prev.measured_on)}`:''}.</p><span class="spacer"></span>${hasSeg?'<button class="btn gold" id="biaBodyBtn">Ver análise de massa magra e gordura</button>':''}</div>
    <div class="bia-grid">${tiles}${segTable}${impTable}</div>`;
+  const bb=host.querySelector('#biaBodyBtn'); if(bb) bb.onclick=()=>biaBodyView(pt,e,all.slice(1).find(x=>x.bia?.segmentar_magra_kg||x.bia?.segmentar_gordura_kg));
 }
 (()=>{const st=document.createElement('style');st.textContent='.bia-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.bia-card{border:2px solid var(--bone);border-radius:14px;padding:14px 16px;background:var(--ink)}.bia-wide{grid-column:1/-1;padding:14px 4px 8px}.bia-wide .bia-t{padding:0 12px}.bia-t{font:italic 700 20px/1.1 "Barlow Condensed",sans-serif;color:var(--gold2);margin-bottom:8px;letter-spacing:.02em}.bia-r{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.bia-r:last-child{border-bottom:0}.bia-r>span:first-child{color:var(--soft)}.bia-v{font-weight:700;white-space:nowrap}.bia-v small{font-weight:500;color:var(--mute)}.bia-up{color:var(--green);font-weight:700;font-size:12px}.bia-dn{color:var(--red);font-weight:700;font-size:12px}.bia-neu{color:var(--mute);font-weight:700;font-size:12px}.bia-eq{color:var(--mute);font-size:12px}.bia-imp summary{cursor:pointer;list-style:none}.bia-imp summary::after{content:" ▾";font-size:14px;color:var(--mute)}.bia-imp[open] summary::after{content:" ▴"}@media(max-width:900px){.bia-grid{grid-template-columns:1fr}}';document.head.appendChild(st)})();
+
+// Tela "Análise de massa magra e gordura": duas silhuetas com os valores por segmento (kg e % do peso)
+function biaBodySVG(seg,tot,kind,w,pseg){
+  const n=v=>v==null||v===''||isNaN(+v)?null:+v;
+  const col=kind==='magra'?'70,201,131':'232,150,72';
+  const max=Math.max(...['braco_d','braco_e','tronco','perna_d','perna_e'].map(k=>n(seg[k])||0))||1;
+  // intensidade da cor proporcional ao segmento (tronco e pernas pesam mais)
+  const fill=k=>{const v=n(seg[k]);return v==null?'rgba(150,150,150,.18)':`rgba(${col},${(.22+.6*Math.sqrt(v/max)).toFixed(2)})`};
+  const pct=v=>w&&v!=null?fmt(v/w*100,1)+'%':'';
+  const dl=k=>{const a=n(seg[k]),b=pseg?n(pseg[k]):null;if(a==null||b==null)return '';const v=a-b;if(Math.abs(v)<.05)return '<tspan class="bb-eq"> =</tspan>';
+    const good=kind==='magra'?v>0:v<0;return `<tspan class="${good?'bb-up':'bb-dn'}"> ${v>0?'+':'−'}${fmt(Math.abs(v),1)}</tspan>`};
+  const lab=(k,name,x,y,anchor)=>{const v=n(seg[k]);return `<text x="${x}" y="${y}" text-anchor="${anchor}" class="bb-name">${name}</text>
+    <text x="${x}" y="${y+19}" text-anchor="${anchor}" class="bb-kg">${v!=null?fmt(v,1)+' kg':'—'}${dl(k)}</text>
+    <text x="${x}" y="${y+36}" text-anchor="${anchor}" class="bb-pc">${pct(v)}</text>`};
+  const ln=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="bb-ln"/>`;
+  // silhueta desenhada com formas simples (lado direito do paciente à esquerda da tela, como no laudo)
+  const armR='M150,96 C132,99 124,112 122,132 L114,214 C112,234 108,256 106,276 C104,288 116,291 119,280 L132,214 L141,150 Z';
+  const legR='M156,282 L200,282 L198,388 L194,488 C194,500 188,506 178,506 L168,506 C160,505 160,497 162,488 L158,388 Z';
+  const body=`<g>
+    <circle cx="210" cy="50" r="27" fill="rgba(150,150,150,.28)"/>
+    <rect x="199" y="74" width="22" height="18" rx="6" fill="rgba(150,150,150,.28)"/>
+    <path d="${armR}" fill="${fill('braco_d')}"/><path d="${armR}" transform="translate(420,0) scale(-1,1)" fill="${fill('braco_e')}"/>
+    <path d="M152,94 Q210,82 268,94 L276,150 Q268,206 262,248 L266,284 L154,284 L158,248 Q152,206 144,150 Z" fill="${fill('tronco')}"/>
+    <path d="${legR}" fill="${fill('perna_d')}"/><path d="${legR}" transform="translate(420,0) scale(-1,1)" fill="${fill('perna_e')}"/>
+    <text x="210" y="160" text-anchor="middle" class="bb-tot">${tot!=null?fmt(tot,1)+' kg':''}</text>
+    <text x="210" y="182" text-anchor="middle" class="bb-totp">${pct(tot)}</text></g>`;
+  return `<svg viewBox="0 0 420 520" class="bb-svg" role="img" aria-label="Análise de ${kind==='magra'?'massa magra':'gordura'} por segmento">
+    ${body}
+    ${ln(80,128,128,150)}${ln(340,128,292,150)}${ln(80,262,190,262)}${ln(80,410,172,380)}${ln(340,410,248,380)}
+    ${lab('braco_d','Braço',10,96,'start')}${lab('braco_e','Braço',410,96,'end')}${lab('tronco','Tronco',10,232,'start')}
+    ${lab('perna_d','Perna',10,404,'start')}${lab('perna_e','Perna',410,404,'end')}
+    <text x="10" y="40" class="bb-side">Direito</text><text x="410" y="40" text-anchor="end" class="bb-side">Esquerdo</text></svg>`;
+}
+function biaBodyView(p,e,prev){
+  const b=e.bia||{}, n=v=>v==null||v===''||isNaN(+v)?null:+v, w=n(e.weight_kg);
+  const lean=n(b.massa_magra)??(e.protocol==='bia'?n(e.lean_mass_kg):null), fat=n(b.massa_gorda)??(e.protocol==='bia'?n(e.fat_mass_kg):null);
+  const pb=prev?.bia||{}, dstr=v=>new Date(v+'T12:00').toLocaleDateString('pt-BR');
+  const asym=(a,c)=>{a=n(a);c=n(c);return a==null||c==null||!(a+c)?null:Math.abs(a-c)/((a+c)/2)*100};
+  const sm=b.segmentar_magra_kg||{}, sg=b.segmentar_gordura_kg||{};
+  const ab=asym(sm.braco_d,sm.braco_e), ap=asym(sm.perna_d,sm.perna_e);
+  const ov=document.createElement('div'); ov.id='bbView'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','Análise de massa magra e gordura');
+  ov.innerHTML=`<div class="cpv-bar"><button class="btn" id="bbPrint">Imprimir ou salvar em PDF</button><button class="btn gold" id="bbClose">Fechar</button></div>
+   <div class="bb-page"><div class="cpv-h"><div class="cpv-brand">Método ELITE</div><h1>${esc(p?.full_name||'')}</h1>
+    <p>Bioimpedância de ${dstr(e.measured_on)}${w?` · ${fmt(w,1)} kg`:''}${prev?` · diferenças em relação a ${dstr(prev.measured_on)}`:''}</p></div>
+    <div class="bb-grid">
+     <section class="bb-card"><h2 class="bb-h">Análise de massa magra</h2>${biaBodySVG(sm,lean,'magra',w,prev?pb.segmentar_magra_kg:null)}</section>
+     <section class="bb-card"><h2 class="bb-h bb-hf">Análise de gordura</h2>${biaBodySVG(sg,fat,'gordura',w,prev?pb.segmentar_gordura_kg:null)}</section>
+    </div>
+    <p class="bb-note">Percentuais calculados sobre o peso corporal.${ab!=null||ap!=null?` Diferença de massa magra entre direito e esquerdo: ${[ab!=null?`braços ${fmt(ab,1)}%`:'',ap!=null?`pernas ${fmt(ap,1)}%`:''].filter(Boolean).join(' · ')}.`:''}${prev?' Em verde, mudança favorável; em vermelho, desfavorável.':''}</p></div>`;
+  document.body.appendChild(ov); document.body.style.overflow='hidden';
+  const close=()=>{ov.remove();document.body.style.overflow='';document.removeEventListener('keydown',key)};
+  const key=ev=>{if(ev.key==='Escape') close()};
+  document.addEventListener('keydown',key);
+  ov.querySelector('#bbClose').onclick=close; ov.querySelector('#bbPrint').onclick=()=>window.print(); ov.querySelector('#bbClose').focus();
+}
+(()=>{const st=document.createElement('style');st.textContent='#bbView{position:fixed;inset:0;z-index:1000;background:var(--ink);overflow:auto;padding:0 24px 60px}#bbView .cpv-bar{position:sticky;top:0;display:flex;justify-content:flex-end;gap:10px;padding:14px 0;background:var(--ink);z-index:2}#bbView .cpv-h{margin:6px 0 22px;border-bottom:2px solid var(--bone);padding-bottom:14px}#bbView .cpv-brand{font:700 14px Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2)}#bbView .cpv-h h1{font-size:40px;margin:4px 0 0}#bbView .cpv-h p{margin:2px 0 0;color:var(--mute)}.bb-page{max-width:1040px;margin:0 auto}.bb-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.bb-card{border:2px solid var(--bone);border-radius:16px;padding:16px 18px 8px;background:linear-gradient(160deg,rgba(70,201,131,.10),var(--ink) 55%)}.bb-card:nth-child(2){background:linear-gradient(160deg,rgba(232,150,72,.12),var(--ink) 55%)}.bb-h{font:italic 700 28px/1.1 "Barlow Condensed",sans-serif;color:var(--gold2);margin:0 0 4px;text-align:center}.bb-hf{color:#b96a1f}.bb-svg{width:100%;height:auto;display:block}.bb-svg text{font-family:Manrope,sans-serif}.bb-side{font-size:15px;font-weight:700;fill:var(--mute)}.bb-name{font-size:15px;font-weight:700;fill:var(--bone)}.bb-kg{font-size:16px;font-weight:700;fill:var(--bone)}.bb-pc{font-size:14px;fill:var(--mute)}.bb-tot{font:700 26px "Barlow Condensed",sans-serif;fill:var(--bone)}.bb-totp{font-size:15px;font-weight:700;fill:var(--soft)}.bb-ln{stroke:var(--mute);stroke-width:1.4;stroke-dasharray:5 4}.bb-up{fill:var(--green);font-size:13px}.bb-dn{fill:var(--red);font-size:13px}.bb-eq{fill:var(--mute);font-size:13px}.bb-note{color:var(--soft);margin:14px 2px 0}@media(max-width:820px){.bb-grid{grid-template-columns:1fr}}@media print{body>*:not(#bbView){display:none!important}#bbView{position:static;overflow:visible;padding:0}#bbView .cpv-bar{display:none}.bb-card{break-inside:avoid}}';document.head.appendChild(st)})();
