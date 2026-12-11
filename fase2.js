@@ -38,13 +38,13 @@ async function planSection(p){
   const [plans,goals]=await Promise.all([
     q(sb.from('meal_plans').select('id,name,status,starts_on,published_at,target_kcal,updated_at,weekdays').eq('patient_id',p.id).order('created_at',{ascending:false})),
     q(sb.from('patient_goals').select('*').eq('patient_id',p.id).neq('status','dropped').order('created_at'))]);
-  const ST={draft:'Rascunho',published:'Publicado',archived:'Arquivado'};
+  const ST={draft:'Inativo (paciente não vê)',published:'Publicado',archived:'Arquivado'};
   const gbox=document.getElementById('goalsSec');
   box.innerHTML=`<h2>Plano alimentar</h2>
   <div class="row" style="margin-bottom:12px"><button class="btn gold" id="npl">Novo plano</button><button class="btn" id="fpl">Usar cardápio pronto</button><span class="spacer"></span>
    <button class="btn ghost" id="cpl">Copiar link da área do paciente</button></div>
   <div class="list">${plans.length?plans.map(x=>`<div class="item"><div><div class="name" data-plan="${x.id}">${esc(x.name)}</div><div class="meta">${ST[x.status]}${x.weekdays?.length?` · ${daysLabel(x.weekdays)}`:''}${x.published_at?` em ${dt(x.published_at)}`:''}${x.target_kcal?` · meta ${fmt(x.target_kcal)} kcal`:''}</div></div>
-   <div class="row"><button class="btn ghost" data-dupl="${x.id}">Duplicar</button>${x.status==='published'?`<a class="btn" target="_blank" rel="noopener" href="${waLink(p,`Oi, ${p.full_name.split(' ')[0]}! Seu plano alimentar está aqui: ${patientUrl(p.access_token)}`)}">Enviar no WhatsApp</a>`:''}</div></div>`).join(''):'<div class="empty">Nenhum plano ainda. Comece do zero ou a partir de um cardápio pronto.</div>'}</div>`;
+   <div class="row"><button class="btn ghost" data-dupl="${x.id}">Duplicar</button>${x.status==='published'?`<button class="btn ghost" data-inat="${x.id}">Inativar</button>`:x.status==='draft'?`<button class="btn ghost" data-ativ="${x.id}">Ativar</button>`:''}${x.status==='published'?`<a class="btn" target="_blank" rel="noopener" href="${waLink(p,`Oi, ${p.full_name.split(' ')[0]}! Seu plano alimentar está aqui: ${patientUrl(p.access_token)}`)}">Enviar no WhatsApp</a>`:''}</div></div>`).join(''):'<div class="empty">Nenhum plano ainda. Comece do zero ou a partir de um cardápio pronto.</div>'}</div>`;
   const gb=gbox||box;
   gb.innerHTML=`<h2>Metas</h2><div class="list">${goals.length?goals.map(g=>`<div class="item"><div><div style="${g.status==='done'?'text-decoration:line-through;color:var(--mute)':''}">${esc(g.title)}</div><div class="meta">${esc(g.details||'')}${g.due_on?` · até ${new Date(g.due_on+'T12:00').toLocaleDateString('pt-BR')}`:''}</div></div>
    <div class="row">${g.status==='active'?`<button class="btn ghost" data-gdone="${g.id}">Concluída</button>`:''}<button class="btn ghost" data-gdrop="${g.id}">Remover</button></div></div>`).join(''):'<div class="empty">Nenhuma meta.</div>'}</div>
@@ -53,6 +53,8 @@ async function planSection(p){
   fpl.onclick=()=>pickTemplate(async t=>{const id=await q(sb.rpc('copy_meal_plan',{p_plan:t.id,p_patient:p.id,p_name:t.name}));planEditor(id)});
   cpl.onclick=()=>{navigator.clipboard.writeText(patientUrl(p.access_token));toast('Link copiado')};
   box.querySelectorAll('[data-plan]').forEach(n=>n.onclick=()=>planEditor(n.dataset.plan));
+  box.querySelectorAll('[data-inat]').forEach(b=>b.onclick=async()=>{await q(sb.from('meal_plans').update({status:'draft'}).eq('id',b.dataset.inat));toast('Cardápio inativado: o paciente não vê mais');planSection(p)});
+  box.querySelectorAll('[data-ativ]').forEach(b=>b.onclick=async()=>{await q(sb.rpc('publish_meal_plan',{p_plan:b.dataset.ativ}));toast('Cardápio ativado: o paciente já vê');planSection(p)});
   box.querySelectorAll('[data-dupl]').forEach(b=>b.onclick=async()=>{const id=await q(sb.rpc('copy_meal_plan',{p_plan:b.dataset.dupl,p_patient:p.id}));toast('Plano duplicado');planEditor(id)});
   gb.querySelectorAll('[data-gdone]').forEach(b=>b.onclick=async()=>{await q(sb.from('patient_goals').update({status:'done'}).eq('id',b.dataset.gdone));planSection(p)});
   gb.querySelectorAll('[data-gdrop]').forEach(b=>b.onclick=async()=>{await q(sb.from('patient_goals').update({status:'dropped'}).eq('id',b.dataset.gdrop));planSection(p)});
@@ -138,9 +140,9 @@ function drawEditor(){
   const wkg=null;
   view().innerHTML=`<span class="back" id="bk">← ${isT?'Cardápios':esc(pat.full_name)}</span>
   <div class="row"><input id="pname" class="title-input" value="${esc(plan.name)}" aria-label="Nome do plano"><span class="spacer"></span>
-   <span class="pill ${plan.status==='published'?'answered':''}">${isT?'Cardápio pronto':({draft:'Rascunho',published:'Publicado',archived:'Arquivado'})[plan.status]}</span></div>
+   <span class="pill ${plan.status==='published'?'answered':''}">${isT?'Cardápio pronto':({draft:'Inativo (paciente não vê)',published:'Publicado (ativo)',archived:'Arquivado'})[plan.status]}</span></div>
   ${isT?'':`<div class="row" style="margin:10px 0 0;gap:6px;align-items:center"><span class="meta">Dias em que vale:</span>${DIAS.map((n,i)=>`<button class="btn ${(plan.weekdays||[]).includes(i+1)?'gold':'ghost'}" data-wd="${i+1}" style="padding:4px 10px">${n}</button>`).join('')}<span class="meta">${plan.weekdays?.length?daysLabel(plan.weekdays):'Todos os dias (sem restrição)'}</span></div>`}
-  <div class="row" style="margin:14px 0 6px">${isT?'':`<button class="btn gold" id="pub">${plan.status==='published'?'Republicar alterações':'Publicar para o paciente'}</button>`}
+  <div class="row" style="margin:14px 0 6px">${isT?'':`<button class="btn gold" id="pub">${plan.status==='published'?'Republicar alterações':'Ativar e publicar para o paciente'}</button>${plan.status==='published'?'<button class="btn" id="inat" title="O paciente deixa de ver este cardápio até você ativar de novo">Inativar cardápio</button>':''}`}
    <button class="btn" id="prt">Imprimir / PDF</button><button class="btn" id="shp">Lista de compras</button>${isT?'':'<button class="btn" id="svt">Salvar como cardápio pronto</button>'}<button class="btn ghost" id="addm">Adicionar refeição</button><button class="btn ghost" id="insm">Inserir refeição pronta</button><span class="spacer"></span><button class="btn ghost danger" id="delp">Excluir plano</button></div>
   <div class="totals box"><div class="grid" style="grid-template-columns:repeat(4,1fr)">
    ${bar('Energia',total.kcal,tg.target_kcal,'kcal')}${bar('Proteína',total.p,tg.target_protein,'g')}${bar('Carboidrato',total.c,tg.target_carbs,'g')}${bar('Gordura',total.g,tg.target_fat,'g')}</div>
@@ -163,6 +165,7 @@ function bindEditor(){
   view().querySelectorAll('.tg').forEach(i=>i.onchange=async()=>{const v=i.value.replace(',','.');await q(sb.from('meal_plans').update({[i.dataset.t]:v?+v:null}).eq('id',pid));reload()});
   if(window.pub) pub.onclick=async()=>{await q(sb.rpc('publish_meal_plan',{p_plan:pid}));toast('Plano publicado');
     const pat=plan.patients; if(confirmSend(pat)) window.open(waLink(pat,`Oi, ${pat.full_name.split(' ')[0]}! Seu plano alimentar ${plan.status==='published'?'foi atualizado':'está pronto'}: ${patientUrl(pat.access_token)}`),'_blank','noopener'); reload()};
+  if(window.inat) inat.onclick=async()=>{await q(sb.from('meal_plans').update({status:'draft'}).eq('id',pid));toast('Cardápio inativado: o paciente não vê mais');reload()};
   prt.onclick=()=>printPlan(); shp.onclick=()=>shoppingDialog();
   if(window.svt) svt.onclick=async()=>{const n=prompt('Nome do cardápio pronto',plan.name.replace(/^Plano /,'Cardápio '));if(!n)return;await q(sb.rpc('copy_meal_plan',{p_plan:pid,p_patient:null,p_name:n}));toast('Salvo em Cardápios')};
   addm.onclick=async()=>{const pos=(PE.meals.at(-1)?.position||0)+1;await q(sb.from('plan_meals').insert({plan_id:pid,position:pos,name:'Nova refeição'}));reload()};
