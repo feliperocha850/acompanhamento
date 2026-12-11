@@ -547,7 +547,7 @@ function questionForm(qq,qn){
 <script>start();</script>
 <script>
 // Seções da ficha do paciente que abrem e fecham ao clicar no título
-(()=>{const FOLD=['anotações de consultas','check-in de','evolução','diário e água','avaliação por fotos','antropometria','analisar comparativo','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set(['check-in de','anotações de consultas']);
+(()=>{const FOLD=['anotações de consultas','check-in de','evolução','diário e água','avaliação por fotos','antropometria','analisar comparativo','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set(['check-in de','anotações de consultas','analisar comparativo']);
  const isHead=n=>n.nodeType===1&&(n.tagName==='H2'||(n.classList.contains('row')&&n.querySelector(':scope > h2')));
  function fold(){const root=document.getElementById('view'); if(!root) return;
   root.querySelectorAll('h2').forEach(h=>{ if(h.closest('details.fold')) return;
