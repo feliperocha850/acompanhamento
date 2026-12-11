@@ -298,7 +298,7 @@ async function patientView(id,focusDispatch){
   let [p,assign,disp,svc,services,eng]=await Promise.all([
     q(sb.from('patients').select('*').eq('id',id).single()),
     q(sb.from('patient_questionnaires').select('*, questionnaires(name)').eq('patient_id',id)),
-    q(sb.from('questionnaire_dispatches').select('*, questionnaires(kind,name), questionnaire_answers(*), reviews(*)').eq('patient_id',id).order('sent_at',{ascending:false})),
+    q(sb.from('questionnaire_dispatches').select('*, questionnaires(kind,name), questionnaire_answers(*), questionnaire_comments(*), reviews(*)').eq('patient_id',id).order('sent_at',{ascending:false})),
     q(sb.from('patient_services').select('*, services(name)').eq('patient_id',id).order('ends_on',{ascending:false})),
     q(sb.from('services').select('*').eq('active',true).order('name')),
     q(sb.from('v_engagement').select('*').eq('patient_id',id).maybeSingle())]);
@@ -342,8 +342,9 @@ async function patientView(id,focusDispatch){
   ${sel?`<h2>Análise de ${dt(sel.answered_at||sel.sent_at)}</h2>
   <table><thead><tr><th>Pergunta</th><th>Resposta</th></tr></thead><tbody>
   ${questions.filter(x=>x.questionnaire_id===sel.questionnaire_id&&x.type!=='info').map(qq=>{const n=val(sel,qq);
-    const an=sel.questionnaire_answers.find(y=>y.question_id===qq.id); return `<tr><td>${esc(qq.title)}</td><td>${an&&an.score!=null&&qq.type!=='text'?carinha(an.score)+' ':''}${esc(n?.txt??'—')}</td></tr>`}).join('')}
+    const an=sel.questionnaire_answers.find(y=>y.question_id===qq.id); return `<tr><td>${esc(qq.title)}</td><td>${an&&an.score!=null&&qq.type!=='text'?carinha(an.score)+' ':''}${esc(n?.txt??'—')}${(()=>{const c=(sel.questionnaire_comments||[]).find(y=>y.question_id===qq.id);return c?`<div class="meta" style="margin-top:6px;white-space:pre-line"><b>Comentário do paciente:</b> ${esc(c.comment)}</div>`:''})()}</td></tr>`}).join('')}
   </tbody></table>
+  ${(()=>{const c=(sel.questionnaire_comments||[]).find(y=>!y.question_id);return c?`<div class="box" style="margin-top:12px"><h3>Algo mais que o paciente quis contar</h3><p style="white-space:pre-line;margin:0">${esc(c.comment)}</p></div>`:''})()}
   <div class="box" style="margin-top:16px"><h3>Revisão</h3>${sel.reviews?.length?`<p class="meta">Revisado em ${dth(sel.reviews[0].reviewed_at)}${sel.reviews[0].needs_plan_change?' · ajustar plano':''}</p><p>${esc(sel.reviews[0].note||'')}</p>`:
     `<textarea id="rn" placeholder="Anotação sobre esta análise (opcional)"></textarea><div class="row" style="margin-top:10px"><label class="row meta"><input type="checkbox" id="rc" style="width:auto"> Precisa ajustar o plano</label><span class="spacer"></span><button class="btn gold" id="rv">Marcar como revisado</button></div>`}</div>`:''}
   <div id="diarySec"></div>
@@ -397,7 +398,8 @@ function preSection(p,pre,qById,focus){
   let body='';
   if(answered){
     body=qs.map(qq=>qq.type==='info'?`<h3 style="margin:18px 0 6px;color:var(--gold)">${esc(qq.title)}</h3>`
-      :`<div style="padding:7px 0;border-bottom:1px solid var(--line)"><div class="meta">${esc(qq.title)}</div><div style="white-space:pre-line">${esc(ans(qq)??'—')}</div></div>`).join('')
+      :`<div style="padding:7px 0;border-bottom:1px solid var(--line)"><div class="meta">${esc(qq.title)}</div><div style="white-space:pre-line">${esc(ans(qq)??'—')}</div>${(()=>{const c=(d.questionnaire_comments||[]).find(y=>y.question_id===qq.id);return c?`<div class="meta" style="margin-top:6px;white-space:pre-line"><b>Comentário do paciente:</b> ${esc(c.comment)}</div>`:''})()}</div>`).join('')
+     +(()=>{const c=(d.questionnaire_comments||[]).find(y=>!y.question_id);return c?`<div class="box" style="margin-top:12px"><h3>Algo mais que o paciente quis contar</h3><p style="white-space:pre-line;margin:0">${esc(c.comment)}</p></div>`:''})()
      +`<div class="row" style="margin-top:14px">${rv?`<span class="meta">Lida em ${dth(rv.reviewed_at)}</span>`:`<span class="spacer"></span><button class="btn gold" id="prv">Marcar como lida</button>`}</div>`;
   }else body=`<p class="meta">${STATUS[d.status]||d.status} · enviada ${dth(d.sent_at)} · prazo ${dth(d.due_at)}${d.questionnaire_answers.length?` · ${d.questionnaire_answers.length} respostas salvas até agora`:''}</p>
      <button class="btn ghost" id="pcp">Copiar link</button>`;

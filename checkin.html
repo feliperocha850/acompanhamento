@@ -42,6 +42,8 @@ p.lead{color:var(--soft);margin-bottom:14px}
 textarea{width:100%;min-height:140px;margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--bone);font:inherit;padding:14px;resize:vertical}
 textarea:focus,.field input:focus{outline:none}
 textarea:focus{border-color:var(--gold)}
+[hidden]{display:none!important}
+.cmwrap{margin-top:18px}.cmtog{background:none;border:0;color:var(--gold2);font:inherit;font-weight:700;padding:6px 0;cursor:pointer}.cmta{min-height:90px;margin-top:8px}.cmlbl{display:block;font-weight:700;color:var(--bone)}
 nav{display:flex;gap:10px;margin-top:32px}
 button.main,button.back{font:700 16px Manrope,sans-serif;border-radius:999px;padding:16px 22px;cursor:pointer;border:0}
 button.main{flex:1;background:var(--gold);color:var(--onacc)}
@@ -86,7 +88,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:f
 const qs=new URLSearchParams(location.search);
 const token=qs.get('t'), dispatch=qs.get('d');
 const app=document.getElementById('app');
-let data, i=0, answers={};
+let data, i=0, answers={}, CM={};
 const PRE=()=>data?.questionnaire?.kind==='pre_consulta', SEND=()=>PRE()?'Enviar respostas':'Enviar análise';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -106,7 +108,7 @@ async function load(){
   if(!token||!dispatch) return fail('Este link está incompleto.');
   const {data:d,error}=await sb.rpc('patient_get_dispatch',{p_token:token,p_dispatch:dispatch});
   if(error) return fail('Este link não é válido.');
-  data=d; answers=d.answers||{};
+  data=d; answers=d.answers||{}; CM=d.comments||{};
   if(d.status==='answered') return finished(true);
   if(d.status==='lost'||new Date(d.due_at)<new Date()) return fail(PRE()?'O prazo deste questionário terminou.':'O prazo desta análise terminou.');
   welcome();
@@ -150,7 +152,10 @@ function question(){
     input=`<textarea id="txt" placeholder="${q.required?'Escreva aqui':'Opcional. Se não tiver nada, é só avançar.'}">${esc(a.value_text??'')}</textarea>`;
   }
   const last=i===data.questions.length-1;
-  shell(`<div class="body"><p class="q-title">${esc(q.title)}</p><h2 class="prompt${q.type==='info'?' info':''}">${esc(q.prompt)}</h2>${q.help_text?`<p class="help">${esc(q.help_text)}</p>`:''}${input}<p class="err" id="err"></p></div>
+  const canCm=['single_choice','scale','number'].includes(q.type), cmv=CM[q.id]||'';
+  const cmBox=canCm?`<div class="cmwrap"><button type="button" class="cmtog" id="cmtog" ${cmv?'hidden':''}>＋ Quer comentar algo sobre esta pergunta?</button><textarea id="cmq" class="cmta" maxlength="2000" placeholder="Escreva aqui (opcional)" ${cmv?'':'hidden'}>${esc(cmv)}</textarea></div>`:'';
+  const finBox=last?`<div class="cmwrap"><label class="cmlbl" for="cmf">Algo mais que queira me contar?</label><textarea id="cmf" class="cmta" maxlength="2000" placeholder="Escreva aqui (opcional)">${esc(CM.final||'')}</textarea></div>`:'';
+  shell(`<div class="body"><p class="q-title">${esc(q.title)}</p><h2 class="prompt${q.type==='info'?' info':''}">${esc(q.prompt)}</h2>${q.help_text?`<p class="help">${esc(q.help_text)}</p>`:''}${input}${cmBox}${finBox}<p class="err" id="err"></p></div>
    <nav>${i>0?'<button class="back" id="back">Voltar</button>':''}<button class="main" id="next">${last?SEND():q.type==='info'?'Continuar':'Próxima'}</button></nav>`,i);
 
   const err=document.getElementById('err');
@@ -164,10 +169,15 @@ function question(){
     app.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed','false'));
     b.setAttribute('aria-pressed','true'); err.textContent='';
     const ok=await save(b.dataset.k!=null?{p_option_index:+b.dataset.k}:{p_value_number:+b.dataset.v});
-    if(ok&&!last) setTimeout(()=>{i++;question()},220);
+    if(ok&&!last&&document.getElementById('cmq')?.hidden!==false) setTimeout(()=>{i++;question()},220);
   });
+  const cmt=document.getElementById('cmtog'), cmq=document.getElementById('cmq');
+  if(cmt) cmt.onclick=()=>{cmt.hidden=true;cmq.hidden=false;cmq.focus()};
+  const saveCm=async(qid,el,key)=>{ if(!el) return true; const v=el.value.trim(); if(v===(CM[key]||'')) return true;
+    const {error}=await sb.rpc('patient_save_comment',{p_token:token,p_dispatch:dispatch,p_question:qid,p_comment:v});
+    if(error){err.textContent=msg(error);return false} if(v) CM[key]=v; else delete CM[key]; return true};
   const num=document.getElementById('num'); if(num) num.focus();
-  if(i>0) document.getElementById('back').onclick=()=>{i--;question()};
+  if(i>0) document.getElementById('back').onclick=async()=>{await saveCm(q.id,cmq,q.id);await saveCm(null,document.getElementById('cmf'),'final');i--;question()};
   document.getElementById('next').onclick=async e=>{
     const btn=e.currentTarget; err.textContent='';
     if(q.type==='number'){
@@ -180,6 +190,8 @@ function question(){
       if(!v&&q.required){err.textContent='Escreva sua resposta para continuar.';return}
       if(v&&!(await save({p_value_text:v}))) return;
     }else if(q.type!=='info'&&!answers[q.id]){ if(q.required){err.textContent='Escolha uma opção para continuar.';return} }
+    if(!(await saveCm(q.id,cmq,q.id))) return;
+    if(last&&!(await saveCm(null,document.getElementById('cmf'),'final'))) return;
     if(!last){i++;question();return}
     btn.disabled=true; btn.textContent='Enviando…';
     const {error}=await sb.rpc('patient_submit',{p_token:token,p_dispatch:dispatch});
