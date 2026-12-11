@@ -112,7 +112,7 @@ try{ if(token){ const o=location.origin+location.pathname.replace(/[^/]*$/,''); 
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const g=n=>`${(+n).toLocaleString('pt-BR',{maximumFractionDigits:0})} g`;
-let EX=null, ER=[], MAT=[], D, view=({exames:'exames',fotos:'fotos'})[new URLSearchParams(location.search).get('v')]||'plano', opt={}, days=7, checked={};
+let EX=null, ER=[], MAT=[], D, view=({exames:'exames',fotos:'avaliacao'})[new URLSearchParams(location.search).get('v')]||'plano', opt={}, days=7, checked={};
 const ckKey=()=>'compras:'+token;
 try{checked=JSON.parse(localStorage.getItem(ckKey())||'{}')}catch{}
 
@@ -159,9 +159,10 @@ const IC={plano:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.
  config:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
  aulas:'<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',bonus:'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M4 13h16M12 9c-2.5 0-4-1-4-2.5S9.5 4 12 9c2.5-5 4-3.5 4-2.5S14.5 9 12 9z"/>'};
 const ico=k=>`<svg class="ti" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const MORE=['mais','checkins','fotos','compras','exames','materiais','suplementos','orientacoes','config'];
+const MORE=['mais','checkins','compras','exames','materiais','aulas','suplementos','orientacoes','config'];
+const isAula=m=>/aula|curso|v[ií]deo/i.test(m.category||'')||(m.kind==='link'&&/youtu\.?be|vimeo|panda|vturb|wistia/i.test(m.url||''))||/^video/i.test(m.mime||'');
 let SUP={items:[]}, GL={items:[]};
-let AV=null, matCat=null, CK=null, AVT=null;
+let avFotosOpen=new URLSearchParams(location.search).get('v')==='fotos', AV=null, matCat=null, CK=null, AVT=null;
 const avatarImg=(sz,ini)=>AVT?`<img class="avt-img" src="${AVT}" alt="Sua foto de perfil" style="width:${sz}px;height:${sz}px">`:`<span class="avt-img avt-ini" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz/2.4)}px" aria-hidden="true">${esc(ini||'')}</span>`;
 function avatarResize(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const S=320,c=document.createElement('canvas');c.width=c.height=S;const m=Math.min(im.width,im.height),x=(im.width-m)/2,y=(im.height-m)/2;
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,S,S);g.drawImage(im,x,y,m,m,0,0,S,S);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.85))}catch(e){no(e)}};im.onerror=()=>no(new Error('Não foi possível abrir essa imagem'));im.src=u})}
@@ -222,16 +223,18 @@ function avHtml(rows){
   ${rows.length>1?'<details class="card avd" id="avGraf"><summary>Ver gráficos de evolução</summary><div id="avCh" class="egrid" style="margin-top:12px"></div></details>':''}
   ${circTable(rows)}
   ${rows[0].notes&&!/^Check-in/i.test(rows[0].notes)?`<div class="notes"><b>Observações do Felipe</b>\n${esc(rows[0].notes)}</div>`:''}
-  ${rows.length>1?`<details class="card avd"><summary>Histórico de peso e composição</summary><div style="overflow-x:auto;margin-top:10px"><table class="avt"><tr><th>Data</th><th>Peso</th><th>Gordura</th><th>Massa magra</th></tr>${rows.map(r=>`<tr><td>${dBR(r.measured_on)}</td><td>${nf(r.weight_kg)} kg</td><td>${r.body_fat_pct==null?'—':nf(r.body_fat_pct)+'%'}</td><td>${r.lean_mass_kg==null?'—':nf(r.lean_mass_kg)+' kg'}</td></tr>`).join('')}</table></div></details>`:''}`}
+  ${rows.length>1?`<details class="card avd"><summary>Histórico de peso e composição</summary><div style="overflow-x:auto;margin-top:10px"><table class="avt"><tr><th>Data</th><th>Peso</th><th>Gordura</th><th>Massa magra</th></tr>${rows.map(r=>`<tr><td>${dBR(r.measured_on)}</td><td>${nf(r.weight_kg)} kg</td><td>${r.body_fat_pct==null?'—':nf(r.body_fat_pct)+'%'}</td><td>${r.lean_mass_kg==null?'—':nf(r.lean_mass_kg)+' kg'}</td></tr>`).join('')}</table></div></details>`:''}
+  <details class="card avd" id="avFotos"${avFotosOpen?' open':''}><summary>Fotos de evolução</summary><div id="fotosBox" style="margin-top:10px"><p class="empty">Carregando…</p></div></details>`}
 function maisHtml(){
   const gs={};for(const m of MAT)(gs[m.category||'Outros']||=[]).push(m);
   const row=(go,cat,k,t,sub)=>`<button class="mrow" data-go="${go}"${cat!=null?` data-cat="${esc(cat)}"`:''}>${ico(k)}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="go" aria-hidden="true">›</span></button>`;
   const ck=n=>/aula|curso|v[ií]deo/i.test(n)?'aulas':/b[oô]nus/i.test(n)?'bonus':'materiais';
-  return row('checkins',null,'checkins','Histórico de check-ins','Veja sua evolução semana a semana')+row('fotos',null,'fotos','Fotos','Suas fotos de evolução')+row('compras',null,'compras','Lista de compras','Do seu plano alimentar')
+  return row('checkins',null,'checkins','Histórico de check-ins','Veja sua evolução semana a semana')+row('compras',null,'compras','Lista de compras','Do seu plano alimentar')
    +row('suplementos',null,'suplementos','Suplementos',SUP.items.length?SUP.items.length+(SUP.items.length>1?' itens prescritos':' item prescrito'):'Sua prescrição de suplementos')+row('orientacoes',null,'orientacoes','Orientações',GL.items.length?GL.items.length+(GL.items.length>1?' orientações':' orientação'):'Orientações gerais do Felipe')
    +((EX?.requests?.length||ER.length)?row('exames',null,'exames','Exames',ER.length?'Seus resultados e pedidos':'Pedidos de exames'):'')
-   +Object.keys(gs).map(c=>row('materiais',c,ck(c),c,gs[c].length+(gs[c].length>1?' itens':' item'))).join('')
-   +row('config',null,'config','Configurações','Tema do aplicativo')+(MAT.length?'':'<p class="obs" style="margin-top:14px">Aulas, bônus e materiais do Felipe vão aparecer aqui.</p>')}
+   +row('materiais',null,'materiais','Materiais',(()=>{const n=MAT.filter(m=>!isAula(m)).length;return n?n+(n>1?' itens':' item'):'E-books, guias e bônus'})())
+   +row('aulas',null,'aulas','Plataforma de aulas',(()=>{const n=MAT.filter(isAula).length;return n?n+(n>1?' aulas':' aula'):'Aulas e vídeos do curso'})())
+   +row('config',null,'config','Configurações','Tema do aplicativo')}
 
 const MI={maca:'<path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/>',
  prato:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><path d="M9.6 13.4a1.8 1.8 0 0 1-.3-3.4 2 2 0 0 1 3.5-.9 2 2 0 0 1 2.6 1.3 1.8 1.8 0 0 1-.6 3z"/><path d="M11.2 13.4 11 16h2l-.2-2.6"/>',
@@ -267,12 +270,12 @@ function draw(){
          ${i.substitutes.length?`<div class="sub">${i.substitutes.map(s=>`<div><span>ou ${esc(s.food)}</span><span>${s.measure?esc(s.measure):g(s.grams)}</span></div>`).join('')}</div>`:''}</li>`).join('')}</ul>`:(m.notes?textMeal(m.notes):'<p class="empty">Sem alimentos nesta refeição.</p>')}
        ${m.notes&&its.length?`<p class="obs" style="margin-top:8px">${esc(m.notes)}</p>`:''}</section>`}).join('')
       +(p.supplements.length?`<section class="meal"><h2>Suplementos</h2>${p.supplements.map(s=>`<div class="card"><b>${esc(s.name)}</b>${s.dose?` · ${esc(s.dose)}`:''}${s.timing?`<div class="obs">${esc(s.timing)}</div>`:''}${s.notes?`<div class="obs">${esc(s.notes)}</div>`:''}</div>`).join('')}</section>`:'');
-  }else if(view==='materiais'){
-    const gs={}; for(const m of MAT.filter(m=>matCat==null||(m.category||'Outros')===matCat))(gs[m.category||'Outros'] ||= []).push(m);
-    body=Object.keys(gs).map(g=>`<section class="meal" style="padding:16px 0"><h2 style="font-size:22px">${esc(g)}</h2>${gs[g].map(m=>{
+  }else if(view==='materiais'||view==='aulas'){
+    const aulas=view==='aulas', list=MAT.filter(m=>isAula(m)===aulas), gs={}; for(const m of list)(gs[m.category||'Outros'] ||= []).push(m);
+    body=Object.keys(gs).length?Object.keys(gs).map(g=>`<section class="meal" style="padding:16px 0"><h2 style="font-size:22px">${esc(g)}</h2>${gs[g].map(m=>{
       const vid=m.kind==='link'&&/youtu\.?be/i.test(m.url||''), lbl=vid?'Assistir':m.kind==='link'?'Abrir link':/pdf/i.test(m.mime||m.file_name||'')?'Abrir PDF':'Abrir';
       return `<div class="card"><b>${esc(m.title)}</b>${m.description?`<div class="obs" style="white-space:pre-line">${esc(m.description)}</div>`:''}
-        ${m.url?`<a class="ot" style="display:inline-block;margin-top:10px;text-decoration:none" href="${esc(m.url)}" target="_blank" rel="noopener">${lbl}</a>`:'<div class="obs">Arquivo indisponível no momento.</div>'}</div>`}).join('')}</section>`).join('');
+        ${m.url?`<a class="ot" style="display:inline-block;margin-top:10px;text-decoration:none" href="${esc(m.url)}" target="_blank" rel="noopener">${lbl}</a>`:'<div class="obs">Arquivo indisponível no momento.</div>'}</div>`}).join('')}</section>`).join(''):`<p class="empty">${aulas?'As aulas do Felipe vão aparecer aqui.':'Os materiais do Felipe vão aparecer aqui.'}</p>`;
   }else if(view==='exames'){
     const dts=[...new Set(ER.map(r=>r.collected_on))];
     body=dts.map((d,i)=>`<section class="meal" style="padding:14px 0"><div class="meal-h"><h2 style="font-size:22px">Resultados de ${new Date(d+'T12:00').toLocaleDateString('pt-BR')}</h2></div>${examGridHtml(ER.filter(r=>r.collected_on===d),ER)}</section>`).join('')
@@ -303,8 +306,6 @@ function draw(){
     body='<div id="diaryBox"><p class="empty">Carregando…</p></div>';
   }else if(view==='checkins'){
     body='<div id="ckBox"><p class="empty">Carregando…</p></div>';
-  }else if(view==='fotos'){
-    body='<div id="fotosBox"><p class="empty">Carregando…</p></div>';
   }else if(view==='compras'){
     if(!p) body='<p class="empty">A lista aparece quando seu plano for publicado.</p>';
     else{const list=shoppingList(p.meals,days);
@@ -333,7 +334,7 @@ function draw(){
   const bm=document.getElementById('backmais'); if(bm) bm.onclick=()=>{view='mais';matCat=null;draw()};
   if(view==='diario') DI?diaryDraw():diaryMount();
   if(view==='checkins') CK?ckDraw():ckMount();
-  if(view==='fotos') FT?fotosDraw():fotosMount();
+  const af2=document.getElementById('avFotos'); if(af2){ af2.addEventListener('toggle',()=>{avFotosOpen=af2.open;if(af2.open&&!FT)fotosMount()}); if(FT) fotosDraw(); else if(af2.open) fotosMount(); }
   app.querySelectorAll('[data-exd]').forEach(b=>b.onclick=()=>openExamDoc(EX.requests[+b.dataset.exd],EX.patient_name,EX.professional));
   app.querySelectorAll('.ot[data-k]').forEach(b=>b.onclick=()=>{opt[b.dataset.k]=+b.dataset.o;draw()});
   app.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>pickPlan(b.dataset.pl));
