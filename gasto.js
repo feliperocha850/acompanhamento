@@ -110,8 +110,9 @@ function ageYears(birth,on){if(!birth) return null; const b=new Date(birth+'T12:
 // ---------- Calculadora ----------
 async function energyCalc(p,base,viewOnly){
   const [plans,an]=await Promise.all([q(sb.from('meal_plans').select('id,name,status').eq('patient_id',p.id).neq('status','archived').order('created_at',{ascending:false})),
-    viewOnly?[]:q(sb.from('anthropometry').select('*').eq('patient_id',p.id).order('measured_on',{ascending:false}).limit(1))]);
-  const A=an[0]||null;
+    viewOnly?[]:q(sb.from('anthropometry').select('*').eq('patient_id',p.id).order('measured_on',{ascending:false}).limit(40))]);
+  const hKnown=an.find(r=>r.height_cm!=null)?.height_cm??null;
+  const A=an[0]?{...an[0],height_cm:an[0].height_cm??hKnown}:null;
   const sex0=base?.sex||(p.sex==='masculino'?'M':p.sex==='feminino'?'F':'');
   const today=viewOnly?base.assessed_on:new Date().toISOString().slice(0,10);
   const age0=base&&viewOnly?base.age_years:(ageYears(p.birth_date,today)??base?.age_years??'');

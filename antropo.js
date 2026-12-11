@@ -47,8 +47,9 @@ async function anthroSection(p){
    <div class="list">${list.length?list.map((e,k)=>{const prev=list[k+1];const c=e.circumferences||{},pc=prev?.circumferences||{};
      return `<div class="item"><div><div class="name" data-an="${e.id}">${new Date(e.measured_on+'T12:00').toLocaleDateString('pt-BR')}${k===0?' <span class="pill answered">última</span>':''}</div>
      <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${d(e,prev,'body_fat_pct')}`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div>`;
-  nan.onclick=()=>anthroForm(p,null,list[0]);
-  box.querySelectorAll('[data-an]').forEach(n=>n.onclick=()=>anthroForm(p,list.find(e=>e.id===n.dataset.an)));
+  const hKnown=list.find(e=>e.height_cm!=null)?.height_cm;
+  nan.onclick=()=>anthroForm(p,null,{...list[0],height_cm:hKnown});
+  box.querySelectorAll('[data-an]').forEach(n=>n.onclick=()=>anthroForm(p,list.find(e=>e.id===n.dataset.an),{height_cm:hKnown}));
   if(list.length>1&&typeof eliteEvolution==='function'){const asc=[...list].reverse(), T=e=>new Date(e.measured_on+'T12:00').getTime();
     const mk=(title,unit,dec,get)=>({title,unit,dec,pts:asc.map(e=>({t:T(e),y:get(e)})).filter(x=>x.y!=null&&!isNaN(x.y))});
     eliteEvolution(document.getElementById('anCh'),[mk('Peso','kg',1,e=>e.weight_kg!=null?+e.weight_kg:null),mk('% de gordura','%',1,e=>e.body_fat_pct!=null?+e.body_fat_pct:null),
