@@ -48,8 +48,9 @@ async function anthroSection(p){
    ${list.length>1?'<div class="charts" id="anCh"></div>':''}
    <div class="list">${list.length?list.map((e,k)=>{const prev=list[k+1];const c=e.circumferences||{},pc=prev?.circumferences||{};
      return `<div class="item"><div><div class="name" data-an="${e.id}">${new Date(e.measured_on+'T12:00').toLocaleDateString('pt-BR')}${k===0?' <span class="pill answered">última</span>':''}</div>
-     <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${d(e,prev,'body_fat_pct')}`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div>`;
+     <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${d(e,prev,'body_fat_pct')}`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div><div id="anCirc"></div>`;
   const hKnown=list.find(e=>e.height_cm!=null)?.height_cm;
+  circCompare(list);
   nan.onclick=()=>anthroForm(p,null,{...list[0],height_cm:hKnown});
   box.querySelectorAll('[data-an]').forEach(n=>n.onclick=()=>anthroForm(p,list.find(e=>e.id===n.dataset.an),{height_cm:hKnown}));
   if(list.length>1&&typeof eliteEvolution==='function'){const asc=[...list].reverse(), T=e=>new Date(e.measured_on+'T12:00').getTime();
@@ -147,3 +148,24 @@ function anthroForm(p,ev,last){
 }
 
 (()=>{const st=document.createElement('style');st.textContent='.abox{border:2px solid var(--bone)}.abox label.f{color:var(--bone);font-weight:600}.abox .meta{color:var(--soft)}.abox input,.abox select{color:var(--bone);border:1.5px solid #8d887c}.abox input:focus,.abox select:focus{border-color:var(--bone);outline:none}';document.head.appendChild(st)})();
+
+// Comparação das circunferências ao longo das avaliações. Medidas antigas sem lado (braço, coxa) entram nas linhas
+// direito/esquerdo marcadas com * para dar para comparar com as novas.
+const CIRC_LEGACY={braco_rel_d:'braco_rel',braco_rel_e:'braco_rel',braco_con_d:'braco_con',braco_con_e:'braco_con',coxa_d:'coxa',coxa_e:'coxa'};
+function circCompare(list){
+  const host=document.getElementById('anCirc'); if(!host) return;
+  const cols=list.filter(e=>e.circumferences&&Object.values(e.circumferences).some(v=>v!=null)).slice(0,10);
+  if(cols.length<1){host.innerHTML='';return}
+  const get=(e,k)=>{const c=e.circumferences||{}; if(c[k]!=null) return {v:+c[k],old:false}; const o=CIRC_LEGACY[k]; if(o&&c[o]!=null) return {v:+c[o],old:true}; return null};
+  const rows=CIRCS.filter(([k])=>cols.some(e=>get(e,k)));
+  const hasOld=cols.some(e=>rows.some(([k])=>get(e,k)?.old));
+  const dstr=v=>new Date(v+'T12:00').toLocaleDateString('pt-BR');
+  const cell=(e,k)=>{const x=get(e,k); return x?`<td class="cmp-n">${fmt(x.v,1)}${x.old?'<span class="cmp-old">*</span>':''}</td>`:'<td class="cmp-n cmp-na">—</td>'};
+  host.innerHTML=`<h2 style="margin-top:22px">Comparação de medidas (cm)</h2>
+   <div class="box abox" style="padding:0;overflow-x:auto"><table class="cmp"><thead><tr><th>Medida</th>${cols.map(e=>`<th class="cmp-n">${dstr(e.measured_on)}</th>`).join('')}${cols.length>1?'<th class="cmp-n">Última vs anterior</th>':''}</tr></thead><tbody>
+   ${rows.map(([k,l])=>{let dl='';if(cols.length>1){const a=get(cols[0],k),b=cols.slice(1).map(e=>get(e,k)).find(Boolean);if(a&&b){const v=a.v-b.v;dl=Math.abs(v)<0.05?'<span class="cmp-eq">igual</span>':`<b>${v>0?'+':'−'}${fmt(Math.abs(v),1)}</b>`}else dl='—'}
+     return `<tr><td>${esc(l)}</td>${cols.map(e=>cell(e,k)).join('')}${cols.length>1?`<td class="cmp-n">${dl}</td>`:''}</tr>`}).join('')}
+   </tbody></table></div>
+   ${hasOld?'<p class="meta" style="margin:8px 0 0">* Medida de antes, registrada sem lado (direito ou esquerdo). Mostrada nas duas linhas para você poder comparar.</p>':''}`;
+}
+(()=>{const st=document.createElement('style');st.textContent='.cmp{width:100%;border-collapse:collapse;font-size:14px;color:var(--bone)}.cmp th,.cmp td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.cmp thead th{font-weight:700;background:var(--panel2)}.cmp .cmp-n{text-align:right}.cmp td:first-child{font-weight:600}.cmp .cmp-old{color:var(--mute);margin-left:2px}.cmp .cmp-na{color:var(--mute)}.cmp tr:last-child td{border-bottom:0}.cmp tbody tr:hover{background:var(--panel2)}.cmp .cmp-eq{color:var(--mute)}';document.head.appendChild(st)})();
