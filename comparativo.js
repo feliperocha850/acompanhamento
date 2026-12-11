@@ -1,5 +1,5 @@
 // Analisar comparativo de avaliações: escolhe duas avaliações e compara composição corporal e circunferências.
-// Usa globais: sb, q, esc, fmt, CIRCS, CIRC_LEGACY (antropo.js)
+// Usa globais: sb, q, esc, fmt, CIRCS, CIRC_LEGACY, FOLDS (antropo.js)
 async function comparativoSection(p){
   const box=document.getElementById('cmpSec'); if(!box) return;
   const all=await q(sb.from('anthropometry').select('*').eq('patient_id',p.id).order('measured_on',{ascending:false}).order('created_at',{ascending:false}));
@@ -36,8 +36,8 @@ async function comparativoSection(p){
   let gid=0;
   function spark(pts,dec,u){ // pts: [{t,y,label}] cronológico
     const id='cpg'+(gid++), W=320,H=118,px=26,top=26,bot=26, ys=pts.map(p=>p.y), lo=Math.min(...ys), hi=Math.max(...ys), pad=(hi-lo)||Math.abs(hi)*.05||1;
-    const t0=pts[0].t,t1=pts.at(-1).t, X=t=>pts.length===1||t1===t0?W/2:px+(t-t0)/(t1-t0)*(W-2*px), Y=y=>top+(1-(y-(lo-pad*.5))/((hi+pad*.5)-(lo-pad*.5)))*(H-top-bot);
-    const P=pts.map(p=>[X(p.t),Y(p.y)]);
+    const n=pts.length, X=i=>n===1?W/2:px+i/(n-1)*(W-2*px), Y=y=>top+(1-(y-(lo-pad*.5))/((hi+pad*.5)-(lo-pad*.5)))*(H-top-bot);
+    const P=pts.map((p,i)=>[X(i),Y(p.y)]); // espaçamento igual entre avaliações, para as datas não se sobreporem
     const line=P.length>1?egCurve(P):'';
     const area=P.length>1?`${line}L${P.at(-1)[0]},${H-bot}L${P[0][0]},${H-bot}Z`:'';
     return `<svg viewBox="0 0 ${W} ${H}" class="cp-svg" role="img" aria-label="Evolução entre as avaliações escolhidas"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:var(--gold2);stop-opacity:.34"/><stop offset="100%" style="stop-color:var(--gold2);stop-opacity:0"/></linearGradient></defs>
@@ -57,7 +57,7 @@ async function comparativoSection(p){
       if(mode==='bia'){const mm=vg('massa_muscular'); if(mm!=null) bits.push(`massa muscular ${mm<0?'caiu':'subiu'} ${fm(mm)} kg`)}
       return `${bits.length?`<p class="cp-sum">${mode==='bia'?'Bioimpedância · ':'Dobras cutâneas · '}de ${dstr(A.measured_on)} a ${dstr(Z.measured_on)} (${days} dia${days===1?'':'s'}): ${esc(bits.join(', '))}.</p>`:''}<div class="cp-grid">${cards}</div>`};
     const cards=M.map(([l,k,u,dec,good])=>{
-      const pts=cols.map(e=>({t:new Date(e.measured_on+'T12:00').getTime(),y:val(e,k),label:dstr(e.measured_on).slice(0,5)+'/'+dstr(e.measured_on).slice(8)})).filter(p=>p.y!=null);
+      const pts=cols.map(e=>({t:new Date(e.measured_on+'T12:00').getTime(),y:val(e,k),label:dstr(e.measured_on).slice(0,6)+dstr(e.measured_on).slice(8)})).filter(p=>p.y!=null);
       if(!pts.length) return `<div class="cp-card"><div class="cp-l">${l}</div><div class="cp-na">sem dado nessas avaliações</div></div>`;
       return `<div class="cp-card"><div class="cp-top"><div><div class="cp-l">${l}</div><div class="cp-big">${fmt(pts.at(-1).y,dec)}<small>${u}</small></div></div>${pts.length>1?chip(pts[0].y,pts.at(-1).y,u,dec,good):'<span class="cp-d">só nesta avaliação</span>'}</div>${spark(pts,dec,u)}</div>`}).join('');
     const varTxt=(vs,dec)=>{const f=vs.find(x=>x!=null),l=[...vs].reverse().find(x=>x!=null);if(f==null||l==null||vs.filter(x=>x!=null).length<2)return '—';const v=l-f;return Math.abs(v)<10**-dec/2?'<span class="cmp-eq">igual</span>':`<b>${v>0?'▲ +':'▼ −'}${fm(v,dec)}</b>`};
@@ -76,7 +76,11 @@ async function comparativoSection(p){
     return `${head()}
       <h3 style="margin:18px 0 8px;font-size:15px">Circunferências (cm)</h3>
       ${rows.length?`<div class="box abox cp-tb" style="padding:0;overflow-x:auto"><table class="cmp"><thead><tr><th>Medida</th>${cols.map(e=>`<th class="cmp-n">${dstr(e.measured_on)}</th>`).join('')}<th class="cmp-n">Variação total</th></tr></thead><tbody>${tr}</tbody></table></div>
-      ${old?'<p class="meta" style="margin:8px 0 0">* Medida de antes, registrada sem lado (direito ou esquerdo). Mostrada nas duas linhas para comparar.</p>':''}`:'<div class="empty">Nenhuma das avaliações escolhidas tem circunferências.</div>'}`}
+      ${old?'<p class="meta" style="margin:8px 0 0">* Medida de antes, registrada sem lado (direito ou esquerdo). Mostrada nas duas linhas para comparar.</p>':''}`:'<div class="empty">Nenhuma das avaliações escolhidas tem circunferências.</div>'}
+      ${(()=>{const fr=FOLDS.map(([k,l])=>[l,cols.map(e=>nn((e.skinfolds||{})[k])),1]).filter(r=>r[1].some(x=>x!=null));
+        if(!fr.length) return '<h3 style="margin:18px 0 8px;font-size:15px">Dobras cutâneas (mm)</h3><div class="empty">Nenhuma das avaliações escolhidas tem dobras cutâneas.</div>';
+        const sum=cols.map(e=>{const f=e.skinfolds||{},v=FOLDS.map(([k])=>nn(f[k])).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0):null});
+        return tbl('Dobras cutâneas (mm)',fr)+(sum.filter(x=>x!=null).length?`<p class="meta" style="margin:8px 0 0">Soma das dobras: ${cols.map((e,i)=>`${dstr(e.measured_on)} <b>${sum[i]!=null?fmt(sum[i],1)+' mm':'—'}</b>`).join(' · ')}. Compare a soma só entre avaliações com as mesmas dobras.</p>`:'')})()}`}
   function draw(){box.querySelector('#cpOut').innerHTML=content()}
   function present(){
     const ov=document.createElement('div'); ov.id='cpView'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','Comparativo de avaliações');
