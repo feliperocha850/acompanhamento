@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icone-32.png">
 <link rel="apple-touch-icon" href="icons/icone-180.png">
-<link rel="manifest" href="manifest-paciente.webmanifest">
+<script>if(!/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.userAgent.includes("Macintosh")&&navigator.maxTouchPoints>1)){var __l=document.createElement("link");__l.rel="manifest";__l.href="manifest-paciente.webmanifest";document.head.appendChild(__l)}</script>
 <title>Meu plano · Método ELITE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>try{var __t=localStorage.getItem("tema");if(__t)document.documentElement.dataset.theme=__t}catch(e){}</script>
@@ -107,7 +107,7 @@ let token=new URLSearchParams(location.search).get('t');
 try{ if(token) localStorage.setItem('acesso_token',token); else token=localStorage.getItem('acesso_token'); }catch{}
 try{ if(token){ const o=location.origin+location.pathname.replace(/[^/]*$/,''); const u=o+'paciente.html?t='+encodeURIComponent(token);
   const m={name:'Método ELITE',short_name:'ELITE',start_url:u,scope:o,display:'standalone',background_color:'#000000',theme_color:'#000000',icons:[{src:o+'icons/icone-192.png',sizes:'192x192',type:'image/png'},{src:o+'icons/icone-512.png',sizes:'512x512',type:'image/png'},{src:o+'icons/icone-1024.png',sizes:'1024x1024',type:'image/png',purpose:'any'}]};
-  const l=document.querySelector('link[rel=manifest]'); if(l&&/iPhone|iPad|iPod/.test(navigator.userAgent)) l.remove(); else if(l) l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'})); } }catch{}
+  const l=document.querySelector('link[rel=manifest]'); if(l) l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'})); } }catch{}
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const g=n=>`${(+n).toLocaleString('pt-BR',{maximumFractionDigits:0})} g`;
