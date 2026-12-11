@@ -162,7 +162,7 @@ function waLink(p,text){return `https://wa.me/${digits(p.whatsapp)}?text=${encod
 function preMsg(p,d){const first=p.full_name.split(' ')[0];
   return `Oi, ${first}! Para montar o seu planejamento, preciso conhecer melhor sua rotina, sua saúde e seus objetivos. Responda por aqui: ${checkinUrl(p.access_token,d.id)}\n\nLeva uns 15 minutos e dá para parar e continuar depois pelo mesmo link. Pode responder até ${dth(d.due_at)}.`}
 function checkinMsg(p,d){const first=p.full_name.split(' ')[0];
-  return `Oi, ${first}! Seu check-in da semana está aqui: ${checkinUrl(p.access_token,d.id)}\n\nLeva uns 3 minutos. Você pode responder até ${dth(d.due_at)}.`}
+  return `Oi, ${first}! Sua Análise de Evolução ELITE da semana está aqui: ${checkinUrl(p.access_token,d.id)}\n\nLeva uns 3 minutos. Você pode responder até ${dth(d.due_at)}.`}
 async function q(promise){const {data,error}=await promise; if(error){toast(error.message);throw error} return data}
 
 let tab='hoje', counts={};
@@ -225,15 +225,15 @@ async function hoje(){
   const fnew=await q(sb.from('photo_sessions').select('patient_id, taken_on, patients(full_name)').is('seen_at',null).eq('source','patient').limit(200));
   const fby={}; for(const x of fnew){(fby[x.patient_id] ||= {name:x.patients.full_name,n:0}).n++}
   view().innerHTML=`<h1>Hoje</h1><p class="sub">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p>
-  <h2>Check-ins para enviar</h2><div class="list">${toSend.length?toSend.map(d=>`<div class="item"><div><div class="name" data-p="${d.patient_id}">${esc(d.patients.full_name)}</div><div class="meta">Prazo ${dth(d.due_at)}</div></div>
-     <button class="btn gold" data-send="${d.id}">Enviar no WhatsApp</button></div>`).join(''):'<div class="empty">Nenhum check-in esperando envio.</div>'}</div>
+  <h2>Análises para enviar</h2><div class="list">${toSend.length?toSend.map(d=>`<div class="item"><div><div class="name" data-p="${d.patient_id}">${esc(d.patients.full_name)}</div><div class="meta">Prazo ${dth(d.due_at)}</div></div>
+     <button class="btn gold" data-send="${d.id}">Enviar no WhatsApp</button></div>`).join(''):'<div class="empty">Nenhuma análise esperando envio.</div>'}</div>
   <h2>Para revisar</h2><div class="list">${review.length?review.map(r=>`<div class="item"><div><div class="name" data-p="${r.patient_id}" data-d="${r.dispatch_id}">${esc(r.full_name)}</div><div class="meta">${r.kind==='pre_consulta'?'Pré-consulta respondida':'Respondeu'} ${dth(r.answered_at)}</div></div><span class="score">${r.kind==='pre_consulta'?'':r.score??'—'}</span></div>`).join(''):'<div class="empty">Tudo revisado.</div>'}</div>
   ${Object.keys(dby).length?`<h2>Diário alimentar</h2><div class="list">${Object.entries(dby).map(([pid,x])=>`<div class="item"><div><div class="name" data-p="${pid}">${esc(x.name)}</div><div class="meta">${x.n} ${x.n===1?'registro novo':'registros novos'} no diário</div></div></div>`).join('')}</div>`:''}
   ${Object.keys(fby).length?`<h2>Fotos novas</h2><div class="list">${Object.entries(fby).map(([pid,x])=>`<div class="item"><div><div class="name" data-p="${pid}">${esc(x.name)}</div><div class="meta">${x.n} ${x.n===1?'avaliação por fotos nova':'avaliações por fotos novas'}</div></div></div>`).join('')}</div>`:''}
   <h2>Planos vencendo</h2><p class="meta" style="margin:-6px 0 12px">Termina em até 15 dias, ou já terminou. Hora de conversar sobre a renovação.</p><div class="list">${venc.length?venc.map(x=>`<div class="item"><div><div class="name" data-p="${x.patient_id}">${esc(x.full_name)}</div><div class="meta">${esc(x.service_name||'')} · ${x.days_left<0?`terminou há ${-x.days_left} ${-x.days_left===1?'dia':'dias'}`:x.days_left===0?'termina hoje':`termina em ${x.days_left} ${x.days_left===1?'dia':'dias'}`}</div></div>
      <a class="btn ${x.days_left<=7?'gold':''}" target="_blank" rel="noopener" href="${waLink(x,`Oi, ${x.full_name.split(' ')[0]}! Seu plano termina em ${new Date(x.ends_on+'T12:00').toLocaleDateString('pt-BR')}. Quer conversar sobre a renovação e os próximos passos?`)}">Chamar no WhatsApp</a></div>`).join(''):'<div class="empty">Nenhum plano perto de vencer.</div>'}</div>
-  <h2>Risco de abandono</h2><p class="meta" style="margin:-6px 0 12px">Perderam os dois últimos check-ins.</p><div class="list">${eng.length?eng.map(e=>`<div class="item"><div><div class="name" data-p="${e.patient_id}">${esc(e.full_name)}</div><div class="meta">Respondeu ${e.answered_pct??0}% · último em ${dt(e.last_answered_at)}</div></div>
-     <a class="btn" target="_blank" rel="noopener" href="${waLink(e,`Oi, ${e.full_name.split(' ')[0]}! Senti sua falta nos últimos check-ins. Está tudo bem por aí? Me conta como está a rotina que a gente ajusta o que for preciso.`)}">Chamar no WhatsApp</a></div>`).join(''):'<div class="empty">Ninguém em risco agora.</div>'}</div>`;
+  <h2>Risco de abandono</h2><p class="meta" style="margin:-6px 0 12px">Perderam as duas últimas análises.</p><div class="list">${eng.length?eng.map(e=>`<div class="item"><div><div class="name" data-p="${e.patient_id}">${esc(e.full_name)}</div><div class="meta">Respondeu ${e.answered_pct??0}% · último em ${dt(e.last_answered_at)}</div></div>
+     <a class="btn" target="_blank" rel="noopener" href="${waLink(e,`Oi, ${e.full_name.split(' ')[0]}! Senti sua falta nas últimas análises. Está tudo bem por aí? Me conta como está a rotina que a gente ajusta o que for preciso.`)}">Chamar no WhatsApp</a></div>`).join(''):'<div class="empty">Ninguém em risco agora.</div>'}</div>`;
   bindNames();
   view().querySelectorAll('[data-send]').forEach(b=>b.onclick=async()=>{
     const d=toSend.find(x=>x.id===b.dataset.send);
@@ -252,7 +252,7 @@ async function pacientes(){
   const draw=()=>{const s=pSearch.toLowerCase(); const f=list.filter(p=>p.full_name.toLowerCase().includes(s));
     document.getElementById('pl').innerHTML=f.length?f.map(p=>{const e=eng[p.id]||{}, pq=p.patient_questionnaires?.[0];
       return `<div class="item"><div><div class="name" data-p="${p.id}">${esc(p.full_name)} ${e.at_risk?'<span class="risk">· risco</span>':''}</div>
-      <div class="meta">${pq?`${FREQ[pq.frequency_days]||`A cada ${pq.frequency_days} dias`}${pq.active&&pq.next_send_at?` · próximo ${dt(pq.next_send_at)}`:' · pausado'}`:'Sem check-in configurado'}${e.closed_total?` · respondeu ${e.answered_pct}%`:''}</div></div>
+      <div class="meta">${pq?`${FREQ[pq.frequency_days]||`A cada ${pq.frequency_days} dias`}${pq.active&&pq.next_send_at?` · próximo ${dt(pq.next_send_at)}`:' · pausado'}`:'Sem Análise de Evolução configurada'}${e.closed_total?` · respondeu ${e.answered_pct}%`:''}</div></div>
       <span class="score">${e.avg_score_last4??''}</span></div>`}).join(''):`<div class="empty">${pSearch?'Ninguém com esse nome.':pFilter==='active'?'Nenhum paciente ativo. Cadastre o primeiro.':'Nenhum paciente inativo.'}</div>`;
     bindNames()};
   view().innerHTML=`<h1>Pacientes</h1><p class="sub">${list.length} ${pFilter==='active'?'ativos':'inativos'}</p>
@@ -275,7 +275,7 @@ async function patientForm(p){
    <label class="f">Nascimento<input name="birth_date" type="date" value="${p?.birth_date||''}"></label>
    <label class="f">Sexo<select name="sex"><option value="">—</option>${['feminino','masculino','outro'].map(s=>`<option ${p?.sex===s?'selected':''}>${s}</option>`).join('')}</select></label>
    <label class="f" style="grid-column:1/-1">Observações<textarea name="notes">${esc(p?.notes)}</textarea></label>
-   ${p?'':`<label class="f">Check-in<select name="qid"><option value="">Nenhum por enquanto</option>${qs.map(x=>`<option value="${x.id}" selected>${esc(x.name)}</option>`).join('')}</select></label>
+   ${p?'':`<label class="f">Análise de Evolução<select name="qid"><option value="">Nenhum por enquanto</option>${qs.map(x=>`<option value="${x.id}" selected>${esc(x.name)}</option>`).join('')}</select></label>
    <label class="f">Frequência<select name="freq"><option value="7">Semanal</option><option value="14">Quinzenal</option><option value="1">Diário</option></select></label>
    <label class="f" style="grid-column:1/-1">Primeiro envio<input type="datetime-local" name="first" value="${local(tomorrow)}"></label>`}
    <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">${p?'Salvar alterações':'Cadastrar paciente'}</button></div></form>`;
@@ -318,16 +318,16 @@ async function patientView(id,focusDispatch){
   const svcNow=svc[0];
   const histList=`<div class="list">${disp.length?disp.map(d=>`<div class="item"><div><span class="name" data-dd="${d.id}">${dt(d.sent_at)}</span> <span class="pill ${d.status}">${STATUS[d.status]}</span>
      <div class="meta">${d.status==='answered'?`Respondido ${dth(d.answered_at)}`:`Prazo ${dth(d.due_at)}`}${d.whatsapp_status==='queued'?' · aguardando envio':''}</div></div>
-     <div class="row">${['open','partial'].includes(d.status)?`<button class="btn ghost" data-copy="${d.id}">Copiar link</button>`:''}<span class="score">${d.score??''}</span></div></div>`).join(''):'<div class="empty">Nenhum check-in ainda.</div>'}</div>`;
+     <div class="row">${['open','partial'].includes(d.status)?`<button class="btn ghost" data-copy="${d.id}">Copiar link</button>`:''}<span class="score">${d.score??''}</span></div></div>`).join(''):'<div class="empty">Nenhuma análise ainda.</div>'}</div>`;
   view().innerHTML=`<span class="back" id="bk">← Pacientes</span>
   <div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:26px"><div style="display:flex;align-items:center;gap:14px"><span id="pAvt"></span><div><h1>${esc(p.full_name)}</h1><p class="sub">${esc(p.whatsapp)}${p.status==='inactive'?' · inativo':''}${svcNow?` · ${esc(svcNow.services.name)} até ${new Date(svcNow.ends_on+'T12:00').toLocaleDateString('pt-BR')}`:''}</p></div></div><span class="spacer"></span>
-   <div class="pbtns"><button class="btn" id="ed">Editar</button><button class="btn" id="st">${p.status==='active'?'Marcar inativo':'Reativar'}</button><button class="btn" id="hist">Histórico de check-ins</button><button class="btn" id="spre">${pre.length?'Reenviar pré-consulta':'Enviar pré-consulta'}</button><button class="btn gold" id="sn">Enviar check-in agora</button></div></div>
+   <div class="pbtns"><button class="btn" id="ed">Editar</button><button class="btn" id="st">${p.status==='active'?'Marcar inativo':'Reativar'}</button><button class="btn" id="hist">Histórico de análises</button><button class="btn" id="spre">${pre.length?'Reenviar pré-consulta':'Enviar pré-consulta'}</button><button class="btn gold" id="sn">Enviar análise agora</button></div></div>
   <div id="preSec"></div>
   <div class="grid">
    <div class="box"><h3>Engajamento</h3><div class="score" style="text-align:left">${eng?.answered_pct??'—'}${eng?.answered_pct!=null?'%':''}</div><div class="meta">respondidos · sequência de ${eng?.streak??0}${eng?.at_risk?' · <span class="risk">risco de abandono</span>':''}</div></div>
-   <div class="box"><h3>Check-in</h3>${a?`<div class="meta">${esc(a.questionnaires.name)}</div>
+   <div class="box"><h3>Análise de Evolução ELITE</h3>${a?`<div class="meta">${esc(a.questionnaires.name)}</div>
      <div class="row" style="margin-top:8px"><select id="fq" style="width:auto">${[1,7,14].map(f=>`<option value="${f}" ${a.frequency_days===f?'selected':''}>${FREQ[f]}</option>`).join('')}${[1,7,14].includes(a.frequency_days)?'':`<option selected value="${a.frequency_days}">A cada ${a.frequency_days} dias</option>`}</select>
-     <button class="btn" id="pa">${a.active?'Pausar':'Retomar'}</button></div><div class="meta" style="margin-top:8px">Próximo envio: ${a.active?dth(a.next_send_at):'pausado'}</div>`:'<div class="meta">Nenhum configurado.</div><button class="btn" id="cfg" style="margin-top:8px">Configurar check-in</button>'}</div>
+     <button class="btn" id="pa">${a.active?'Pausar':'Retomar'}</button></div><div class="meta" style="margin-top:8px">Próximo envio: ${a.active?dth(a.next_send_at):'pausado'}</div>`:'<div class="meta">Nenhum configurado.</div><button class="btn" id="cfg" style="margin-top:8px">Configurar análise</button>'}</div>
    <div class="box"><h3>Plano contratado</h3>${svcNow?`<div class="meta">${esc(svcNow.services.name)} · ${new Date(svcNow.starts_on+'T12:00').toLocaleDateString('pt-BR')} a ${new Date(svcNow.ends_on+'T12:00').toLocaleDateString('pt-BR')}</div>`:'<div class="meta">Nenhum registrado.</div>'}<button class="btn" id="ns" style="margin-top:8px">Registrar plano</button></div>
   </div>
   <div id="notasSec"></div>
@@ -338,14 +338,14 @@ async function patientView(id,focusDispatch){
   <div id="anthroSec"></div>
   <div id="matSec"></div>
   <div id="examSec"></div>
-  <h2>Evolução</h2>${answered.length?'<div class="charts" id="ch"></div>':'<p class="meta">Os gráficos aparecem depois do primeiro check-in respondido.</p>'}
-  ${sel?`<h2>Check-in de ${dt(sel.answered_at||sel.sent_at)}</h2>
+  <h2>Evolução</h2>${answered.length?'<div class="charts" id="ch"></div>':'<p class="meta">Os gráficos aparecem depois do primeira análise respondida.</p>'}
+  ${sel?`<h2>Análise de ${dt(sel.answered_at||sel.sent_at)}</h2>
   <table><thead><tr><th>Pergunta</th><th>Resposta</th></tr></thead><tbody>
   ${questions.filter(x=>x.questionnaire_id===sel.questionnaire_id&&x.type!=='info').map(qq=>{const n=val(sel,qq);
     const an=sel.questionnaire_answers.find(y=>y.question_id===qq.id); return `<tr><td>${esc(qq.title)}</td><td>${an&&an.score!=null&&qq.type!=='text'?carinha(an.score)+' ':''}${esc(n?.txt??'—')}</td></tr>`}).join('')}
   </tbody></table>
   <div class="box" style="margin-top:16px"><h3>Revisão</h3>${sel.reviews?.length?`<p class="meta">Revisado em ${dth(sel.reviews[0].reviewed_at)}${sel.reviews[0].needs_plan_change?' · ajustar plano':''}</p><p>${esc(sel.reviews[0].note||'')}</p>`:
-    `<textarea id="rn" placeholder="Anotação sobre este check-in (opcional)"></textarea><div class="row" style="margin-top:10px"><label class="row meta"><input type="checkbox" id="rc" style="width:auto"> Precisa ajustar o plano</label><span class="spacer"></span><button class="btn gold" id="rv">Marcar como revisado</button></div>`}</div>`:''}
+    `<textarea id="rn" placeholder="Anotação sobre esta análise (opcional)"></textarea><div class="row" style="margin-top:10px"><label class="row meta"><input type="checkbox" id="rc" style="width:auto"> Precisa ajustar o plano</label><span class="spacer"></span><button class="btn gold" id="rv">Marcar como revisado</button></div>`}</div>`:''}
   <div id="diarySec"></div>
   <div id="photoSec"></div>`;
 
@@ -366,18 +366,18 @@ async function patientView(id,focusDispatch){
     window.open(waLink(p,checkinMsg(p,d)),'_blank','noopener'); patientView(id)};
   if(a){fq.onchange=async()=>{await q(sb.from('patient_questionnaires').update({frequency_days:+fq.value}).eq('id',a.id));toast('Frequência alterada')};
     pa.onclick=async()=>{const on=!a.active; const nx=on?(a.next_send_at&&new Date(a.next_send_at)>new Date()?a.next_send_at:new Date(Date.now()+864e5).toISOString()):a.next_send_at;
-      await q(sb.from('patient_questionnaires').update({active:on,next_send_at:nx}).eq('id',a.id));toast(on?'Check-in retomado':'Check-in pausado');patientView(id)}}
+      await q(sb.from('patient_questionnaires').update({active:on,next_send_at:nx}).eq('id',a.id));toast(on?'Análise retomada':'Análise pausada');patientView(id)}}
   else cfg.onclick=()=>assignForm(p);
   ns.onclick=()=>serviceForm(p,services);
-  hist.onclick=()=>{dlg.innerHTML=`<form method="dialog" class="grid" style="max-width:640px"><h2 style="margin:0">Histórico de check-ins</h2>${histList}<div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel">Fechar</button></div></form>`;dlg.showModal();
+  hist.onclick=()=>{dlg.innerHTML=`<form method="dialog" class="grid" style="max-width:640px"><h2 style="margin:0">Histórico de análises</h2>${histList}<div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel">Fechar</button></div></form>`;dlg.showModal();
     dlg.querySelectorAll('[data-dd]').forEach(n=>n.onclick=()=>{dlg.close();patientView(id,n.dataset.dd)});
     dlg.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(checkinUrl(p.access_token,b.dataset.copy));toast('Link copiado')})};
-  if(sel&&!sel.reviews?.length) rv.onclick=async()=>{await q(sb.from('reviews').insert({dispatch_id:sel.id,note:rn.value||null,needs_plan_change:rc.checked}));toast('Check-in revisado');patientView(id)};
+  if(sel&&!sel.reviews?.length) rv.onclick=async()=>{await q(sb.from('reviews').insert({dispatch_id:sel.id,note:rn.value||null,needs_plan_change:rc.checked}));toast('Análise revisada');patientView(id)};
   if(answered.length){
     const cq=questions.filter(x=>x.show_in_charts&&x.type!=='text');
     const box=document.getElementById('ch'); const specs=[];
     const sc=answered.filter(d=>d.score!=null);
-    if(sc.length) specs.push({title:'Pontuação do check-in',unit:'pts',dec:0,min:0,max:100,ticks:[0,25,50,75,100],wide:true,goodUp:true,pts:sc.map(d=>({t:new Date(d.answered_at).getTime(),y:+d.score}))});
+    if(sc.length) specs.push({title:'Pontuação da análise',unit:'pts',dec:0,min:0,max:100,ticks:[0,25,50,75,100],wide:true,goodUp:true,pts:sc.map(d=>({t:new Date(d.answered_at).getTime(),y:+d.score}))});
     cq.forEach(qq=>{const pts=answered.map(d=>({d,v:val(d,qq)})).filter(x=>x.v?.n!=null); if(!pts.length) return;
       specs.push({title:qq.title,unit:qq.type==='scale'?'':(qq.unit||(qq.type==='single_choice'?'pts':'')),dec:qq.type==='scale'||qq.type==='single_choice'?0:1,
         ...(qq.type==='scale'?{min:1,max:5,ticks:[1,2,3,4,5]}:qq.type==='single_choice'?{min:0,max:100,ticks:[0,50,100]}:{}),
@@ -407,15 +407,15 @@ function preSection(p,pre,qById,focus){
 }
 async function assignForm(p){
   const qs=await q(sb.from('questionnaires').select('id,name,default_window_hours').eq('active',true).eq('kind','checkin'));
-  dlg.innerHTML=`<form method="dialog" id="af" class="grid"><h2 style="margin:0">Configurar check-in</h2>
+  dlg.innerHTML=`<form method="dialog" id="af" class="grid"><h2 style="margin:0">Configurar análise</h2>
   <label class="f">Questionário<select name="qid">${qs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label>
   <label class="f">Frequência<select name="freq"><option value="7">Semanal</option><option value="14">Quinzenal</option><option value="1">Diário</option></select></label>
   <label class="f">Primeiro envio<input type="datetime-local" name="first" required></label>
-  <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar check-in</button></div></form>`;
+  <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar análise</button></div></form>`;
   dlg.showModal();
   af.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();const f=Object.fromEntries(new FormData(af));
     await q(sb.from('patient_questionnaires').insert({patient_id:p.id,questionnaire_id:f.qid,frequency_days:+f.freq,window_hours:qs.find(x=>x.id===f.qid).default_window_hours,next_send_at:new Date(f.first).toISOString()}));
-    dlg.close();toast('Check-in salvo');patientView(p.id)};
+    dlg.close();toast('Análise salva');patientView(p.id)};
 }
 
 async function serviceForm(p,services){
@@ -440,8 +440,8 @@ async function serviceForm(p,services){
 async function ranking(){
   const e=(await q(sb.from('v_engagement').select('*'))).filter(x=>x.closed_total>0)
     .sort((a,b)=>(b.streak-a.streak)||((b.answered_pct||0)-(a.answered_pct||0))||((b.avg_score_last4||0)-(a.avg_score_last4||0)));
-  view().innerHTML=`<h1>Ranking</h1><p class="sub">Só você vê. Ordem: sequência de check-ins respondidos, depois % respondido e pontuação média dos últimos 4.</p>
-  <div class="list">${e.length?e.map((x,k)=>`<div class="item" style="grid-template-columns:auto 1fr auto"><span class="rank">${k+1}</span><div><div class="name" data-p="${x.patient_id}">${esc(x.full_name)}</div><div class="meta">Sequência de ${x.streak} · respondeu ${x.answered_pct}% de ${x.closed_total}</div></div><span class="score">${x.avg_score_last4??'—'}</span></div>`).join(''):'<div class="empty">O ranking aparece depois dos primeiros check-ins encerrados.</div>'}</div>`;
+  view().innerHTML=`<h1>Ranking</h1><p class="sub">Só você vê. Ordem: sequência de análises respondidas, depois % respondido e pontuação média dos últimos 4.</p>
+  <div class="list">${e.length?e.map((x,k)=>`<div class="item" style="grid-template-columns:auto 1fr auto"><span class="rank">${k+1}</span><div><div class="name" data-p="${x.patient_id}">${esc(x.full_name)}</div><div class="meta">Sequência de ${x.streak} · respondeu ${x.answered_pct}% de ${x.closed_total}</div></div><span class="score">${x.avg_score_last4??'—'}</span></div>`).join(''):'<div class="empty">O ranking aparece depois dos primeiras análises encerradas.</div>'}</div>`;
   bindNames();
 }
 
@@ -470,8 +470,8 @@ async function questionarios(){
       <button class="btn gold" data-add="${x.id}">Adicionar pergunta ou bloco</button></div>
     <div class="list">${list.map(qq=>`<div class="item"><div><div class="name" data-q="${qq.id}">${qq.position}. ${esc(qq.title)}</div><div class="meta">${esc(qq.prompt.length>110?qq.prompt.slice(0,110)+'…':qq.prompt)}${qq.type==='single_choice'?` · ${qq.options.length} alternativas`:''}</div></div><span class="meta">${TYPES[qq.type]}</span></div>`).join('')||'<div class="empty">Nenhuma pergunta ainda. Use “Adicionar pergunta ou bloco”.</div>'}</div></details>`};
   view().innerHTML=`<h1>Questionários</h1><p class="sub">Clique no modelo para ver as perguntas. Toque numa pergunta para editar. A pontuação de cada alternativa vai de 0 (pior) a 100 (melhor).</p>
-  <div class="row" style="margin:30px 0 12px"><h2 style="margin:0">Modelos de check-in</h2><span class="spacer"></span><button class="btn gold" id="newm">Novo modelo de check-in</button></div>
-  <div class="qmodels">${checkins.map(x=>model(x,true)).join('')||'<div class="empty">Nenhum modelo de check-in.</div>'}</div>
+  <div class="row" style="margin:30px 0 12px"><h2 style="margin:0">Modelos de análise</h2><span class="spacer"></span><button class="btn gold" id="newm">Novo modelo de análise</button></div>
+  <div class="qmodels">${checkins.map(x=>model(x,true)).join('')||'<div class="empty">Nenhum modelo de análise.</div>'}</div>
   <h2 style="margin:34px 0 12px">Pré-consulta</h2>
   <div class="qmodels">${pre.map(x=>model(x,false)).join('')||'<div class="empty">Nenhuma pré-consulta.</div>'}</div>`;
   const all=qs.flatMap(x=>x.questionnaire_questions);
@@ -486,7 +486,7 @@ async function questionarios(){
     const rows=x.questionnaire_questions.map(({id,created_at,owner_id,questionnaire_id,...r})=>({...r,questionnaire_id:nq.id}));
     if(rows.length) await q(sb.from('questionnaire_questions').insert(rows));
     QOPEN.add(nq.id);toast('Modelo duplicado');questionarios()});
-  newm.onclick=async()=>{const n=prompt('Nome do novo modelo de check-in (ex.: Check-in menopausa)');if(!n||!n.trim())return;
+  newm.onclick=async()=>{const n=prompt('Nome do novo modelo de análise (ex.: Análise menopausa)');if(!n||!n.trim())return;
     const nq=await q(sb.from('questionnaires').insert({name:n.trim(),kind:'checkin',default_frequency_days:7,default_window_hours:48,active:true}).select('id').single());
     QOPEN.add(nq.id);toast('Modelo criado. Adicione as perguntas.');questionarios()};
 }
@@ -538,7 +538,7 @@ function questionForm(qq,qn){
 <script src="exames-painel.js?v=202612092140"></script>
 <script src="materiais.js?v=202612082330"></script>
 <script src="prescricoes.js?v=202612091600"></script>
-<script src="checkins.js?v=202612101830"></script>
+<script src="checkins.js?v=202612111440"></script>
 <script src="notas.js?v=202612101930"></script>
 <script src="graficos.js?v=202612102140"></script>
 <script src="carinhas.js?v=202612102200"></script>
@@ -546,7 +546,7 @@ function questionForm(qq,qn){
 <script>start();</script>
 <script>
 // Seções da ficha do paciente que abrem e fecham ao clicar no título
-(()=>{const FOLD=['anotações de consultas','check-in de','evolução','diário e água','avaliação por fotos','antropometria','analisar comparativo','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico de check-ins'],OPEN=new Set(['check-in de','anotações de consultas','analisar comparativo']);
+(()=>{const FOLD=['anotações de consultas','análise de','evolução','diário e água','avaliação por fotos','antropometria','analisar comparativo','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico de análises'],OPEN=new Set(['análise de','anotações de consultas','analisar comparativo']);
  const isHead=n=>n.nodeType===1&&(n.tagName==='H2'||(n.classList.contains('row')&&n.querySelector(':scope > h2')));
  function fold(){const root=document.getElementById('view'); if(!root) return;
   root.querySelectorAll('h2').forEach(h=>{ if(h.closest('details.fold')) return;
