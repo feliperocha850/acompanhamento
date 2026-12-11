@@ -5,7 +5,11 @@ const FOLDS=[['tr','Tríceps'],['bi','Bíceps'],['se','Subescapular'],['pe','Pei
 const CIRCS=[['pescoco','Pescoço'],['torax','Tórax'],['braco_rel_d','Braço relaxado direito'],['braco_rel_e','Braço relaxado esquerdo'],['braco_con_d','Braço contraído direito'],['braco_con_e','Braço contraído esquerdo'],['antebraco','Antebraço'],['cintura','Cintura'],['abdomen','Abdômen'],['quadril','Quadril'],['coxa_d','Coxa direita'],['coxa_e','Coxa esquerda'],['panturrilha','Panturrilha']];
 // medidas antigas (importadas) que não têm lado definido; só aparecem se existirem na avaliação
 const CIRCS_OLD=[['braco_rel','Braço relaxado (registro antigo, sem lado)'],['braco_con','Braço contraído (registro antigo, sem lado)'],['coxa','Coxa (registro antigo, sem lado)']];
-const BIAF=[['bf_pct','% de gordura'],['massa_magra','Massa magra (kg)'],['massa_muscular','Massa muscular (kg)'],['agua_pct','Água corporal (%)'],['visceral','Gordura visceral (nível)'],['tmb','TMB do aparelho (kcal)'],['angulo_fase','Ângulo de fase (°)']];
+const BIAF=[['bf_pct','% de gordura'],['massa_gorda','Massa de gordura (kg)'],['massa_magra','Massa livre de gordura (kg)'],['massa_muscular','Massa muscular esquelética (kg)'],
+  ['agua_l','Água corporal (L)'],['agua_intracelular_l','Água intracelular (L)'],['agua_extracelular_l','Água extracelular (L)'],['agua_pct','Água corporal (%)'],
+  ['proteina_kg','Proteína (kg)'],['minerais_kg','Minerais (kg)'],['visceral','Gordura visceral (nível)'],['idade_metabolica','Idade metabólica (anos)'],
+  ['tmb','TMB do aparelho (kcal)'],['indice_apendicular','Índice apendicular (kg/m²)'],['angulo_fase','Ângulo de fase (°)']];
+const SEGS=[['braco_d','Braço direito'],['braco_e','Braço esquerdo'],['tronco','Tronco'],['perna_d','Perna direita'],['perna_e','Perna esquerda']];
 const siri=D=>(4.95/D-4.50)*100;
 const sum=(f,ks)=>ks.reduce((a,k)=>a+f[k],0);
 const lg=Math.log10;
@@ -48,9 +52,9 @@ async function anthroSection(p){
    ${list.length>1?'<div class="charts" id="anCh"></div>':''}
    <div class="list">${list.length?list.map((e,k)=>{const prev=list[k+1];const c=e.circumferences||{},pc=prev?.circumferences||{};
      return `<div class="item"><div><div class="name" data-an="${e.id}">${new Date(e.measured_on+'T12:00').toLocaleDateString('pt-BR')}${k===0?' <span class="pill answered">última</span>':''}</div>
-     <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${d(e,prev,'body_fat_pct')}`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div><div id="anCirc"></div>`;
+     <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${d(e,prev,'body_fat_pct')}`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div><div id="anBia"></div><div id="anCirc"></div>`;
   const hKnown=list.find(e=>e.height_cm!=null)?.height_cm;
-  circCompare(list);
+  biaDetail(list); circCompare(list);
   nan.onclick=()=>anthroForm(p,null,{...list[0],height_cm:hKnown});
   box.querySelectorAll('[data-an]').forEach(n=>n.onclick=()=>anthroForm(p,list.find(e=>e.id===n.dataset.an),{height_cm:hKnown}));
   if(list.length>1&&typeof eliteEvolution==='function'){const asc=[...list].reverse(), T=e=>new Date(e.measured_on+'T12:00').getTime();
@@ -65,7 +69,9 @@ function anthroForm(p,ev,last){
   const on=ev?.measured_on||new Date().toISOString().slice(0,10);
   const age0=ev?.age_years??ageYears(p.birth_date,on);
   const S={on,sex:sex0,age:age0!=null?R(age0,1):'',w:ev?.weight_kg??'',h:ev?.height_cm??last?.height_cm??'',
-    c:{...(ev?.circumferences||{})},f:{...(ev?.skinfolds||{})},bia:{...(ev?.bia||{})},
+    c:{...(ev?.circumferences||{})},f:{...(ev?.skinfolds||{})},
+    bia:Object.fromEntries(Object.entries(ev?.bia||{}).filter(([,v])=>v==null||typeof v!=='object')),
+    segM:{...(ev?.bia?.segmentar_magra_kg||{})},segG:{...(ev?.bia?.segmentar_gordura_kg||{})},
     protocol:ev?.protocol||null,manual:ev?.protocol==='manual'?ev.body_fat_pct:'',notes:ev?.notes||''};
   const num=v=>{const n=+String(v??'').replace(',','.');return String(v??'').trim()!==''&&isFinite(n)?n:null};
 
@@ -111,7 +117,9 @@ function anthroForm(p,ev,last){
      <p class="meta" style="margin:10px 0 0">Preencha só as dobras do protocolo que for usar. ${r.s?'Usadas em algum protocolo para este sexo: '+FOLDS.filter(([k])=>needSet.has(k)).map(x=>x[1].toLowerCase()).join(', ')+'.':''}</p></div>
 
     <h2>Bioimpedância (opcional)</h2>
-    <div class="box abox"><div class="grid" style="grid-template-columns:repeat(4,1fr)">${BIAF.map(([k,l])=>inp('bia',k,l)).join('')}</div></div>
+    <div class="box abox"><div class="grid" style="grid-template-columns:repeat(4,1fr)">${BIAF.map(([k,l])=>inp('bia',k,l)).join('')}</div>
+     <p class="meta" style="margin:14px 0 8px">Análise segmentar (se o aparelho fizer)</p>
+     <div class="grid" style="grid-template-columns:repeat(5,1fr)">${SEGS.map(([k,l])=>inp('segM',k,l+' · magra (kg)')).join('')}${SEGS.map(([k,l])=>inp('segG',k,l+' · gordura (kg)')).join('')}</div></div>
 
     <h2>Percentual de gordura</h2>
     <div class="fxlist">${r.rows.map(o=>{const on=r.chosen===o.pr.id;
@@ -139,7 +147,11 @@ function anthroForm(p,ev,last){
     if(window.adel) adel.onclick=async()=>{if(!confirm('Excluir esta avaliação? Não dá para desfazer.'))return; await q(sb.from('anthropometry').delete().eq('id',ev.id)); toast('Avaliação excluída'); patientView(p.id)};
     asave.onclick=async()=>{const r=compute(); asave.disabled=true;
       const clean=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,num(v)]).filter(([,v])=>v!=null));
-      const row={patient_id:p.id,measured_on:S.on,sex:r.s||null,age_years:r.a,weight_kg:r.w,height_cm:r.h,circumferences:clean(S.c),skinfolds:clean(S.f),bia:clean(S.bia),
+      // mantém o que o formulário não edita (ex.: impedâncias por frequência) e grava a parte segmentar
+      const biaRow=()=>{const b={...Object.fromEntries(Object.entries(ev?.bia||{}).filter(([,v])=>v!=null&&typeof v==='object')),...clean(S.bia)};
+        const m=clean(S.segM),g=clean(S.segG); delete b.segmentar_magra_kg; delete b.segmentar_gordura_kg;
+        if(Object.keys(m).length) b.segmentar_magra_kg=m; if(Object.keys(g).length) b.segmentar_gordura_kg=g; return b};
+      const row={patient_id:p.id,measured_on:S.on,sex:r.s||null,age_years:r.a,weight_kg:r.w,height_cm:r.h,circumferences:clean(S.c),skinfolds:clean(S.f),bia:biaRow(),
         protocol:r.bf!=null?r.chosen:null,body_density:r.D!=null?R(r.D,5):null,body_fat_pct:r.bf!=null?R(r.bf,1):null,fat_mass_kg:r.fm!=null?R(r.fm,1):null,lean_mass_kg:r.lm!=null?R(r.lm,1):null,notes:S.notes||null};
       try{ if(ev) await q(sb.from('anthropometry').update(row).eq('id',ev.id)); else await q(sb.from('anthropometry').insert(row));
         toast('Avaliação salva'); patientView(p.id) }catch{asave.disabled=false}};
@@ -169,3 +181,49 @@ function circCompare(list){
    ${hasOld?'<p class="meta" style="margin:8px 0 0">* Medida de antes, registrada sem lado (direito ou esquerdo). Mostrada nas duas linhas para você poder comparar.</p>':''}`;
 }
 (()=>{const st=document.createElement('style');st.textContent='.cmp{width:100%;border-collapse:collapse;font-size:14px;color:var(--bone)}.cmp th,.cmp td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.cmp thead th{font-weight:700;background:var(--panel2)}.cmp .cmp-n{text-align:right}.cmp td:first-child{font-weight:600}.cmp .cmp-old{color:var(--mute);margin-left:2px}.cmp .cmp-na{color:var(--mute)}.cmp tr:last-child td{border-bottom:0}.cmp tbody tr:hover{background:var(--panel2)}.cmp .cmp-eq{color:var(--mute)}';document.head.appendChild(st)})();
+
+// Bioimpedância complementar: detalhes da última bioimpedância (água, composição, metabólico, segmentar)
+// comparados com a bioimpedância anterior, quando houver.
+function biaDetail(list){
+  const host=document.getElementById('anBia'); if(!host) return;
+  const has=e=>e.bia&&Object.keys(e.bia).some(k=>k!=='bf_pct'&&k!=='massa_gorda'&&k!=='massa_magra');
+  const all=list.filter(e=>e.protocol==='bia'||has(e)).filter(e=>e.bia&&Object.keys(e.bia).length);
+  if(!all.length){host.innerHTML='';return}
+  const [e,prev]=all, b=e.bia, pb=prev?.bia||{};
+  const n=v=>v==null||v===''||isNaN(+v)?null:+v;
+  const pick=(x,ev,k)=>{switch(k){case 'peso':return n(ev?.weight_kg);case 'bf':return n(x.bf_pct)??(ev?.protocol==='bia'?n(ev.body_fat_pct):null);
+    case 'mg':return n(x.massa_gorda)??(ev?.protocol==='bia'?n(ev.fat_mass_kg):null);case 'mlg':return n(x.massa_magra)??(ev?.protocol==='bia'?n(ev.lean_mass_kg):null);
+    case 'rec':{const t=n(x.agua_l),ex=n(x.agua_extracelular_l);return t&&ex!=null?ex/t:null}
+    case 'aguapct':{if(n(x.agua_pct)!=null)return n(x.agua_pct);const t=n(x.agua_l),w=n(ev?.weight_kg);return t&&w?t/w*100:null}
+    default:return n(x[k])}};
+  const dstr=v=>new Date(v+'T12:00').toLocaleDateString('pt-BR');
+  // good: 1 = subir é bom, -1 = descer é bom, 0 = neutro
+  const groups=[
+    ['Composição',[['peso','Peso','kg',1,0],['bf','Gordura','%',1,-1],['mg','Massa de gordura','kg',1,-1],['mlg','Massa livre de gordura','kg',1,1],['massa_muscular','Massa muscular esquelética','kg',1,1],['proteina_kg','Proteína','kg',1,1],['minerais_kg','Minerais','kg',1,0]]],
+    ['Água corporal',[['agua_l','Água total','L',1,0],['aguapct','Água em relação ao peso','%',1,0],['agua_intracelular_l','Água intracelular','L',1,1],['agua_extracelular_l','Água extracelular','L',1,0],['rec','Extracelular / total','',3,0]]],
+    ['Metabólico',[['tmb','TMB do aparelho','kcal',0,0],['idade_metabolica','Idade metabólica','anos',0,-1],['visceral','Gordura visceral','nível',0,-1],['indice_apendicular','Índice apendicular','kg/m²',2,1],['angulo_fase','Ângulo de fase','°',1,1]]]];
+  const delta=(a,c,dec,good)=>{if(a==null||c==null)return '';const v=a-c;if(Math.abs(v)<10**-dec/2)return '<span class="bia-eq">igual</span>';
+    const cls=good===0?'bia-neu':(v>0)===(good>0)?'bia-up':'bia-dn';return `<span class="${cls}">${v>0?'+':'−'}${fmt(Math.abs(v),dec)}</span>`};
+  const tiles=groups.map(([t,items])=>{const rows=items.map(([k,l,u,dec,g])=>({k,l,u,dec,g,v:pick(b,e,k),pv:prev?pick(pb,prev,k):null})).filter(r=>r.v!=null);
+    if(!rows.length)return '';
+    return `<div class="bia-card"><div class="bia-t">${t}</div>${rows.map(r=>`<div class="bia-r"><span>${esc(r.l)}</span><span class="bia-v">${fmt(r.v,r.dec)}${r.u?` <small>${r.u}</small>`:''}${prev?` ${delta(r.v,r.pv,r.dec,r.g)}`:''}</span></div>`).join('')}</div>`}).join('');
+  const sm=b.segmentar_magra_kg||{}, sg=b.segmentar_gordura_kg||{}, psm=pb.segmentar_magra_kg||{}, psg=pb.segmentar_gordura_kg||{};
+  const hasSeg=SEGS.some(([k])=>n(sm[k])!=null||n(sg[k])!=null);
+  const asym=(d,s2)=>{const a=n(d),c=n(s2);if(a==null||c==null||!(a+c))return null;return Math.abs(a-c)/((a+c)/2)*100};
+  const segTable=hasSeg?`<div class="bia-card bia-wide"><div class="bia-t">Análise segmentar</div>
+    <table class="cmp"><thead><tr><th>Segmento</th><th class="cmp-n">Massa magra (kg)</th>${prev&&Object.keys(psm).length?'<th class="cmp-n">vs anterior</th>':''}<th class="cmp-n">Gordura (kg)</th>${prev&&Object.keys(psg).length?'<th class="cmp-n">vs anterior</th>':''}</tr></thead><tbody>
+    ${SEGS.map(([k,l])=>`<tr><td>${l}</td><td class="cmp-n">${n(sm[k])!=null?fmt(+sm[k],1):'—'}</td>${prev&&Object.keys(psm).length?`<td class="cmp-n">${delta(n(sm[k]),n(psm[k]),1,1)||'—'}</td>`:''}<td class="cmp-n">${n(sg[k])!=null?fmt(+sg[k],1):'—'}</td>${prev&&Object.keys(psg).length?`<td class="cmp-n">${delta(n(sg[k]),n(psg[k]),1,-1)||'—'}</td>`:''}</tr>`).join('')}
+    </tbody></table>
+    ${(()=>{const ab=asym(sm.braco_d,sm.braco_e),ap=asym(sm.perna_d,sm.perna_e);const t=[];
+      if(ab!=null)t.push(`braços ${fmt(ab,1)}%`);if(ap!=null)t.push(`pernas ${fmt(ap,1)}%`);
+      return t.length?`<p class="meta" style="margin:10px 12px 4px">Diferença de massa magra entre direito e esquerdo: ${t.join(' · ')}.</p>`:''})()}</div>`:'';
+  const imp=b.impedancias_ohm&&typeof b.impedancias_ohm==='object'?b.impedancias_ohm:null;
+  const fq=imp?Object.keys(imp).sort((x,y)=>parseFloat(x)-parseFloat(y)):[];
+  const impTable=imp&&fq.length?`<details class="bia-card bia-wide bia-imp"><summary class="bia-t">Impedâncias Z (Ω)</summary>
+    <table class="cmp"><thead><tr><th>Frequência</th><th class="cmp-n">Braço D</th><th class="cmp-n">Braço E</th><th class="cmp-n">Tronco</th><th class="cmp-n">Perna D</th><th class="cmp-n">Perna E</th></tr></thead><tbody>
+    ${fq.map(f=>`<tr><td>${esc(f.replace('khz',' kHz'))}</td>${['bd','be','tr','pd','pe'].map(k=>`<td class="cmp-n">${imp[f]?.[k]??'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`:'';
+  host.innerHTML=`<h2 style="margin-top:22px">Bioimpedância complementar</h2>
+   <p class="meta" style="margin:-4px 0 10px">Avaliação de ${dstr(e.measured_on)}${prev?` comparada com a de ${dstr(prev.measured_on)}`:''}.</p>
+   <div class="bia-grid">${tiles}${segTable}${impTable}</div>`;
+}
+(()=>{const st=document.createElement('style');st.textContent='.bia-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.bia-card{border:2px solid var(--bone);border-radius:14px;padding:14px 16px;background:var(--ink)}.bia-wide{grid-column:1/-1;padding:14px 4px 8px}.bia-wide .bia-t{padding:0 12px}.bia-t{font:italic 700 20px/1.1 "Barlow Condensed",sans-serif;color:var(--gold2);margin-bottom:8px;letter-spacing:.02em}.bia-r{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.bia-r:last-child{border-bottom:0}.bia-r>span:first-child{color:var(--soft)}.bia-v{font-weight:700;white-space:nowrap}.bia-v small{font-weight:500;color:var(--mute)}.bia-up{color:var(--green);font-weight:700;font-size:12px}.bia-dn{color:var(--red);font-weight:700;font-size:12px}.bia-neu{color:var(--mute);font-weight:700;font-size:12px}.bia-eq{color:var(--mute);font-size:12px}.bia-imp summary{cursor:pointer;list-style:none}.bia-imp summary::after{content:" ▾";font-size:14px;color:var(--mute)}.bia-imp[open] summary::after{content:" ▴"}@media(max-width:900px){.bia-grid{grid-template-columns:1fr}}';document.head.appendChild(st)})();
