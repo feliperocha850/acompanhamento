@@ -6,7 +6,10 @@ async function comparativoSection(p){
   if(list.length<2){box.innerHTML=`<h2>Analisar comparativo de avaliações</h2><div class="empty">Precisa de pelo menos duas avaliações para comparar.</div>`;return}
   const dstr=v=>new Date(v+'T12:00').toLocaleDateString('pt-BR');
   const N=Math.min(4,list.length);
-  let sel=list.slice(0,N).map((_,i)=>i); // índices (0 = mais recente); mostra em ordem cronológica
+  // avaliações completas (com % de gordura ou circunferências); as só com peso ficam de fora do padrão
+  const full=list.map((e,i)=>i).filter(i=>list[i].body_fat_pct!=null||Object.values(list[i].circumferences||{}).some(v=>v!=null));
+  const pick4=()=>(full.length>=2?full:list.map((_,i)=>i)).slice(0,4);
+  let sel=pick4(); // índices (0 = mais recente); mostra em ordem cronológica
   const val=(e,k)=>e[k]==null?null:+e[k];
   const circ=(e,k)=>{const c=e.circumferences||{}; if(c[k]!=null) return {v:+c[k],old:false}; const o=CIRC_LEGACY[k]; if(o&&c[o]!=null) return {v:+c[o],old:true}; return null};
   const M=[['Peso','weight_kg','kg',1,null],['% de gordura','body_fat_pct','%',1,'down'],['Massa de gordura','fat_mass_kg','kg',1,'down'],['Massa magra','lean_mass_kg','kg',1,'up']];
@@ -60,13 +63,13 @@ async function comparativoSection(p){
   const optsHtml=cur=>`<option value="-1" ${cur<0?'selected':''}>— nenhuma —</option>`+list.map((e,i)=>`<option value="${i}" ${i===cur?'selected':''}>${dstr(e.measured_on)}</option>`).join('');
   box.innerHTML=`<h2>Analisar comparativo de avaliações</h2>
    <p class="meta" style="margin:0 0 10px">Compare até 4 avaliações lado a lado.</p>
-   <div class="row cp-sel">${[0,1,2,3].map(n=>`<label class="f">Avaliação ${n+1}<select data-cp="${n}">${optsHtml(n<N?sel[n]:-1)}</select></label>`).join('')}
-    <button class="btn" id="cpLast4">Últimas 4</button><button class="btn" id="cpSpread">Primeira + 3 mais recentes</button><span class="spacer"></span><button class="btn gold" id="cpPresent">Visualizar</button></div><div id="cpOut"></div>`;
+   <div class="row cp-sel">${[0,1,2,3].map(n=>`<label class="f">Avaliação ${n+1}<select data-cp="${n}">${optsHtml(sel[n]??-1)}</select></label>`).join('')}
+    <button class="btn" id="cpLast4">Últimas 4 completas</button><button class="btn" id="cpSpread">Primeira + 3 mais recentes</button><span class="spacer"></span><button class="btn gold" id="cpPresent">Visualizar</button></div><div id="cpOut"></div>`;
   const sels=[...box.querySelectorAll('[data-cp]')];
   const apply=arr=>{sels.forEach((x,n)=>x.value=String(arr[n]??-1));sel=arr.slice(0,4);draw()};
   sels.forEach(x=>x.onchange=()=>{sel=sels.map(y=>+y.value).filter(v=>v>=0);draw()});
-  box.querySelector('#cpLast4').onclick=()=>apply(list.slice(0,4).map((_,i)=>i));
-  box.querySelector('#cpSpread').onclick=()=>apply([...new Set([list.length-1,2,1,0].filter(i=>i<list.length))]);
+  box.querySelector('#cpLast4').onclick=()=>apply(pick4());
+  box.querySelector('#cpSpread').onclick=()=>apply((()=>{const b=full.length>=2?full:list.map((_,i)=>i);return [...new Set([b.at(-1),...b.slice(0,3)])]})());
   box.querySelector('#cpPresent').onclick=present;
   draw();
 }
