@@ -48,14 +48,15 @@ async function anthroSection(p){
   const d=(a,b,k,dec=1,inv=false)=>{if(a?.[k]==null||b?.[k]==null)return '';const v=a[k]-b[k];if(Math.abs(v)<10**-dec/2)return '';
     return ` <span class="${(v<0)!==inv?'up':'down'}">${v>0?'+':''}${fmt(v,dec)}</span>`};
   box.innerHTML=`<h2>Antropometria</h2>
-   <div class="row" style="margin-bottom:12px"><button class="btn gold" id="nan">Nova avaliação</button></div>
+   <div class="row" style="margin-bottom:12px;gap:8px;flex-wrap:wrap"><button class="btn gold" id="nan">Nova avaliação</button><span class="spacer"></span>${list.length>1?'<button class="btn" data-cmpgo="dobras">Comparar dobras e circunferências</button>':''}${list.filter(e=>e.bia&&(e.bia.bf_pct!=null||e.bia.massa_magra!=null||e.bia.agua_l!=null)).length>1?'<button class="btn" data-cmpgo="bia">Comparar bioimpedância</button>':''}</div>
    ${list.length>1?'<div class="charts" id="anCh"></div>':''}
    <div class="list">${list.length?list.map((e,k)=>{const prev=list[k+1];const c=e.circumferences||{},pc=prev?.circumferences||{};
      return `<div class="item"><div><div class="name" data-an="${e.id}">${new Date(e.measured_on+'T12:00').toLocaleDateString('pt-BR')}${k===0?' <span class="pill answered">última</span>':''}</div>
-     <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${d(e,prev,'body_fat_pct')}`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div><div id="anBia"></div><div id="anCirc"></div>`;
+     <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${e.protocol==='bia'?' (bioimpedância)':e.protocol&&e.protocol!=='manual'?' (dobras)':''}`:''}${e.protocol!=='bia'&&e.bia?.bf_pct!=null?` · ${fmt(e.bia.bf_pct,1)}% gordura (bioimpedância)`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}${e.protocol!=='bia'&&e.bia&&Object.keys(e.bia).length?' + Bioimpedância':''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div><div id="anBia"></div><div id="anCirc"></div>`;
   const hKnown=list.find(e=>e.height_cm!=null)?.height_cm;
   biaDetail(list); circCompare(list);
   nan.onclick=()=>anthroForm(p,null,{...list[0],height_cm:hKnown});
+  box.querySelectorAll('[data-cmpgo]').forEach(b=>b.onclick=()=>document.getElementById('cmpSec')?._setMode?.(b.dataset.cmpgo,true));
   box.querySelectorAll('[data-an]').forEach(n=>n.onclick=()=>anthroForm(p,list.find(e=>e.id===n.dataset.an),{height_cm:hKnown}));
   if(list.length>1&&typeof eliteEvolution==='function'){const asc=[...list].reverse(), T=e=>new Date(e.measured_on+'T12:00').getTime();
     const mk=(title,unit,dec,get)=>({title,unit,dec,pts:asc.map(e=>({t:T(e),y:get(e)})).filter(x=>x.y!=null&&!isNaN(x.y))});
@@ -116,7 +117,7 @@ function anthroForm(p,ev,last){
     <div class="box abox"><div class="grid" style="grid-template-columns:repeat(5,1fr)">${FOLDS.map(([k,l])=>inp('f',k,l)).join('')}</div>
      <p class="meta" style="margin:10px 0 0">Preencha só as dobras do protocolo que for usar. ${r.s?'Usadas em algum protocolo para este sexo: '+FOLDS.filter(([k])=>needSet.has(k)).map(x=>x[1].toLowerCase()).join(', ')+'.':''}</p></div>
 
-    <h2>Bioimpedância (opcional)</h2>
+    <h2>Bioimpedância (opcional, na mesma avaliação)</h2>
     <div class="box abox"><div class="grid" style="grid-template-columns:repeat(4,1fr)">${BIAF.map(([k,l])=>inp('bia',k,l)).join('')}</div>
      <p class="meta" style="margin:14px 0 8px">Análise segmentar (se o aparelho fizer)</p>
      <div class="grid" style="grid-template-columns:repeat(5,1fr)">${SEGS.map(([k,l])=>inp('segM',k,l+' · magra (kg)')).join('')}${SEGS.map(([k,l])=>inp('segG',k,l+' · gordura (kg)')).join('')}</div></div>
@@ -129,7 +130,8 @@ function anthroForm(p,ev,last){
      <div class="fx${r.chosen==='manual'?' open':''}"><div class="fxh" style="cursor:default"><span class="fxn">Outro método (DEXA, pesagem hidrostática…)</span><input data-g="" data-k="manual" inputmode="decimal" value="${S.manual??''}" placeholder="%" style="width:80px;padding:4px 8px"><span class="chev">${r.chosen==='manual'?'✓':''}</span></div></div>
     </div>
     ${r.bf!=null?`<div class="box" style="margin-top:12px"><div class="row"><div><div class="meta">Resultado (${esc(PROTO_NAME(r.chosen))})</div><div class="score" style="text-align:left;color:var(--gold2)">${fmt(r.bf,1)}<small style="font-size:16px">% de gordura</small></div></div>
-      <span class="spacer"></span><div class="meta" style="text-align:right">${r.fm!=null?`Massa gorda ${fmt(r.fm,1)} kg<br>Massa magra ${fmt(r.lm,1)} kg`:''}</div></div></div>`:''}
+      <span class="spacer"></span><div class="meta" style="text-align:right">${r.fm!=null?`Massa gorda ${fmt(r.fm,1)} kg<br>Massa magra ${fmt(r.lm,1)} kg`:''}</div></div>
+      ${r.chosen!=='bia'&&num(S.bia.bf_pct)!=null?`<p class="meta" style="margin:10px 0 0">Bioimpedância desta mesma avaliação: ${fmt(num(S.bia.bf_pct),1)}% de gordura${num(S.bia.massa_magra)!=null?` · massa livre de gordura ${fmt(num(S.bia.massa_magra),1)} kg`:''}. Fica guardada junto e aparece em "Comparar bioimpedância".</p>`:''}</div>`:''}
 
     <label class="f" style="margin-top:16px">Observações<textarea data-g="" data-k="notes">${esc(S.notes)}</textarea></label>
     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" id="acan">Cancelar</button><button class="btn gold" id="asave">${ev?'Salvar alterações':'Salvar avaliação'}</button></div>`;
