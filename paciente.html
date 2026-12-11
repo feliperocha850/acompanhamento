@@ -186,7 +186,7 @@ function avHtml(rows){
   const a=ci0>=0?rows[ci0]:rows[0],b=ci0>=0?(rows.slice(ci0+1).find(hasC)||{}):{};
   const bmi=W.weight_kg&&H.height_cm?Number(W.weight_kg)/Math.pow(Number(H.height_cm)/100,2):null;
   const dd=r=>r.measured_on?' · '+dBR(r.measured_on).slice(0,5):'';
-  const CL={cintura:'Cintura',abdomen:'Abdômen',quadril:'Quadril',torax:'Tórax',braco_rel:'Braço relaxado',braco_rel_d:'Braço relaxado direito',braco_rel_e:'Braço relaxado esquerdo',braco_con:'Braço contraído',braco_con_d:'Braço contraído direito',braco_con_e:'Braço contraído esquerdo',antebraco:'Antebraço',coxa:'Coxa',coxa_d:'Coxa direita',coxa_e:'Coxa esquerda',panturrilha:'Panturrilha',pescoco:'Pescoço'};
+  const CL={cintura:'Cintura',abdomen:'Abdômen',quadril:'Quadril',torax:'Tórax',braco_rel:'Braço relaxado',braco_rel_d:'Braço relaxado direito',braco_rel_e:'Braço relaxado esquerdo',braco_con:'Braço contraído',braco_con_d:'Braço contraído direito',braco_con_e:'Braço contraído esquerdo',antebraco:'Antebraço',coxa:'Coxa',coxa_d:'Coxa direita',coxa_e:'Coxa esquerda',panturrilha:'Panturrilha',panturrilha_d:'Panturrilha direita',panturrilha_e:'Panturrilha esquerda',pescoco:'Pescoço'};
   const ci=Object.entries(CL).filter(([k])=>a.circumferences?.[k]!=null);
   return `<p class="muted">Última medição em ${dBR(rows[0].measured_on)}</p>
   <div class="kpis">

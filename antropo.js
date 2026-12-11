@@ -2,9 +2,9 @@
 // Usa globais: sb, q, esc, toast, view, patientView, fmt, R, charts, Chart, ageYears
 
 const FOLDS=[['tr','Tríceps'],['bi','Bíceps'],['se','Subescapular'],['pe','Peitoral'],['ax','Axilar média'],['si','Suprailíaca'],['ab','Abdominal'],['cx','Coxa'],['pm','Panturrilha medial']];
-const CIRCS=[['pescoco','Pescoço'],['torax','Tórax'],['braco_rel_d','Braço relaxado direito'],['braco_rel_e','Braço relaxado esquerdo'],['braco_con_d','Braço contraído direito'],['braco_con_e','Braço contraído esquerdo'],['antebraco','Antebraço'],['cintura','Cintura'],['abdomen','Abdômen'],['quadril','Quadril'],['coxa_d','Coxa direita'],['coxa_e','Coxa esquerda'],['panturrilha','Panturrilha']];
+const CIRCS=[['pescoco','Pescoço'],['torax','Tórax'],['braco_rel_d','Braço relaxado direito'],['braco_rel_e','Braço relaxado esquerdo'],['braco_con_d','Braço contraído direito'],['braco_con_e','Braço contraído esquerdo'],['antebraco','Antebraço'],['cintura','Cintura'],['abdomen','Abdômen'],['quadril','Quadril'],['coxa_d','Coxa direita'],['coxa_e','Coxa esquerda'],['panturrilha_d','Panturrilha direita'],['panturrilha_e','Panturrilha esquerda']];
 // medidas antigas (importadas) que não têm lado definido; só aparecem se existirem na avaliação
-const CIRCS_OLD=[['braco_rel','Braço relaxado (registro antigo, sem lado)'],['braco_con','Braço contraído (registro antigo, sem lado)'],['coxa','Coxa (registro antigo, sem lado)']];
+const CIRCS_OLD=[['braco_rel','Braço relaxado (registro antigo, sem lado)'],['braco_con','Braço contraído (registro antigo, sem lado)'],['coxa','Coxa (registro antigo, sem lado)'],['panturrilha','Panturrilha (registro antigo, sem lado)']];
 const BIAF=[['bf_pct','% de gordura'],['massa_gorda','Massa de gordura (kg)'],['massa_magra','Massa livre de gordura (kg)'],['massa_muscular','Massa muscular esquelética (kg)'],
   ['agua_l','Água corporal (L)'],['agua_intracelular_l','Água intracelular (L)'],['agua_extracelular_l','Água extracelular (L)'],['agua_pct','Água corporal (%)'],
   ['proteina_kg','Proteína (kg)'],['minerais_kg','Minerais (kg)'],['visceral','Gordura visceral (nível)'],['idade_metabolica','Idade metabólica (anos)'],
@@ -163,7 +163,7 @@ function anthroForm(p,ev,last){
 
 // Comparação das circunferências ao longo das avaliações. Medidas antigas sem lado (braço, coxa) entram nas linhas
 // direito/esquerdo marcadas com * para dar para comparar com as novas.
-const CIRC_LEGACY={braco_rel_d:'braco_rel',braco_rel_e:'braco_rel',braco_con_d:'braco_con',braco_con_e:'braco_con',coxa_d:'coxa',coxa_e:'coxa'};
+const CIRC_LEGACY={braco_rel_d:'braco_rel',braco_rel_e:'braco_rel',braco_con_d:'braco_con',braco_con_e:'braco_con',coxa_d:'coxa',coxa_e:'coxa',panturrilha_d:'panturrilha',panturrilha_e:'panturrilha'};
 function circCompare(list){
   const host=document.getElementById('anCirc'); if(!host) return;
   const cols=list.filter(e=>e.circumferences&&Object.values(e.circumferences).some(v=>v!=null)).slice(0,10);
