@@ -51,7 +51,7 @@ async function planSection(p){
   <form id="gform" class="row" style="margin-top:12px"><input name="title" placeholder="Nova meta (ex.: beber 2,5 L de água por dia)" required style="flex:2;min-width:220px"><input name="due" type="date" style="width:auto"><button class="btn">Adicionar meta</button></form>`;
   npl.onclick=async()=>{const id=await createBlankPlan({patient_id:p.id,name:`Plano ${new Date().toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}`});planEditor(id)};
   fpl.onclick=()=>pickTemplate(async t=>{const id=await q(sb.rpc('copy_meal_plan',{p_plan:t.id,p_patient:p.id,p_name:t.name}));planEditor(id)});
-  acs.onclick=()=>{ if(!confirmSend(p)) return; const f=p.full_name.split(' ')[0];
+  acs.onclick=()=>{ if(!/\d{8,}/.test(String(p.whatsapp||'').replace(/\D/g,''))){toast('Este paciente está sem WhatsApp cadastrado');return} const f=p.full_name.split(' ')[0];
     window.open(waLink(p,`Oi, ${f}! Este é o seu acesso ao app do Método ELITE, com seu plano, avaliações e histórico: ${patientUrl(p.access_token)}\n\nPara instalar como aplicativo: no iPhone, abra o link no Safari, toque em Compartilhar e em "Adicionar à Tela de Início". No Android, abra no Chrome, toque nos três pontinhos e em "Instalar app".\n\nEsse link é só seu, não compartilhe com outras pessoas.`),'_blank','noopener')};
   cpl.onclick=()=>{navigator.clipboard.writeText(patientUrl(p.access_token));toast('Link copiado')};
   box.querySelectorAll('[data-plan]').forEach(n=>n.onclick=()=>planEditor(n.dataset.plan));
