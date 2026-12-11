@@ -42,7 +42,7 @@ async function planSection(p){
   const gbox=document.getElementById('goalsSec');
   box.innerHTML=`<h2>Plano alimentar</h2>
   <div class="row" style="margin-bottom:12px"><button class="btn gold" id="npl">Novo plano</button><button class="btn" id="fpl">Usar cardápio pronto</button><span class="spacer"></span>
-   <button class="btn ghost" id="cpl">Copiar link da área do paciente</button></div>
+   <button class="btn" id="acs">Enviar acesso ao app</button><button class="btn ghost" id="cpl">Copiar link da área do paciente</button></div>
   <div class="list">${plans.length?plans.map(x=>`<div class="item"><div><div class="name" data-plan="${x.id}">${esc(x.name)}</div><div class="meta">${ST[x.status]}${x.weekdays?.length?` · ${daysLabel(x.weekdays)}`:''}${x.published_at?` em ${dt(x.published_at)}`:''}${x.target_kcal?` · meta ${fmt(x.target_kcal)} kcal`:''}</div></div>
    <div class="row"><button class="btn ghost" data-dupl="${x.id}">Duplicar</button>${x.status==='published'?`<button class="btn ghost" data-inat="${x.id}">Inativar</button>`:x.status==='draft'?`<button class="btn ghost" data-ativ="${x.id}">Ativar</button>`:''}${x.status==='published'?`<a class="btn" target="_blank" rel="noopener" href="${waLink(p,`Oi, ${p.full_name.split(' ')[0]}! Seu plano alimentar está aqui: ${patientUrl(p.access_token)}`)}">Enviar no WhatsApp</a>`:''}</div></div>`).join(''):'<div class="empty">Nenhum plano ainda. Comece do zero ou a partir de um cardápio pronto.</div>'}</div>`;
   const gb=gbox||box;
@@ -51,6 +51,8 @@ async function planSection(p){
   <form id="gform" class="row" style="margin-top:12px"><input name="title" placeholder="Nova meta (ex.: beber 2,5 L de água por dia)" required style="flex:2;min-width:220px"><input name="due" type="date" style="width:auto"><button class="btn">Adicionar meta</button></form>`;
   npl.onclick=async()=>{const id=await createBlankPlan({patient_id:p.id,name:`Plano ${new Date().toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}`});planEditor(id)};
   fpl.onclick=()=>pickTemplate(async t=>{const id=await q(sb.rpc('copy_meal_plan',{p_plan:t.id,p_patient:p.id,p_name:t.name}));planEditor(id)});
+  acs.onclick=()=>{ if(!confirmSend(p)) return; const f=p.full_name.split(' ')[0];
+    window.open(waLink(p,`Oi, ${f}! Este é o seu acesso ao app do Método ELITE, com seu plano, avaliações e histórico: ${patientUrl(p.access_token)}\n\nPara instalar como aplicativo: no iPhone, abra o link no Safari, toque em Compartilhar e em "Adicionar à Tela de Início". No Android, abra no Chrome, toque nos três pontinhos e em "Instalar app".\n\nEsse link é só seu, não compartilhe com outras pessoas.`),'_blank','noopener')};
   cpl.onclick=()=>{navigator.clipboard.writeText(patientUrl(p.access_token));toast('Link copiado')};
   box.querySelectorAll('[data-plan]').forEach(n=>n.onclick=()=>planEditor(n.dataset.plan));
   box.querySelectorAll('[data-inat]').forEach(b=>b.onclick=async()=>{await q(sb.from('meal_plans').update({status:'draft'}).eq('id',b.dataset.inat));toast('Cardápio inativado: o paciente não vê mais');planSection(p)});
