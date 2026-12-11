@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--eg-line:var(--gold)}.avt-img{border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--gold);display:block}.avt-ini{display:grid;place-items:center;background:var(--accsoft);color:var(--gold2);font-weight:800}.egrid{display:grid;grid-template-columns:1fr;gap:14px}.egrid .eg{margin:0}
+:root{--eg-line:var(--gold)}#avGraf>summary{cursor:pointer;font-weight:700;color:var(--gold)}#avGraf[open]>summary{margin-bottom:4px}.avt-img{border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--gold);display:block}.avt-ini{display:grid;place-items:center;background:var(--accsoft);color:var(--gold2);font-weight:800}.egrid{display:grid;grid-template-columns:1fr;gap:14px}.egrid .eg{margin:0}
 :root{--ink:#141516;--panel:#1b1d1f;--line:#2e3134;--gold:#5fdc98;--gold2:#8ff0bb;--bone:#f2f4f3;--mute:#a1a6a4}
 :root{--soft:#cdd2d0;--field:#101112;--onacc:#0d1f15;--tabbg:#1b1d1f;--accsoft:rgba(95,220,152,.14);--mkc:#7ff0b0;--mksh:drop-shadow(0 0 3px rgba(127,240,176,.55));--sel:#16291f}
 [data-theme=dourado]{--ink:#0a0a09;--panel:#16130d;--line:#3a2f17;--gold:#f0b92e;--gold2:#ffd35c;--bone:#fbf3df;--mute:#b9ad8f;--soft:#e0d5b8;--field:#0e0c08;--onacc:#1a1200;--tabbg:#110e08;--accsoft:rgba(255,200,60,.15);--mkc:#ffd35c;--mksh:drop-shadow(0 0 3px rgba(255,200,60,.6));--sel:#251d09;--green:#7fd88f;--red:#ff7a6b}
@@ -100,7 +100,7 @@ h1,h2,.prompt{letter-spacing:.01em}
 <script src="compras.js?v=202612082330"></script>
 <script src="fotos-comparar.js?v=202612082330"></script>
 <script src="fotos.js?v=202612082330"></script>
-<script src="graficos.js?v=202612102140"></script>
+<script src="graficos.js?v=202612111330"></script>
 <script>
 const sb=supabase.createClient('https://pqhhqymvqijwqgdgudvk.supabase.co','sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC',{auth:{persistSession:false}});
 const token=new URLSearchParams(location.search).get('t');
@@ -178,6 +178,24 @@ function spark(rows,key,title,u){const pts=rows.filter(r=>r[key]!=null).slice(0,
   return `<div class="card"><b>${title}</b><svg viewBox="0 0 ${W} ${H+14}" style="width:100%;margin-top:8px" role="img" aria-label="${title}"><path d="${path}" fill="none" style="stroke:var(--gold)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${pts.map((r,i)=>`<circle cx="${sx(i).toFixed(1)}" cy="${sy(v[i]).toFixed(1)}" r="3.4" style="fill:var(--gold)"/>`).join('')}
    <text x="${px}" y="${H+10}" font-size="10" style="fill:var(--mute)">${dBR(pts[0].measured_on).slice(0,5)}</text><text x="${W-px}" y="${H+10}" font-size="10" style="fill:var(--mute)" text-anchor="end">${dBR(pts.at(-1).measured_on).slice(0,5)}</text>
    <text x="${sx(pts.length-1).toFixed(1)}" y="${(sy(v.at(-1))-8).toFixed(1)}" font-size="11" font-weight="700" style="fill:var(--gold2)" text-anchor="end">${nf(v.at(-1))} ${u}</text></svg></div>`}
+const CLEG={braco_rel_d:'braco_rel',braco_rel_e:'braco_rel',braco_con_d:'braco_con',braco_con_e:'braco_con',coxa_d:'coxa',coxa_e:'coxa',panturrilha_d:'panturrilha',panturrilha_e:'panturrilha'};
+const CNAMES=[['torax','Tórax'],['braco_rel_d','Braço relaxado direito'],['braco_rel_e','Braço relaxado esquerdo'],['braco_con_d','Braço contraído direito'],['braco_con_e','Braço contraído esquerdo'],['antebraco','Antebraço'],['cintura','Cintura'],['abdomen','Abdômen'],['quadril','Quadril'],['coxa_d','Coxa direita'],['coxa_e','Coxa esquerda'],['panturrilha_d','Panturrilha direita'],['panturrilha_e','Panturrilha esquerda'],['pescoco','Pescoço']];
+const cget=(r,k)=>{const c=r.circumferences||{};if(c[k]!=null)return{v:+c[k],old:false};const o=CLEG[k];return o&&c[o]!=null?{v:+c[o],old:true}:null};
+function circTable(rows){
+  const cols=rows.filter(r=>r.circumferences&&Object.values(r.circumferences).some(v=>v!=null)).slice(0,4);
+  const lines=CNAMES.filter(([k])=>cols.some(r=>cget(r,k)));
+  if(!lines.length) return '';
+  const old=lines.some(([k])=>cols.some(r=>cget(r,k)?.old));
+  return `<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">Medidas (cm)</h2><div style="overflow-x:auto"><table class="avt"><tr><th></th>${cols.map(r=>`<th>${dBR(r.measured_on).slice(0,5)}</th>`).join('')}${cols.length>1?'<th>Variação</th>':''}</tr>
+   ${lines.map(([k,l])=>{const a=cget(cols[0],k),b=cols.slice(1).map(r=>cget(r,k)).find(Boolean),v=a&&b?a.v-b.v:null;
+    return `<tr><td>${l}</td>${cols.map((r,i)=>{const x=cget(r,k);return `<td>${x?(i===0?`<b>${nf(x.v)}</b>`:nf(x.v))+(x.old?'*':''):'—'}</td>`}).join('')}${cols.length>1?`<td>${v==null?'—':Math.abs(v)<0.05?'igual':(v>0?'+':'−')+nf(Math.abs(v))}</td>`:''}</tr>`}).join('')}</table></div>
+   ${old?'<p class="obs" style="margin-top:8px">* Medida de antes, registrada sem separar direito e esquerdo.</p>':''}</section>`}
+function avCharts(){const host=document.getElementById('avCh');if(!host||!AV||typeof eliteEvolution!=='function')return;
+  const asc=[...AV].reverse(),T=r=>new Date(r.measured_on+'T12:00').getTime();
+  const mk=(title,unit,get)=>({title,unit,dec:1,pts:asc.map(r=>({t:T(r),y:get(r)})).filter(x=>x.y!=null&&!isNaN(x.y))});
+  const sp=[mk('Peso','kg',r=>r.weight_kg!=null?+r.weight_kg:null),mk('% de gordura','%',r=>r.body_fat_pct!=null?+r.body_fat_pct:null),mk('Massa magra','kg',r=>r.lean_mass_kg!=null?+r.lean_mass_kg:null),mk('Cintura','cm',r=>r.circumferences?.cintura!=null?+r.circumferences.cintura:null)].filter(x=>x.pts.length);
+  if(!sp.length){host.innerHTML='<p class="empty">Sem dados para o gráfico.</p>';return}
+  eliteEvolution(host,sp,{cols:1})}
 function avHtml(rows){
   if(!rows.length) return '<p class="empty">Sua avaliação física ainda não foi registrada. Assim que o Felipe fizer, ela aparece aqui.</p>';
   const pk=k=>{const i=rows.findIndex(r=>r[k]!=null&&r[k]!=='');return i<0?[{},{}]:[rows[i],rows.slice(i+1).find(r=>r[k]!=null&&r[k]!=='')||{}]};
@@ -196,9 +214,8 @@ function avHtml(rows){
    <div class="kpi"><div class="v">${nf(G.fat_mass_kg)} kg</div><div class="l">Massa de gordura${dd(G)}</div>${dlt(G.fat_mass_kg,G0.fat_mass_kg,'kg')}</div>
    <div class="kpi"><div class="v">${nf(H.height_cm,0)} cm</div><div class="l">Altura</div></div>
    <div class="kpi"><div class="v">${nf(bmi)}</div><div class="l">IMC</div></div></div>
-  ${spark(rows,'weight_kg','Evolução do peso','kg')}${spark(rows,'body_fat_pct','Evolução da gordura corporal','%')}${spark(rows,'lean_mass_kg','Evolução da massa magra','kg')}
-  ${ci.length?`<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">Medidas (cm)</h2><table class="avt"><tr><th></th><th>${dBR(a.measured_on).slice(0,5)}</th>${rows[1]?`<th>${dBR(b.measured_on).slice(0,5)}</th><th>Variação</th>`:''}</tr>
-   ${ci.map(([k,l])=>{const x=a.circumferences[k],y=b.circumferences?.[k],v=y!=null?Number(x)-Number(y):null;return `<tr><td>${l}</td><td><b>${nf(x)}</b></td>${rows[1]?`<td>${nf(y)}</td><td>${v==null?'—':(v>0?'+':v<0?'−':'')+nf(Math.abs(v))}</td>`:''}</tr>`}).join('')}</table></section>`:''}
+  ${rows.length>1?'<details class="card" id="avGraf"><summary>Ver gráficos de evolução</summary><div id="avCh" class="egrid" style="margin-top:12px"></div></details>':''}
+  ${circTable(rows)}
   ${rows[0].notes&&!/^Check-in/i.test(rows[0].notes)?`<div class="notes"><b>Observações do Felipe</b>\n${esc(rows[0].notes)}</div>`:''}
   ${rows.length>1?`<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">Histórico</h2><table class="avt"><tr><th>Data</th><th>Peso</th><th>Gordura</th><th>Massa magra</th></tr>${rows.map(r=>`<tr><td>${dBR(r.measured_on)}</td><td>${nf(r.weight_kg)} kg</td><td>${r.body_fat_pct==null?'—':nf(r.body_fat_pct)+'%'}</td><td>${r.lean_mass_kg==null?'—':nf(r.lean_mass_kg)+' kg'}</td></tr>`).join('')}</table></section>`:''}`}
 function maisHtml(){
@@ -307,6 +324,7 @@ function draw(){
     const ad=document.getElementById('avdel'); if(ad) ad.onclick=async()=>{if(!confirm('Remover sua foto de perfil?'))return;const {error}=await sb.rpc('patient_avatar_set',{p_token:token,p_data:null});if(!error){AVT=null;draw()}}}
   app.querySelectorAll('[data-tema]').forEach(b=>b.onclick=()=>{setTema(b.dataset.tema);draw()});
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{view=b.dataset.go;matCat=b.dataset.cat??null;draw();window.scrollTo(0,0)});
+  const ag=document.getElementById('avGraf'); if(ag) ag.addEventListener('toggle',()=>{if(ag.open&&!ag.dataset.ok){ag.dataset.ok='1';avCharts()}});
   const bm=document.getElementById('backmais'); if(bm) bm.onclick=()=>{view='mais';matCat=null;draw()};
   if(view==='diario') DI?diaryDraw():diaryMount();
   if(view==='checkins') CK?ckDraw():ckMount();
