@@ -2,7 +2,9 @@
 // Usa globais: sb, q, esc, toast, view, patientView, fmt, R, charts, Chart, ageYears
 
 const FOLDS=[['tr','Tríceps'],['bi','Bíceps'],['se','Subescapular'],['pe','Peitoral'],['ax','Axilar média'],['si','Suprailíaca'],['ab','Abdominal'],['cx','Coxa'],['pm','Panturrilha medial']];
-const CIRCS=[['pescoco','Pescoço'],['torax','Tórax'],['braco_rel','Braço relaxado'],['braco_con','Braço contraído'],['antebraco','Antebraço'],['cintura','Cintura'],['abdomen','Abdômen'],['quadril','Quadril'],['coxa','Coxa'],['panturrilha','Panturrilha']];
+const CIRCS=[['pescoco','Pescoço'],['torax','Tórax'],['braco_rel_d','Braço relaxado direito'],['braco_rel_e','Braço relaxado esquerdo'],['braco_con_d','Braço contraído direito'],['braco_con_e','Braço contraído esquerdo'],['antebraco','Antebraço'],['cintura','Cintura'],['abdomen','Abdômen'],['quadril','Quadril'],['coxa_d','Coxa direita'],['coxa_e','Coxa esquerda'],['panturrilha','Panturrilha']];
+// medidas antigas (importadas) que não têm lado definido; só aparecem se existirem na avaliação
+const CIRCS_OLD=[['braco_rel','Braço relaxado (registro antigo, sem lado)'],['braco_con','Braço contraído (registro antigo, sem lado)'],['coxa','Coxa (registro antigo, sem lado)']];
 const BIAF=[['bf_pct','% de gordura'],['massa_magra','Massa magra (kg)'],['massa_muscular','Massa muscular (kg)'],['agua_pct','Água corporal (%)'],['visceral','Gordura visceral (nível)'],['tmb','TMB do aparelho (kcal)'],['angulo_fase','Ângulo de fase (°)']];
 const siri=D=>(4.95/D-4.50)*100;
 const sum=(f,ks)=>ks.reduce((a,k)=>a+f[k],0);
@@ -93,21 +95,22 @@ function anthroForm(p,ev,last){
     view().innerHTML=`<span class="back" id="bk">← ${esc(p.full_name)}</span>
     <div class="row"><h1>${ev?'Avaliação antropométrica':'Nova avaliação antropométrica'}</h1><span class="spacer"></span>${ev?'<button class="btn ghost danger" id="adel">Excluir</button>':''}</div>
     <h2 style="margin-top:8px">Dados gerais</h2>
-    <div class="box"><div class="grid" style="grid-template-columns:repeat(5,1fr)">
+    <div class="box abox"><div class="grid" style="grid-template-columns:repeat(5,1fr)">
       <label class="f">Data<input type="date" data-g="" data-k="on" value="${S.on}"></label>
       <label class="f">Sexo<select data-g="" data-k="sex"><option value="">—</option><option value="F" ${S.sex==='F'?'selected':''}>Feminino</option><option value="M" ${S.sex==='M'?'selected':''}>Masculino</option></select></label>
       ${inp('','age','Idade (anos)')}${inp('','w','Peso (kg)')}${inp('','h','Altura (cm)')}</div>
      <p class="meta" style="margin:10px 0 0">${r.bmi?`IMC ${fmt(r.bmi,1)} kg/m² (${bmiLbl(r.bmi)})`:''}${r.rcq?` · RCQ ${fmt(r.rcq,2)}`:''}${r.rce?` · cintura/estatura ${fmt(r.rce,2)}${r.rce>=0.5?' <span class="risk">(≥ 0,5)</span>':''}`:''}</p></div>
 
     <h2>Circunferências (cm)</h2>
-    <div class="box"><div class="grid" style="grid-template-columns:repeat(5,1fr)">${CIRCS.map(([k,l])=>inp('c',k,l)).join('')}</div></div>
+    <div class="box abox"><div class="grid" style="grid-template-columns:repeat(5,1fr)">${CIRCS.map(([k,l])=>inp('c',k,l)).join('')}</div>
+     ${CIRCS_OLD.some(([k])=>S.c[k]!=null&&S.c[k]!=='')?`<p class="meta" style="margin:14px 0 8px">Medidas de antes, sem lado definido. Pode mover para direito ou esquerdo e apagar daqui.</p><div class="grid" style="grid-template-columns:repeat(3,1fr)">${CIRCS_OLD.filter(([k])=>S.c[k]!=null&&S.c[k]!=='').map(([k,l])=>inp('c',k,l)).join('')}</div>`:''}</div>
 
     <h2>Dobras cutâneas (mm)</h2>
-    <div class="box"><div class="grid" style="grid-template-columns:repeat(5,1fr)">${FOLDS.map(([k,l])=>inp('f',k,l)).join('')}</div>
+    <div class="box abox"><div class="grid" style="grid-template-columns:repeat(5,1fr)">${FOLDS.map(([k,l])=>inp('f',k,l)).join('')}</div>
      <p class="meta" style="margin:10px 0 0">Preencha só as dobras do protocolo que for usar. ${r.s?'Usadas em algum protocolo para este sexo: '+FOLDS.filter(([k])=>needSet.has(k)).map(x=>x[1].toLowerCase()).join(', ')+'.':''}</p></div>
 
     <h2>Bioimpedância (opcional)</h2>
-    <div class="box"><div class="grid" style="grid-template-columns:repeat(4,1fr)">${BIAF.map(([k,l])=>inp('bia',k,l)).join('')}</div></div>
+    <div class="box abox"><div class="grid" style="grid-template-columns:repeat(4,1fr)">${BIAF.map(([k,l])=>inp('bia',k,l)).join('')}</div></div>
 
     <h2>Percentual de gordura</h2>
     <div class="fxlist">${r.rows.map(o=>{const on=r.chosen===o.pr.id;
@@ -142,3 +145,5 @@ function anthroForm(p,ev,last){
   }
   draw();
 }
+
+(()=>{const st=document.createElement('style');st.textContent='.abox{border:2px solid var(--bone)}.abox label.f{color:var(--bone);font-weight:600}.abox .meta{color:var(--soft)}.abox input,.abox select{color:var(--bone);border:1.5px solid #8d887c}.abox input:focus,.abox select:focus{border-color:var(--bone);outline:none}';document.head.appendChild(st)})();
