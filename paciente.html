@@ -203,7 +203,8 @@ function avCharts(){const host=document.getElementById('avCh');if(!host||!AV||ty
   if(!sp.length){host.innerHTML='<p class="empty">Sem dados para o gráfico.</p>';return}
   eliteEvolution(host,sp,{cols:1})}
 function avHtml(rows){
-  if(!rows.length) return '<p class="empty">Sua avaliação física ainda não foi registrada. Assim que o Felipe fizer, ela aparece aqui.</p>';
+  const FOTOS=`<details class="card avd" id="avFotos"${avFotosOpen?' open':''}><summary>Fotos de evolução</summary><div id="fotosBox" style="margin-top:10px"><p class="empty">Carregando…</p></div></details>`;
+  if(!rows.length) return '<p class="empty">Sua avaliação física ainda não foi registrada. Assim que o Felipe fizer, ela aparece aqui.</p>'+FOTOS;
   const pk=k=>{const i=rows.findIndex(r=>r[k]!=null&&r[k]!=='');return i<0?[{},{}]:[rows[i],rows.slice(i+1).find(r=>r[k]!=null&&r[k]!=='')||{}]};
   const [W,W0]=pk('weight_kg'),[F,F0]=pk('body_fat_pct'),[L,L0]=pk('lean_mass_kg'),[G,G0]=pk('fat_mass_kg'),[H]=pk('height_cm');
   const hasC=r=>r.circumferences&&Object.keys(r.circumferences).length;const ci0=rows.findIndex(hasC);
@@ -224,7 +225,7 @@ function avHtml(rows){
   ${circTable(rows)}
   ${rows[0].notes&&!/^Check-in/i.test(rows[0].notes)?`<div class="notes"><b>Observações do Felipe</b>\n${esc(rows[0].notes)}</div>`:''}
   ${rows.length>1?`<details class="card avd"><summary>Histórico de peso e composição</summary><div style="overflow-x:auto;margin-top:10px"><table class="avt"><tr><th>Data</th><th>Peso</th><th>Gordura</th><th>Massa magra</th></tr>${rows.map(r=>`<tr><td>${dBR(r.measured_on)}</td><td>${nf(r.weight_kg)} kg</td><td>${r.body_fat_pct==null?'—':nf(r.body_fat_pct)+'%'}</td><td>${r.lean_mass_kg==null?'—':nf(r.lean_mass_kg)+' kg'}</td></tr>`).join('')}</table></div></details>`:''}
-  <details class="card avd" id="avFotos"${avFotosOpen?' open':''}><summary>Fotos de evolução</summary><div id="fotosBox" style="margin-top:10px"><p class="empty">Carregando…</p></div></details>`}
+  ${FOTOS}`}
 function maisHtml(){
   const gs={};for(const m of MAT)(gs[m.category||'Outros']||=[]).push(m);
   const row=(go,cat,k,t,sub)=>`<button class="mrow" data-go="${go}"${cat!=null?` data-cat="${esc(cat)}"`:''}>${ico(k)}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="go" aria-hidden="true">›</span></button>`;
