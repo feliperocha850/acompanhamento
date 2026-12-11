@@ -91,10 +91,10 @@ async function comparativoSection(p){
   const optsHtml=cur=>`<option value="-1" ${cur<0?'selected':''}>— nenhuma —</option>`+list.map((e,i)=>`<option value="${i}" ${i===cur?'selected':''}>${dstr(e.measured_on)}</option>`).join('');
   function build(){
     setup();
-    const keep=box.querySelector('details.fold'); const host=keep||box;
+    let host=box.querySelector('details.fold');
+    if(!host){box.innerHTML='<details class="fold sub"><summary><h2>Analisar comparativo de avaliações</h2></summary></details>'; host=box.querySelector('details.fold')}
     // mantém o título (dentro do recolhível) e troca só o conteúdo
     host.querySelectorAll(':scope > :not(summary)').forEach(n=>n.remove());
-    if(!keep) host.innerHTML='<h2>Analisar comparativo de avaliações</h2>';
     host.insertAdjacentHTML('beforeend',`<div class="cp-modes" role="tablist"><button class="btn${mode==='dobras'?' gold':''}" data-mode="dobras" role="tab" aria-selected="${mode==='dobras'}">Comparar dobras e circunferências</button><button class="btn${mode==='bia'?' gold':''}" data-mode="bia" role="tab" aria-selected="${mode==='bia'}">Comparar bioimpedância</button></div>
      <p class="meta" style="margin:0 0 10px">Compare até 4 avaliações lado a lado.${mode==='bia'?' Aparecem só as avaliações que têm bioimpedância.':''}</p>
      <div class="row cp-sel">${[0,1,2,3].map(n=>`<label class="f">Avaliação ${n+1}<select data-cp="${n}">${optsHtml(sel[n]??-1)}</select></label>`).join('')}

@@ -49,12 +49,12 @@ async function anthroSection(p){
     return ` <span class="${(v<0)!==inv?'up':'down'}">${v>0?'+':''}${fmt(v,dec)}</span>`};
   box.innerHTML=`<h2>Antropometria</h2>
    <div class="row" style="margin-bottom:12px;gap:8px;flex-wrap:wrap"><button class="btn gold" id="nan">Nova avaliação</button><span class="spacer"></span>${list.length>1?'<button class="btn" data-cmpgo="dobras">Comparar dobras e circunferências</button>':''}${list.filter(e=>e.bia&&(e.bia.bf_pct!=null||e.bia.massa_magra!=null||e.bia.agua_l!=null)).length>1?'<button class="btn" data-cmpgo="bia">Comparar bioimpedância</button>':''}</div>
-   ${list.length>1?'<div class="charts" id="anCh"></div>':''}
-   <div class="list">${list.length?list.map((e,k)=>{const prev=list[k+1];const c=e.circumferences||{},pc=prev?.circumferences||{};
+   ${list.length>1?'<details class="fold sub"><summary><h2>Gráficos de evolução</h2></summary><div class="charts" id="anCh"></div></details>':''}
+   <details class="fold sub"><summary><h2>Avaliações registradas (${list.length})</h2></summary><div class="list">${list.length?list.map((e,k)=>{const prev=list[k+1];const c=e.circumferences||{},pc=prev?.circumferences||{};
      return `<div class="item"><div><div class="name" data-an="${e.id}">${new Date(e.measured_on+'T12:00').toLocaleDateString('pt-BR')}${k===0?' <span class="pill answered">última</span>':''}</div>
-     <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${e.protocol==='bia'?' (bioimpedância)':e.protocol&&e.protocol!=='manual'?' (dobras)':''}`:''}${e.protocol!=='bia'&&e.bia?.bf_pct!=null?` · ${fmt(e.bia.bf_pct,1)}% gordura (bioimpedância)`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}${e.protocol!=='bia'&&e.bia&&Object.keys(e.bia).length?' + Bioimpedância':''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div><div id="anBia"></div><div id="anCirc"></div>`;
+     <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${e.protocol==='bia'?' (bioimpedância)':e.protocol&&e.protocol!=='manual'?' (dobras)':''}`:''}${e.protocol!=='bia'&&e.bia?.bf_pct!=null?` · ${fmt(e.bia.bf_pct,1)}% gordura (bioimpedância)`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}${e.protocol!=='bia'&&e.bia&&Object.keys(e.bia).length?' + Bioimpedância':''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div></details><div id="anBia"></div><div id="anCirc"></div><div id="cmpSec"></div>`;
   const hKnown=list.find(e=>e.height_cm!=null)?.height_cm;
-  biaDetail(list,p); circCompare(list);
+  biaDetail(list,p); circCompare(list); if(typeof comparativoSection==='function') comparativoSection(p);
   nan.onclick=()=>anthroForm(p,null,{...list[0],height_cm:hKnown});
   box.querySelectorAll('[data-cmpgo]').forEach(b=>b.onclick=()=>document.getElementById('cmpSec')?._setMode?.(b.dataset.cmpgo,true));
   box.querySelectorAll('[data-an]').forEach(n=>n.onclick=()=>anthroForm(p,list.find(e=>e.id===n.dataset.an),{height_cm:hKnown}));
@@ -178,12 +178,12 @@ function circCompare(list){
   const hasOld=cols.some(e=>rows.some(([k])=>get(e,k)?.old));
   const dstr=v=>new Date(v+'T12:00').toLocaleDateString('pt-BR');
   const cell=(e,k)=>{const x=get(e,k); return x?`<td class="cmp-n">${fmt(x.v,1)}${x.old?'<span class="cmp-old">*</span>':''}</td>`:'<td class="cmp-n cmp-na">—</td>'};
-  host.innerHTML=`<h2 style="margin-top:22px">Comparação de medidas (cm)</h2>
+  host.innerHTML=`<details class="fold sub"><summary><h2>Comparação de medidas (cm)</h2></summary>
    <div class="box abox" style="padding:0;overflow-x:auto"><table class="cmp"><thead><tr><th>Medida</th>${cols.map(e=>`<th class="cmp-n">${dstr(e.measured_on)}</th>`).join('')}${cols.length>1?'<th class="cmp-n">Última vs anterior</th>':''}</tr></thead><tbody>
    ${rows.map(([k,l])=>{let dl='';if(cols.length>1){const a=get(cols[0],k),b=cols.slice(1).map(e=>get(e,k)).find(Boolean);if(a&&b){const v=a.v-b.v;dl=Math.abs(v)<0.05?'<span class="cmp-eq">igual</span>':`<b>${v>0?'+':'−'}${fmt(Math.abs(v),1)}</b>`}else dl='—'}
      return `<tr><td>${esc(l)}</td>${cols.map(e=>cell(e,k)).join('')}${cols.length>1?`<td class="cmp-n">${dl}</td>`:''}</tr>`}).join('')}
    </tbody></table></div>
-   ${hasOld?'<p class="meta" style="margin:8px 0 0">* Medida de antes, registrada sem lado (direito ou esquerdo). Mostrada nas duas linhas para você poder comparar.</p>':''}`;
+   ${hasOld?'<p class="meta" style="margin:8px 0 0">* Medida de antes, registrada sem lado (direito ou esquerdo). Mostrada nas duas linhas para você poder comparar.</p>':''}</details>`;
 }
 (()=>{const st=document.createElement('style');st.textContent='.cmp{width:100%;border-collapse:collapse;font-size:14px;color:var(--bone)}.cmp th,.cmp td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.cmp thead th{font-weight:700;background:var(--panel2)}.cmp .cmp-n{text-align:right}.cmp td:first-child{font-weight:600}.cmp .cmp-old{color:var(--mute);margin-left:2px}.cmp .cmp-na{color:var(--mute)}.cmp tr:last-child td{border-bottom:0}.cmp tbody tr:hover{background:var(--panel2)}.cmp .cmp-eq{color:var(--mute)}';document.head.appendChild(st)})();
 
@@ -227,9 +227,9 @@ function biaDetail(list,pt){
   const impTable=imp&&fq.length?`<details class="bia-card bia-wide bia-imp"><summary class="bia-t">Impedâncias Z (Ω)</summary>
     <table class="cmp"><thead><tr><th>Frequência</th><th class="cmp-n">Braço D</th><th class="cmp-n">Braço E</th><th class="cmp-n">Tronco</th><th class="cmp-n">Perna D</th><th class="cmp-n">Perna E</th></tr></thead><tbody>
     ${fq.map(f=>`<tr><td>${esc(f.replace('khz',' kHz'))}</td>${['bd','be','tr','pd','pe'].map(k=>`<td class="cmp-n">${imp[f]?.[k]??'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`:'';
-  host.innerHTML=`<h2 style="margin-top:22px">Bioimpedância complementar</h2>
+  host.innerHTML=`<details class="fold sub"><summary><h2>Bioimpedância complementar</h2></summary>
    <div class="row" style="margin:-4px 0 10px;gap:10px;flex-wrap:wrap"><p class="meta" style="margin:0">Avaliação de ${dstr(e.measured_on)}${prev?` comparada com a de ${dstr(prev.measured_on)}`:''}.</p><span class="spacer"></span>${hasSeg?'<button class="btn gold" id="biaBodyBtn">Ver análise de massa magra e gordura</button>':''}</div>
-   <div class="bia-grid">${tiles}${segTable}${impTable}</div>`;
+   <div class="bia-grid">${tiles}${segTable}${impTable}</div></details>`;
   const bb=host.querySelector('#biaBodyBtn'); if(bb) bb.onclick=()=>biaBodyView(pt,e,all.slice(1).find(x=>x.bia?.segmentar_magra_kg||x.bia?.segmentar_gordura_kg));
 }
 (()=>{const st=document.createElement('style');st.textContent='.bia-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.bia-card{border:2px solid var(--bone);border-radius:14px;padding:14px 16px;background:var(--ink)}.bia-wide{grid-column:1/-1;padding:14px 4px 8px}.bia-wide .bia-t{padding:0 12px}.bia-t{font:italic 700 20px/1.1 "Barlow Condensed",sans-serif;color:var(--gold2);margin-bottom:8px;letter-spacing:.02em}.bia-r{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.bia-r:last-child{border-bottom:0}.bia-r>span:first-child{color:var(--soft)}.bia-v{font-weight:700;white-space:nowrap}.bia-v small{font-weight:500;color:var(--mute)}.bia-up{color:var(--green);font-weight:700;font-size:12px}.bia-dn{color:var(--red);font-weight:700;font-size:12px}.bia-neu{color:var(--mute);font-weight:700;font-size:12px}.bia-eq{color:var(--mute);font-size:12px}.bia-imp summary{cursor:pointer;list-style:none}.bia-imp summary::after{content:" ▾";font-size:14px;color:var(--mute)}.bia-imp[open] summary::after{content:" ▴"}@media(max-width:900px){.bia-grid{grid-template-columns:1fr}}';document.head.appendChild(st)})();
