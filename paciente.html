@@ -46,6 +46,7 @@ li{padding:10px 0}
 .more{color:var(--gold);font-size:13px;font-weight:700;white-space:nowrap;align-self:flex-start;padding:2px 10px;border:1px solid var(--line);border-radius:999px}
 .more::after{content:" ▾"}.alt[open] .more::after{content:" ▴"}.alt[open] .more{border-color:var(--gold)}
 .obs{color:var(--mute);font-size:14px;margin-top:2px}
+.onote{margin-top:10px;padding:10px 12px;border-left:3px solid var(--gold);background:rgba(201,164,92,.08);border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.5}.onote ul,.onote ol{margin:4px 0 4px 20px;padding:0}.onote ul{list-style:disc}.onote ol{list-style:decimal}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:10px}
 .goal{display:flex;gap:12px;align-items:flex-start}.goal .dot{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--gold);flex:none;margin-top:3px}
 .goal.done .dot{background:var(--gold)}.goal.done .tt{text-decoration:line-through;color:var(--mute)}
@@ -104,7 +105,7 @@ h1,h2,.prompt{letter-spacing:.01em}
 <script src="graficos.js?v=202612111330"></script>
 <script>
 const sb=supabase.createClient('https://pqhhqymvqijwqgdgudvk.supabase.co','sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC',{auth:{persistSession:false}});
-const APP_V='202612121345';
+const APP_V='202612131800';
 (async()=>{try{ if(!navigator.onLine) return;
   document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('input[type=file],label.ot'))window.__pickAt=Date.now()},true);
   const busy=()=>Date.now()-(window.__pickAt||0)<180000||(typeof diPhoto!=='undefined'&&diPhoto)||(document.getElementById('ddesc')&&document.getElementById('ddesc').value);
@@ -118,6 +119,9 @@ try{ if(token){ const o=location.origin+location.pathname.replace(/[^/]*$/,''); 
   const m={name:'Método ELITE',short_name:'ELITE',start_url:u,scope:o,display:'standalone',background_color:'#000000',theme_color:'#000000',icons:[{src:o+'icons/icone-192.png',sizes:'192x192',type:'image/png'},{src:o+'icons/icone-512.png',sizes:'512x512',type:'image/png'},{src:o+'icons/icone-1024.png',sizes:'1024x1024',type:'image/png',purpose:'any'}]};
   const l=document.querySelector('link[rel=manifest]'); if(l) l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'})); } }catch{}
 const app=document.getElementById('app');
+function noteHtml(html){const ok=new Set(['B','STRONG','I','EM','U','P','BR','DIV','UL','OL','LI']);const d=new DOMParser().parseFromString('<body>'+(html||'')+'</body>','text/html');
+  const w=n=>[...n.childNodes].forEach(c=>{if(c.nodeType===3)return;if(c.nodeType!==1){c.remove();return}w(c);if(!ok.has(c.tagName)){c.replaceWith(...c.childNodes);return}[...c.attributes].forEach(a=>c.removeAttribute(a.name))});
+  w(d.body);return d.body.innerHTML}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const g=n=>`${(+n).toLocaleString('pt-BR',{maximumFractionDigits:0})} g`;
 let EX=null, ER=[], MAT=[], D, view=({exames:'exames',fotos:'avaliacao'})[new URLSearchParams(location.search).get('v')]||'plano', opt={}, days=7, checked={};
@@ -277,6 +281,7 @@ function draw(){
          ${i.measure?`<div class="obs">${g(i.grams)}</div>`:''}${i.notes?`<div class="obs">${esc(i.notes)}</div>`:''}
          ${i.recipe?recipeBox(i):''}
          ${i.substitutes.length?`<div class="sub">${i.substitutes.map(s=>`<div><span>ou ${esc(s.food)}</span><span>${s.measure?esc(s.measure):g(s.grams)}</span></div>`).join('')}</div>`:''}</li>`).join('')}</ul>`:(m.notes?textMeal(m.notes):'<p class="empty">Sem alimentos nesta refeição.</p>')}
+       ${m.option_notes&&m.option_notes[cur]?`<div class="onote">${noteHtml(m.option_notes[cur])}</div>`:''}
        ${m.notes&&its.length?`<p class="obs" style="margin-top:8px">${esc(m.notes)}</p>`:''}</section>`}).join('')
       +(p.supplements.length?`<section class="meal"><h2>Suplementos</h2>${p.supplements.map(s=>`<div class="card"><b>${esc(s.name)}</b>${s.dose?` · ${esc(s.dose)}`:''}${s.timing?`<div class="obs">${esc(s.timing)}</div>`:''}${s.notes?`<div class="obs">${esc(s.notes)}</div>`:''}</div>`).join('')}</section>`:'');
   }else if(view==='materiais'||view==='aulas'){
