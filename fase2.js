@@ -200,7 +200,7 @@ async function planEditor(planId){
   const sups=await q(sb.from('plan_supplements').select('*').eq('plan_id',planId).order('position'));
   navSave({pid:plan.patient_id||null,plan:planId});
   const prev=(PE&&PE.plan&&PE.plan.id===planId)?PE:null, sy=prev?window.scrollY:0;
-  PE={plan,meals,items,subs,measures,sups,opt:prev?{...prev.opt}:{},tab:prev?.tab,wkg:(prev&&prev.wkgSet)?prev.wkg:wkg,wkgSet:prev?.wkgSet};
+  PE={plan,meals,items,subs,measures,sups,opt:prev?{...prev.opt}:{},tab:prev?.tab,pnOpen:prev?.pnOpen,wkg:(prev&&prev.wkgSet)?prev.wkg:wkg,wkgSet:prev?.wkgSet};
   drawEditor(); if(sy) requestAnimationFrame(()=>window.scrollTo(0,sy));
 }
 
@@ -263,8 +263,8 @@ function drawEditor(){
   ${PE.tab==='nut'?nutHtml(total):mealHtml}
   <h2>Suplementos</h2><div class="list">${sups.length?sups.map(s=>`<div class="item"><div><b>${esc(s.name)}</b>${s.dose?` · ${esc(s.dose)}`:''}<div class="meta">${esc(s.timing||'')}${s.notes?` · ${esc(s.notes)}`:''}</div></div><button class="btn ghost" data-edsup="${s.id}">Editar</button><button class="btn ghost" data-rmsup="${s.id}">Remover</button></div>`).join(''):'<div class="empty">Nenhum suplemento.</div>'}</div>
   <form id="supf" class="row" style="margin-top:10px"><input name="name" placeholder="Suplemento (ex.: creatina)" required style="flex:2;min-width:180px"><input name="dose" placeholder="Dose (ex.: 3 g)" style="flex:1;min-width:110px"><input name="timing" placeholder="Quando tomar" style="flex:2;min-width:160px"><button class="btn">Adicionar</button></form>
-  <div class="row" style="align-items:center"><h2 style="margin:0">Orientações gerais</h2><span class="spacer"></span><button class="btn ghost" id="pned">${plan.notes?'Editar orientações':'Escrever orientações'}</button></div>
-  <div class="box nota-view" style="margin-top:8px;font-size:14px">${plan.notes?planNotesHtml(plan.notes):'<span class="meta">Aparecem no topo do plano do paciente.</span>'}</div>`;
+  <details id="pnd" class="box" style="margin-top:14px" ${PE.pnOpen?'open':''}><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px"><h2 style="margin:0">Orientações gerais</h2><span class="meta">${plan.notes?'▾ clique para abrir ou fechar':'(vazio)'}</span><span class="spacer"></span><button type="button" class="btn ghost" id="pned">${plan.notes?'Editar orientações':'Escrever orientações'}</button></summary>
+  <div class="nota-view" style="margin-top:10px;font-size:14px">${plan.notes?planNotesHtml(plan.notes):'<span class="meta">Aparecem no topo do plano do paciente.</span>'}</div></details>`;
   bindEditor();
 }
 
@@ -277,7 +277,8 @@ function bindEditor(){
   pname.onchange=async()=>{await q(sb.from('meal_plans').update({name:pname.value.trim()||plan.name}).eq('id',pid));toast('Nome salvo')};
   view().querySelectorAll('[data-wd]').forEach(b=>b.onclick=async()=>{const d=+b.dataset.wd,cur=new Set(plan.weekdays||[]);cur.has(d)?cur.delete(d):cur.add(d);
     const arr=[...cur].sort((a,b)=>a-b);await q(sb.from('meal_plans').update({weekdays:arr.length&&arr.length<7?arr:null}).eq('id',pid));reload()});
-  pned.onclick=()=>{dlg.innerHTML=`<form method="dialog" id="pnf" class="grid" style="min-width:min(720px,90vw)"><h2 style="margin:0">Orientações gerais</h2><p class="meta" style="margin:0">Aparecem no topo do plano do paciente.</p>
+  pnd.addEventListener('toggle',()=>{PE.pnOpen=pnd.open});
+  pned.onclick=e=>{e.preventDefault();e.stopPropagation();dlg.innerHTML=`<form method="dialog" id="pnf" class="grid" style="min-width:min(720px,90vw)"><h2 style="margin:0">Orientações gerais</h2><p class="meta" style="margin:0">Aparecem no topo do plano do paciente.</p>
      <div class="nota-bar"><button type="button" data-c="bold" title="Negrito"><b>N</b></button><button type="button" data-c="italic" title="Itálico"><i>I</i></button><button type="button" data-c="underline" title="Sublinhado"><u>S</u></button><button type="button" data-c="h3" title="Título">Título</button><button type="button" data-c="insertUnorderedList" title="Lista">• Lista</button><button type="button" data-c="insertOrderedList" title="Lista numerada">1. Lista</button></div>
      <div class="nota-ed" id="pned2" contenteditable="true" style="min-height:300px;max-height:60vh;overflow:auto"></div>
      <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
