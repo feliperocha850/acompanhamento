@@ -146,6 +146,7 @@ function drawEditor(){
   ${isT?'':`<div class="row" style="margin:10px 0 0;gap:6px;align-items:center"><span class="meta">Dias em que vale:</span>${DIAS.map((n,i)=>`<button class="btn ${(plan.weekdays||[]).includes(i+1)?'gold':'ghost'}" data-wd="${i+1}" style="padding:4px 10px">${n}</button>`).join('')}<span class="meta">${plan.weekdays?.length?daysLabel(plan.weekdays):'Todos os dias (sem restrição)'}</span></div>`}
   <div class="row" style="margin:14px 0 6px">${isT?'':`<button class="btn gold" id="pub">${plan.status==='published'?'Republicar alterações':'Ativar e publicar para o paciente'}</button>${plan.status==='published'?'<button class="btn" id="inat" title="O paciente deixa de ver este cardápio até você ativar de novo">Inativar cardápio</button>':''}`}
    <button class="btn" id="prt">Imprimir / PDF</button><button class="btn" id="shp">Lista de compras</button>${isT?'':'<button class="btn" id="svt">Salvar como cardápio pronto</button>'}<button class="btn ghost" id="addm">Adicionar refeição</button><button class="btn ghost" id="insm">Inserir refeição pronta</button><span class="spacer"></span><button class="btn ghost danger" id="delp">Excluir plano</button></div>
+  <div id="efm"></div>
   <div class="totals box"><div class="grid" style="grid-template-columns:repeat(4,1fr)">
    ${bar('Energia',total.kcal,tg.target_kcal,'kcal')}${bar('Proteína',total.p,tg.target_protein,'g')}${bar('Carboidrato',total.c,tg.target_carbs,'g')}${bar('Gordura',total.g,tg.target_fat,'g')}</div>
    <div class="row meta" style="margin-top:10px">Metas: <input class="tg" data-t="target_kcal" value="${tg.target_kcal??''}" placeholder="kcal"><input class="tg" data-t="target_protein" value="${tg.target_protein??''}" placeholder="P g"><input class="tg" data-t="target_carbs" value="${tg.target_carbs??''}" placeholder="C g"><input class="tg" data-t="target_fat" value="${tg.target_fat??''}" placeholder="G g">
@@ -160,6 +161,8 @@ function drawEditor(){
 function bindEditor(){
   const {plan}=PE, pid=plan.id, reload=()=>planEditor(pid);
   bk.onclick=()=>plan.is_template?(tab='cardapios',render()):patientView(plan.patient_id);
+  if(!isT&&plan.patient_id&&typeof FORMULAS!=='undefined') q(sb.from('energy_assessments').select('formula,get,target_kcal,assessed_on').eq('patient_id',plan.patient_id).order('assessed_on',{ascending:false}).order('created_at',{ascending:false}).limit(1)).then(a=>{const e=a?.[0],el=document.getElementById('efm'); if(!el) return;
+    el.innerHTML=e?`<div class="meta" style="margin:10px 0">Fórmula salva do gasto: <b>${esc(FORMULAS.find(f=>f.id===e.formula)?.name||e.formula)}</b> · gasto ${fmt(e.get)} kcal · meta ${fmt(e.target_kcal)} kcal (calculado em ${new Date(e.assessed_on+'T12:00').toLocaleDateString('pt-BR')})</div>`:'<div class="meta" style="margin:10px 0">Nenhum cálculo de gasto salvo para este paciente.</div>'}).catch(()=>{});
   pname.onchange=async()=>{await q(sb.from('meal_plans').update({name:pname.value.trim()||plan.name}).eq('id',pid));toast('Nome salvo')};
   view().querySelectorAll('[data-wd]').forEach(b=>b.onclick=async()=>{const d=+b.dataset.wd,cur=new Set(plan.weekdays||[]);cur.has(d)?cur.delete(d):cur.add(d);
     const arr=[...cur].sort((a,b)=>a-b);await q(sb.from('meal_plans').update({weekdays:arr.length&&arr.length<7?arr:null}).eq('id',pid));reload()});

@@ -155,6 +155,18 @@ async function energyCalc(p,base,viewOnly){
   }
 
   const kc=v=>`${fmt(v)} kcal`;
+  const KCAL_KG=7700, sgn=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),1);
+  const wk=d=>d*7/KCAL_KG;
+  function wtBlock(r){
+    if(r.get==null) return '';
+    const ds=[-1000,-750,-500,-250,0,250,500,750];
+    return `<div class="meta" style="margin:16px 0 6px"><b>Quanto o peso pode variar com esta fórmula</b> (toque numa linha para usar o ajuste)</div>
+     <table class="items"><thead><tr><th>Ajuste</th><th class="num">Meta</th><th class="num">kg por semana</th><th class="num">kg em 4 semanas</th><th></th></tr></thead><tbody>
+     ${ds.map(d=>{const t=r.get+d,on=S.adjMode!=='pct'&&Math.round(r.adj)===d;const flag=d<0&&t<r.get*0.75?'déficit acima de 25% do gasto':'';
+      return `<tr data-wadj="${d}" style="cursor:pointer;${on?'font-weight:700;':''}"><td>${d===0?'Manter peso':(d<0?'Déficit ':'Superávit ')+Math.abs(d)+' kcal'}</td><td class="num">${fmt(t)} kcal</td><td class="num">${d===0?'0':sgn(wk(d))}</td><td class="num">${d===0?'0':sgn(wk(d)*4)}</td><td class="meta">${flag?'<span class="risk">'+flag+'</span>':(on?'ajuste atual':'')}</td></tr>`}).join('')}
+     </tbody></table><p class="meta" style="margin:6px 0 0">Estimativa simples, considerando 7.700 kcal para cada kg de peso. O corpo se adapta ao longo das semanas e a água do corpo varia, então use como referência e reavalie nas consultas.</p>
+     <div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn gold" data-gsave>Salvar esta fórmula</button></div>
+     <p class="meta" style="margin:6px 0 0;text-align:right">Fica registrada no paciente e aparece na hora de montar o plano.</p>`}
   function panel(o,r){
     const f=o.f, x=r.x;
     let h=`<p class="meta" style="margin:0 0 12px">${esc(f.note)}</p>`;
@@ -185,7 +197,7 @@ async function energyCalc(p,base,viewOnly){
         h+=`<div class="fxres">Gasto energético total <b>${kc(r.get)}</b> <span class="meta">(${fmt(r.tmb)} × ${String(num(S.fa)).replace('.',',')}${r.ex?` + treinos ${fmt(r.ex)}`:''})</span></div>`;
       } else h+=`<p class="meta" style="margin:12px 0 0;color:var(--gold)">Escolha o fator de atividade para ver o gasto total.</p>`;
     }
-    return h;
+    return h+wtBlock(r);
   }
 
   function draw(){
@@ -221,7 +233,7 @@ async function energyCalc(p,base,viewOnly){
      <div class="row"><label class="f" style="width:120px">Ajuste<input data-s="adj" inputmode="decimal" value="${S.adj}" placeholder="ex.: -500"></label>
       <label class="f" style="width:110px">em<select data-s="adjMode"><option value="kcal">kcal</option><option value="pct" ${S.adjMode==='pct'?'selected':''}>% do GET</option></select></label>
       <div class="row" style="align-self:end;gap:6px"><button type="button" class="otab" data-adj="-20">Déficit 20%</button><button type="button" class="otab" data-adj="0">Manter</button><button type="button" class="otab" data-adj="10">Superávit 10%</button></div></div>
-     <div><div class="meta">Meta do plano</div><div class="score" style="text-align:left;color:var(--gold2)">${fmt(r.target)}<small style="font-size:16px"> kcal</small></div></div></div>
+     <div><div class="meta">Meta do plano</div><div class="score" style="text-align:left;color:var(--gold2)">${fmt(r.target)}<small style="font-size:16px"> kcal</small></div>${Math.abs(r.adj)>=1?`<div class="meta">≈ ${sgn(wk(r.adj))} kg por semana (estimativa)</div>`:''}</div></div>
      <div class="row" style="margin-top:14px"><label class="f" style="width:150px">Proteína (g/kg)<input data-s="pgk" inputmode="decimal" value="${S.pgk}"></label><label class="f" style="width:150px">Gordura (g/kg)<input data-s="fgk" inputmode="decimal" value="${S.fgk}"></label>
       <div class="meta" style="align-self:end;flex:1">Proteína ${fmt(r.P)} g (${fmt(r.P*4/r.target*100)}%) · Gordura ${fmt(r.G)} g (${fmt(r.G*9/r.target*100)}%) · Carboidrato ${fmt(r.C)} g (${fmt(r.C*4/r.target*100)}%, ${fmt(r.C/x.w,1)} g/kg)${r.C<0?' <span class="risk">· proteína + gordura passam da meta</span>':''}</div></div>
      <label class="f" style="margin-top:12px">Observações<textarea data-s="notes" placeholder="Ex.: fórmula escolhida por ser atleta com bioimpedância recente">${esc(S.notes)}</textarea></label>
@@ -244,13 +256,14 @@ async function energyCalc(p,base,viewOnly){
     view().querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>{S.pa=+b.dataset.pa;draw()});
     view().querySelectorAll('[data-fa]').forEach(b=>b.onclick=()=>{S.fa=+b.dataset.fa;draw()});
     view().querySelectorAll('[data-kgk]').forEach(b=>b.onclick=()=>{S.kgk=+b.dataset.kgk;draw()});
+    view().querySelectorAll('[data-wadj]').forEach(tr=>tr.onclick=()=>{S.adjMode='kcal';S.adj=+tr.dataset.wadj;draw()});
     view().querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{S.adjMode='pct';S.adj=+b.dataset.adj;draw()});
     const ax=document.getElementById('addex'); if(ax) ax.onclick=()=>{S.ex.push({name:METS[1][0],met:METS[1][1],min:60,days:4});draw()};
     view().querySelectorAll('[data-rmex]').forEach(b=>b.onclick=()=>{S.ex.splice(+b.dataset.rmex,1);draw()});
     view().querySelectorAll('[data-ex]').forEach(el=>{const k=+el.dataset.ex, f=el.dataset.k;
       if(el.tagName==='SELECT') el.onchange=()=>{S.ex[k].name=el.value; const m=el.selectedOptions[0].dataset.met; if(m) S.ex[k].met=+m; draw()};
       else el.oninput=()=>{clearTimeout(el._t); el._t=setTimeout(()=>{S.ex[k][f]=+el.value.replace(',','.')||0; draw(); view().querySelector(`[data-ex="${k}"][data-k="${f}"]`)?.focus()},400)}});
-    const gs=document.getElementById('gsave'); if(gs) gs.onclick=async()=>{const r2=compute(), x=r2.x; if(r2.target==null) return; gs.disabled=true;
+    const doSave=async(gs,soFormula)=>{const r2=compute(), x=r2.x; if(r2.target==null) return; gs.disabled=true;
       const row={patient_id:p.id,assessed_on:S.on,sex:x.sex,age_years:R(x.age,2),weight_kg:x.w,height_cm:x.h,body_fat_pct:num(S.bf),ffm_kg:x.ffm?R(x.ffm,1):null,
         life_stage:x.stage.type==='none'?{}:{type:x.stage.type,weeks:x.stage.weeks||null,wPre:num(S.wPre),lactPhase:x.stage.lactPhase},
         formula:r2.sel.f.id,pa:r2.sel.f.usesPA?String(S.pa):null,pa_factor:r2.sel.f.kind==='tmb'?num(S.fa):null,
@@ -258,10 +271,12 @@ async function energyCalc(p,base,viewOnly){
         protein_gkg:num(S.pgk),fat_gkg:num(S.fgk),target_protein:r2.P!=null?R(r2.P):null,target_carbs:r2.C!=null?R(r2.C):null,target_fat:r2.G!=null?R(r2.G):null,notes:S.notes||null};
       try{
         await q(sb.from('energy_assessments').insert(row));
-        const pl=document.getElementById('gplan')?.value;
+        const pl=soFormula?'':document.getElementById('gplan')?.value;
         if(pl) await q(sb.from('meal_plans').update({target_kcal:row.target_kcal,target_protein:row.target_protein,target_carbs:row.target_carbs,target_fat:row.target_fat}).eq('id',pl));
-        toast(pl?'Cálculo salvo e metas aplicadas no plano':'Cálculo salvo'); patientView(p.id);
+        toast(pl?'Cálculo salvo e metas aplicadas no plano':soFormula?'Fórmula salva neste paciente':'Cálculo salvo'); patientView(p.id);
       }catch{gs.disabled=false}};
+    const gs0=document.getElementById('gsave'); if(gs0) gs0.onclick=()=>doSave(gs0,false);
+    view().querySelectorAll('[data-gsave]').forEach(b=>b.onclick=()=>doSave(b,true));
   }
   draw();
 }
