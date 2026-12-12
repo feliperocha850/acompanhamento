@@ -123,13 +123,13 @@ function anthroForm(p,ev,last){
      <div class="grid" style="grid-template-columns:repeat(5,1fr)">${SEGS.map(([k,l])=>inp('segM',k,l+' · magra (kg)')).join('')}${SEGS.map(([k,l])=>inp('segG',k,l+' · gordura (kg)')).join('')}</div>
      ${SEGS.some(([k])=>num(S.segM[k])!=null||num(S.segG[k])!=null)?'<div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn gold" id="biaBodyForm">Ver análise de massa magra e gordura</button></div>':''}</div>
 
-    <h2>Percentual de gordura</h2>
+    <details class="fold" id="fxd" ${S._fx?'open':''}><summary><h2>Percentual de gordura${r.bf!=null?` · ${fmt(r.bf,1)}%`:''}</h2></summary>
     <div class="fxlist">${r.rows.map(o=>{const on=r.chosen===o.pr.id;
       return `<div class="fx${on?' open':''}"><button type="button" class="fxh" data-pr="${o.pr.id}" ${o.bf==null?'aria-disabled="true"':''}><span class="fxn">${esc(o.pr.name)}<div class="meta" style="font-weight:400">${o.bf!=null?`soma ${fmt(o.sum,1)} mm${o.D?` · densidade ${fmt(o.D,4)}`:''}`:esc(o.why)}</div></span>${o.bf!=null?`<span class="fxk">${fmt(o.bf,1)}%</span>`:'<span class="meta">—</span>'}<span class="chev">${on?'✓':''}</span></button>
        ${on?`<div class="fxb"><p class="meta" style="margin:0">${esc(o.pr.ref)}${o.D?' Conversão de densidade para % de gordura por Siri (1961).':''}</p></div>`:''}</div>`}).join('')}
      <div class="fx${r.chosen==='bia'?' open':''}"><button type="button" class="fxh" data-pr="bia"><span class="fxn">Bioimpedância<div class="meta" style="font-weight:400">${num(S.bia.bf_pct)!=null?'valor do aparelho':'preencha o % de gordura da bioimpedância'}</div></span>${num(S.bia.bf_pct)!=null?`<span class="fxk">${fmt(num(S.bia.bf_pct),1)}%</span>`:'<span class="meta">—</span>'}<span class="chev">${r.chosen==='bia'?'✓':''}</span></button></div>
      <div class="fx${r.chosen==='manual'?' open':''}"><div class="fxh" style="cursor:default"><span class="fxn">Outro método (DEXA, pesagem hidrostática…)</span><input data-g="" data-k="manual" inputmode="decimal" value="${S.manual??''}" placeholder="%" style="width:80px;padding:4px 8px"><span class="chev">${r.chosen==='manual'?'✓':''}</span></div></div>
-    </div>
+    </div></details>
     ${r.bf!=null?`<div class="box" style="margin-top:12px"><div class="row"><div><div class="meta">Resultado (${esc(PROTO_NAME(r.chosen))})</div><div class="score" style="text-align:left;color:var(--gold2)">${fmt(r.bf,1)}<small style="font-size:16px">% de gordura</small></div></div>
       <span class="spacer"></span><div class="meta" style="text-align:right">${r.fm!=null?`Massa gorda ${fmt(r.fm,1)} kg<br>Massa magra ${fmt(r.lm,1)} kg`:''}</div></div>
       ${r.chosen!=='bia'&&num(S.bia.bf_pct)!=null?`<p class="meta" style="margin:10px 0 0">Bioimpedância desta mesma avaliação: ${fmt(num(S.bia.bf_pct),1)}% de gordura${num(S.bia.massa_magra)!=null?` · massa livre de gordura ${fmt(num(S.bia.massa_magra),1)} kg`:''}. Fica guardada junto e aparece em "Comparar bioimpedância".</p>`:''}</div>`:''}
@@ -140,6 +140,7 @@ function anthroForm(p,ev,last){
   }
 
   function bind(){
+    const fxd=view().querySelector('#fxd'); if(fxd) fxd.ontoggle=()=>{S._fx=fxd.open};
     bk.onclick=acan.onclick=()=>patientView(p.id);
     view().querySelectorAll('[data-k]').forEach(el=>{const g=el.dataset.g,k=el.dataset.k, tgt=g?S[g]:S;
       if(el.tagName==='SELECT'||el.type==='date') el.onchange=()=>{tgt[k]=el.value; if(k==='on'&&p.birth_date) S.age=R(ageYears(p.birth_date,el.value),1); draw()};

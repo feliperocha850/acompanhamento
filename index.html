@@ -359,6 +359,7 @@ async function patientView(id,focusDispatch){
   <div id="energySec"></div>
   <div id="goalsSec"></div>
   <div id="anthroSec"></div>
+  <div id="photoSec"></div>
   <div id="matSec"></div>
   <div id="examSec"></div>
   <h2>Evolução</h2>${answered.length?'<div class="charts" id="ch"></div>':'<p class="meta">Os gráficos aparecem depois da primeira análise respondida.</p>'}
@@ -370,12 +371,11 @@ async function patientView(id,focusDispatch){
   ${(()=>{const c=(sel.questionnaire_comments||[]).find(y=>!y.question_id);return c?`<div class="box" style="margin-top:12px"><h3>Algo mais que o paciente quis contar</h3><p style="white-space:pre-line;margin:0">${esc(c.comment)}</p></div>`:''})()}
   <div class="box" style="margin-top:16px"><h3>Revisão</h3>${sel.reviews?.length?`<p class="meta">Revisado em ${dth(sel.reviews[0].reviewed_at)}${sel.reviews[0].needs_plan_change?' · ajustar plano':''}</p><p>${esc(sel.reviews[0].note||'')}</p>`:
     `<textarea id="rn" placeholder="Anotação sobre esta análise (opcional)"></textarea><div class="row" style="margin-top:10px"><label class="row meta"><input type="checkbox" id="rc" style="width:auto"> Precisa ajustar o plano</label><span class="spacer"></span><button class="btn gold" id="rv">Marcar como revisado</button></div>`}</div>`:''}
-  <div id="diarySec"></div>
-  <div id="photoSec"></div>`;
+  <div id="diarySec"></div>`;
 
   preSection(p,pre,qById,focusDispatch);
   sb.from('patient_avatars').select('data_url').eq('patient_id',p.id).maybeSingle().then(({data})=>{const h=document.getElementById('pAvt');if(h&&data?.data_url)h.innerHTML=`<img src="${data.data_url}" alt="Foto do paciente" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold2);display:block">`});
-  notasSection(p); diarySection(p); photoSection(p); anthroSection(p); matrizSection(p); energySection(p); planSection(p); supSection(p); examSection(p);
+  notasSection(p); diarySection(p); anthroSection(p); photoSection(p); matrizSection(p); energySection(p); planSection(p); supSection(p); examSection(p);
   spre.onclick=async()=>{const qq=(await q(sb.from('questionnaires').select('id,default_window_hours').eq('kind','pre_consulta').eq('active',true).order('created_at').limit(1)))[0];
     if(!qq){toast('Crie um questionário de pré-consulta primeiro');return}
     const open=pre.find(d=>['open','partial'].includes(d.status)&&new Date(d.due_at)>new Date());
@@ -559,7 +559,7 @@ function questionForm(qq,qn){
 <script src="compras.js?v=202612082330"></script>
 <script src="fase2.js?v=202612132130"></script>
 <script src="gasto.js?v=202612121120"></script>
-<script src="antropo.js?v=202612111330"></script>
+<script src="antropo.js?v=202612121730"></script>
 <script src="comparativo.js?v=202612111340"></script>
 <script src="diario-painel.js?v=202612082330"></script>
 <script src="fotos-comparar.js?v=202612121700"></script>
