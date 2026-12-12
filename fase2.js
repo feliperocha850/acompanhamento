@@ -111,6 +111,7 @@ function parseAlt(a){
   let grams=null,count=null,unit='';
   const mg=a.match(/(\d+(?:[.,]\d+)?)\s*(?:g|gr|gramas?)\b/i), ml=a.match(/(\d+(?:[.,]\d+)?)\s*ml\b/i);
   if(mg) grams=_num(mg[1]); else if(ml) grams=_num(ml[1]);
+  const mcad=a.match(/^[^(]*\((\d+(?:[.,]\d+)?)\s*[a-zA-Zçã ]*?-\s*\d/); if(grams!=null&&/cada/i.test(a)&&mcad) grams=Math.round(grams*_num(mcad[1])*10)/10;
   const mc=rest.match(/^(\d+(?:[.,]\d+)?)\s*([^\d(-]*)/); if(mc){count=_num(mc[1]);unit=_nz(mc[2]).replace(/[^a-z ]/g,'').trim()}
   return {orig:a,name,grams,count,unit}}
 function pickMeasure(ms,unit){ if(!unit) return ms.find(m=>/unidade|^1 /i.test(m.name))||null;
@@ -120,7 +121,7 @@ async function convertDialog(m){
   dlg.innerHTML=`<div style="min-width:min(760px,92vw)"><h2 style="margin:0">${esc(m.name)}</h2><p class="meta">Lendo a refeição e procurando cada alimento nas tabelas…</p></div>`; dlg.showModal();
   const P=parseMealText(m.notes), rows=[];
   for(const [o,ls] of Object.entries(P.opts)) for(const l of ls){ l.split(/\s+ou\s+/i).forEach((a,k)=>{ if(a.trim()) rows.push({opt:+o,sub:k>0,...parseAlt(a)}) }) }
-  await Promise.all(rows.map(async r=>{const qn=r.name.replace(/\s*\(.*$/,'').slice(0,60); const {data}=await sb.rpc('search_foods',{p_q:qn.length>=2?qn:r.name,p_limit:6,p_source:null}); r.cand=data||[]; r.food=r.cand[0]||null}));
+  await Promise.all(rows.map(async r=>{const qn=r.name.replace(/\s*\(.*$/,'').slice(0,60); const tryQ=[qn,qn.split(/[ ,]+/).slice(0,2).join(' '),qn.split(/[ ,]+/)[0]].filter((x,i,ar)=>x.length>=3&&ar.indexOf(x)===i); let data=[]; for(const t of tryQ){const rs=await sb.rpc('search_foods',{p_q:t,p_limit:6,p_source:null}); if(rs.data?.length){data=rs.data;break}} r.cand=data||[]; r.food=r.cand[0]||null}));
   const ids=[...new Set(rows.flatMap(r=>r.cand.map(c=>c.id)))];
   const meas=ids.length?await q(sb.from('food_measures').select('*').in('food_id',ids)):[];
   const gOf=r=>{ if(!r.food) return null; if(r.grams!=null) return r.grams; if(r.count==null) return null;
