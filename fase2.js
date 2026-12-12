@@ -220,7 +220,7 @@ function drawEditor(){
     const st=shown.reduce((a,i)=>addN(a,nutr(i.foods,i.grams)),ZERO);
     return `<section class="meal" data-m="${m.id}">
      <div class="meal-h"><input class="mn" value="${esc(m.name)}" aria-label="Nome da refeição"><input class="mt" value="${esc(m.time_hint||'')}" placeholder="horário" aria-label="Horário">
-      <span class="spacer"></span><span class="meta" style="text-align:right;line-height:1.35">${cur!==opts[0]?`<span style="display:block;opacity:.75">Opção ${opts[0]} (referência): ${fmt(mt.kcal)} kcal · P ${fmt(mt.p)} · C ${fmt(mt.c)} · G ${fmt(mt.g)}</span>`:''}<span style="display:block">${fmt(st.kcal)} kcal · P ${fmt(st.p)} · C ${fmt(st.c)} · G ${fmt(st.g)}${cur!==opts[0]?(()=>{const d=st.kcal-mt.kcal;return ` <b style="color:${Math.abs(d)<=Math.max(10,mt.kcal*.1)?'var(--green)':Math.abs(d)<=Math.max(20,mt.kcal*.25)?'#d9a521':'var(--red)'}">(${d>0?'+':''}${fmt(d)} kcal)</b>`})():''}</span></span>
+      <span class="spacer"></span><span class="meta">${fmt(st.kcal)} kcal · P ${fmt(st.p)} · C ${fmt(st.c)} · G ${fmt(st.g)}</span>
       <button class="btn ghost sm" data-mmenu="${m.id}" aria-label="Mais ações">⋯</button></div>
      <div class="opts-tabs">${opts.map(o=>`<button class="otab" aria-current="${o===cur}" data-o="${o}">Opção ${o}</button>`).join('')}<button class="otab add" data-newopt="${Math.max(...opts)+1}">+ Opção</button>
       ${opts.length>1?`<button class="otab rm" data-rmopt="${cur}">Remover opção ${cur}</button>`:''}</div>
@@ -233,6 +233,8 @@ function drawEditor(){
          <td><button class="qtybtn" data-qty="${i.id}">${qtyLabel(i)}</button></td>
          <td class="num">${fmt(n.kcal)}</td><td class="num">${fmt(n.p,1)}</td><td class="num">${fmt(n.c,1)}</td><td class="num">${fmt(n.g,1)}</td>
          <td><button class="linkbtn" data-note="${i.id}">obs.</button> <button class="linkbtn danger" data-rmi="${i.id}" aria-label="Remover alimento">remover</button></td></tr>`}).join('')}
+     <tr style="border-top:2px solid var(--line);font-weight:700"><td>Total desta opção</td><td>${fmt(shown.reduce((x,i)=>x+(+i.grams||0),0))} g</td><td class="num">${fmt(st.kcal)}</td><td class="num" style="color:#e0453a">${fmt(st.p,1)}</td><td class="num" style="color:#7a5af8">${fmt(st.c,1)}</td><td class="num" style="color:#e8920c">${fmt(st.g,1)}</td><td></td></tr>
+     ${cur!==opts[0]?`<tr style="font-weight:700;background:var(--panel2)"><td>🍽 Refeição principal (Opção ${opts[0]})</td><td>${fmt(its.filter(i=>i.option_no===opts[0]).reduce((x,i)=>x+(+i.grams||0),0))} g</td><td class="num">${fmt(mt.kcal)}</td><td class="num" style="color:#e0453a">${fmt(mt.p,1)}</td><td class="num" style="color:#7a5af8">${fmt(mt.c,1)}</td><td class="num" style="color:#e8920c">${fmt(mt.g,1)}</td><td></td></tr>`:''}
      </tbody></table>`}<div class="addfood" data-add="${m.id}" data-o="${cur}"></div>
      ${m.notes?(its.length?`<p class="meta" style="margin-top:6px">${esc(m.notes)}</p>`:mealTextHtml(m.notes,m.id)):''}</section>`}).join('');
 
