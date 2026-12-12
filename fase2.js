@@ -196,10 +196,11 @@ async function planEditor(planId){
   const subs=iids.length?await q(sb.from('plan_item_substitutes').select('*, foods(*)').in('item_id',iids).order('position')):[];
   const fids=[...new Set(items.map(i=>i.food_id).concat(subs.map(s=>s.food_id)))];
   const measures=fids.length?await q(sb.from('food_measures').select('*').in('food_id',fids)):[];
+  let wkg=null; if(plan.patient_id){const an=await q(sb.from('anthropometry').select('weight_kg').eq('patient_id',plan.patient_id).not('weight_kg','is',null).order('measured_on',{ascending:false}).limit(1)); wkg=an[0]?.weight_kg?+an[0].weight_kg:null}
   const sups=await q(sb.from('plan_supplements').select('*').eq('plan_id',planId).order('position'));
   navSave({pid:plan.patient_id||null,plan:planId});
   const prev=(PE&&PE.plan&&PE.plan.id===planId)?PE:null, sy=prev?window.scrollY:0;
-  PE={plan,meals,items,subs,measures,sups,opt:prev?{...prev.opt}:{},tab:prev?.tab};
+  PE={plan,meals,items,subs,measures,sups,opt:prev?{...prev.opt}:{},tab:prev?.tab,wkg:(prev&&prev.wkgSet)?prev.wkg:wkg,wkgSet:prev?.wkgSet};
   drawEditor(); if(sy) requestAnimationFrame(()=>window.scrollTo(0,sy));
 }
 
@@ -254,6 +255,8 @@ function drawEditor(){
   <div class="totals box"><div class="grid" style="grid-template-columns:repeat(4,1fr)">
    ${bar('Energia',total.kcal,tg.target_kcal,'kcal')}${bar('Proteína',total.p,tg.target_protein,'g')}${bar('Carboidrato',total.c,tg.target_carbs,'g')}${bar('Gordura',total.g,tg.target_fat,'g')}</div>
    <div class="row meta" style="margin-top:10px">Metas: <input class="tg" data-t="target_kcal" value="${tg.target_kcal??''}" placeholder="kcal"><input class="tg" data-t="target_protein" value="${tg.target_protein??''}" placeholder="P g"><input class="tg" data-t="target_carbs" value="${tg.target_carbs??''}" placeholder="C g"><input class="tg" data-t="target_fat" value="${tg.target_fat??''}" placeholder="G g">
+   <div class="row meta" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap"><span>Por kg de peso:</span><input id="wkg" inputmode="decimal" value="${PE.wkg??''}" placeholder="peso kg" style="width:84px" title="Peso usado no cálculo (último peso da avaliação; você pode alterar aqui)"><span>kg</span>
+    ${PE.wkg>0?`<b style="color:#e0453a">PTN ${fmt(total.p/PE.wkg,2)} g/kg</b><b style="color:#7a5af8">CHO ${fmt(total.c/PE.wkg,2)} g/kg</b><b style="color:#e8920c">LIP ${fmt(total.g/PE.wkg,2)} g/kg</b><span>${fmt(total.kcal/PE.wkg,1)} kcal/kg</span>`:'<span>informe o peso para ver g/kg</span>'}</div>
    <span>· Distribuição: P ${fmt(total.kcal?total.p*4/total.kcal*100:0)}% · C ${fmt(total.kcal?total.c*4/total.kcal*100:0)}% · G ${fmt(total.kcal?total.g*9/total.kcal*100:0)}% · Total conta a Opção 1 de cada refeição</span></div></div>
   <div class="row" style="gap:6px;margin:14px 0 6px"><button class="btn ${PE.tab==='nut'?'ghost':'gold'}" data-pt="ref">Refeições</button><button class="btn ${PE.tab==='nut'?'gold':'ghost'}" data-pt="nut">Nutrientes (macros e micros)</button></div>
   ${PE.tab==='nut'?nutHtml(total):mealHtml}
@@ -321,6 +324,7 @@ function bindEditor(){
      <textarea name="t" style="min-height:260px">${esc(m.notes||'')}</textarea>
      <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
     dlg.showModal(); mtf.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();await q(sb.from('plan_meals').update({notes:mtf.t.value.trim()?mtf.t.value:null}).eq('id',m.id));dlg.close();reload()}});
+  if(window.wkg) wkg.onchange=()=>{const v=+String(wkg.value).replace(',','.');PE.wkg=v>0?v:null;PE.wkgSet=true;drawEditor()};
   view().querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{PE.tab=b.dataset.pt;drawEditor()});
   view().querySelectorAll('[data-onote]').forEach(b=>b.onclick=()=>{const [mid,o]=b.dataset.onote.split(':'),m=PE.meals.find(x=>x.id===mid),cur=(m.option_notes||{})[o]||'';
     dlg.innerHTML=`<form method="dialog" id="onf" class="grid"><h2 style="margin:0">Observações da Opção ${o}</h2><p class="meta" style="margin:0">Orientações para o paciente sobre esta opção (aparecem abaixo dos alimentos no app).</p>
