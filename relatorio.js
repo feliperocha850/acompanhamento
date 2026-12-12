@@ -1,21 +1,33 @@
 // Relatório nutricional: editor simples + impressão em PDF com assinatura e CRN
 // Usa globais: dlg, esc, notaClean (notas.js)
 const REL_ASSINATURA={nome:'João Felipe Rocha Barros',cargo:'Nutricionista',crn:'19100518'};
-function relatorioOpen(p){
+async function relatorioList(p){
+  const box=document.getElementById('rlist'); if(!box) return;
+  const rows=await q(sb.from('nutrition_reports').select('id,title,report_date,body_html').eq('patient_id',p.id).order('report_date',{ascending:false}).order('created_at',{ascending:false}));
+  box.innerHTML=rows.length?`<h3 style="margin:14px 0 4px">Relatórios emitidos</h3><div class="list">${rows.map(r=>`<div class="item"><div><div class="name" data-ro="${r.id}" style="cursor:pointer">${esc(r.title)}</div><div class="meta">${new Date(r.report_date+'T12:00').toLocaleDateString('pt-BR')}</div></div><div class="row"><button class="btn ghost" data-ro="${r.id}">Abrir</button><button class="btn ghost danger" data-rx="${r.id}">Excluir</button></div></div>`).join('')}</div>`:'';
+  box.querySelectorAll('[data-ro]').forEach(b=>b.onclick=()=>relatorioOpen(p,rows.find(r=>r.id===b.dataset.ro)));
+  box.querySelectorAll('[data-rx]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir este relatório? Não dá para desfazer.'))return;await q(sb.from('nutrition_reports').delete().eq('id',b.dataset.rx));toast('Relatório excluído');relatorioList(p)});
+}
+function relatorioOpen(p,rep){
   const hoje=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
   const BAR=[['bold','<b>N</b>','Negrito'],['italic','<i>I</i>','Itálico'],['underline','<u>S</u>','Sublinhado'],['h3','Título','Título'],['insertUnorderedList','• Lista','Lista'],['insertOrderedList','1. Lista','Lista numerada'],['undo','↶','Desfazer'],['redo','↷','Refazer']];
   dlg.innerHTML=`<form method="dialog" id="rf" style="min-width:min(780px,94vw)"><h2 style="margin:0 0 8px">Relatório nutricional · ${esc(p.full_name)}</h2>
-   <div class="row" style="gap:10px;margin-bottom:8px"><label class="f" style="flex:2">Título<input name="t" value="Relatório nutricional"></label><label class="f" style="width:160px">Data<input type="date" name="d" value="${hoje}"></label></div>
+   <div class="row" style="gap:10px;margin-bottom:8px"><label class="f" style="flex:2">Título<input name="t" value="${esc(rep?.title||'Relatório nutricional')}"></label><label class="f" style="width:160px">Data<input type="date" name="d" value="${rep?.report_date||hoje}"></label></div>
    <div class="nota-bar">${BAR.map(b=>`<button type="button" data-cmd="${b[0]}" title="${b[2]}">${b[1]}</button>`).join('')}</div>
-   <div class="nota-ed" id="rbody" contenteditable="true" spellcheck="true" style="min-height:300px;max-height:52vh;overflow:auto"><h3>Avaliação</h3><div><br></div><h3>Conduta nutricional</h3><div><br></div><h3>Orientações</h3><div><br></div></div>
+   <div class="nota-ed" id="rbody" contenteditable="true" spellcheck="true" style="min-height:300px;max-height:52vh;overflow:auto">${rep?notaClean(rep.body_html):'<h3>Avaliação</h3><div><br></div><h3>Conduta nutricional</h3><div><br></div><h3>Orientações</h3><div><br></div>'}</div>
    <p class="meta" style="margin:6px 0 0">O relatório sai com seu nome e CRN no rodapé. Na janela de impressão, escolha "Salvar como PDF".</p>
-   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" value="cancel" formnovalidate>Fechar</button><button class="btn gold" value="ok">Imprimir / salvar PDF</button></div></form>`;
+   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" value="cancel" formnovalidate>Fechar</button><button class="btn" value="save">${rep?'Salvar alterações':'Salvar'}</button>${rep?'<button class="btn" value="new">Salvar como novo</button>':''}<button class="btn gold" value="ok">Imprimir / salvar PDF</button></div></form>`;
   dlg.showModal();
   rf.querySelectorAll('[data-cmd]').forEach(b=>{b.addEventListener('mousedown',e=>e.preventDefault());
     b.onclick=()=>{rbody.focus(); const c=b.dataset.cmd; c==='h3'?document.execCommand('formatBlock',false,document.queryCommandValue('formatBlock').toLowerCase()==='h3'?'div':'h3'):document.execCommand(c,false,null)}});
   rbody.addEventListener('paste',e=>{e.preventDefault(); const h=e.clipboardData.getData('text/html'), tx=e.clipboardData.getData('text/plain');
     document.execCommand('insertHTML',false,h?notaClean(h):esc(tx).replace(/\n/g,'<br>'))});
-  rf.onsubmit=e=>{ if(e.submitter?.value!=='ok') return; e.preventDefault();
+  const persist=async asNew=>{const row={title:rf.t.value.trim()||'Relatório nutricional',report_date:rf.d.value||hoje,body_html:notaClean(rbody.innerHTML),updated_at:new Date().toISOString()};
+    if(rep&&!asNew) await q(sb.from('nutrition_reports').update(row).eq('id',rep.id)); else { const r=await q(sb.from('nutrition_reports').insert({...row,patient_id:p.id}).select('*').single()); rep=r }
+    relatorioList(p)};
+  rf.onsubmit=async e=>{ const v=e.submitter?.value; if(v==='cancel') return; e.preventDefault();
+    if(v==='save'||v==='new'){await persist(v==='new');toast('Relatório salvo');return}
+    try{await persist(false)}catch{toast('Não salvou o relatório, mas vou imprimir');}
     const dt=new Date(rf.d.value+'T12:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
     const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(rf.t.value)} - ${esc(p.full_name)}</title><style>
       @page{size:A4;margin:18mm 18mm 34mm}
