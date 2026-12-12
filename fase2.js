@@ -161,7 +161,7 @@ function drawEditor(){
 function bindEditor(){
   const {plan}=PE, pid=plan.id, reload=()=>planEditor(pid);
   bk.onclick=()=>plan.is_template?(tab='cardapios',render()):patientView(plan.patient_id);
-  if(!isT&&plan.patient_id&&typeof FORMULAS!=='undefined') q(sb.from('energy_assessments').select('formula,get,target_kcal,assessed_on').eq('patient_id',plan.patient_id).order('assessed_on',{ascending:false}).order('created_at',{ascending:false}).limit(1)).then(a=>{const e=a?.[0],el=document.getElementById('efm'); if(!el) return;
+  if(!plan.is_template&&plan.patient_id&&typeof FORMULAS!=='undefined') q(sb.from('energy_assessments').select('formula,get,target_kcal,assessed_on').eq('patient_id',plan.patient_id).order('assessed_on',{ascending:false}).order('created_at',{ascending:false}).limit(1)).then(a=>{const e=a?.[0],el=document.getElementById('efm'); if(!el) return;
     el.innerHTML=e?`<div class="meta" style="margin:10px 0">Fórmula salva do gasto: <b>${esc(FORMULAS.find(f=>f.id===e.formula)?.name||e.formula)}</b> · gasto ${fmt(e.get)} kcal · meta ${fmt(e.target_kcal)} kcal (calculado em ${new Date(e.assessed_on+'T12:00').toLocaleDateString('pt-BR')})</div>`:'<div class="meta" style="margin:10px 0">Nenhum cálculo de gasto salvo para este paciente.</div>'}).catch(()=>{});
   pname.onchange=async()=>{await q(sb.from('meal_plans').update({name:pname.value.trim()||plan.name}).eq('id',pid));toast('Nome salvo')};
   view().querySelectorAll('[data-wd]').forEach(b=>b.onclick=async()=>{const d=+b.dataset.wd,cur=new Set(plan.weekdays||[]);cur.has(d)?cur.delete(d):cur.add(d);
