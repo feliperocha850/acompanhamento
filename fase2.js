@@ -153,10 +153,42 @@ async function convertDialog(m){
   draw();
 }
 
+
+// ---------- Aba Nutrientes (macros e micros) ----------
+const MICROS=[['Fibras','g','fiber','min'],['Sódio','mg','sodium','max'],['Cálcio','mg','calcium'],['Ferro','mg','iron'],['Magnésio','mg','magnesium'],['Fósforo','mg','phosphorus'],['Potássio','mg','potassium'],['Zinco','mg','zinc'],['Cobre','mg','copper'],['Manganês','mg','manganese'],['Vitamina A (RAE)','µg','rae'],['Vitamina B1 (tiamina)','mg','thiamin'],['Vitamina B2 (riboflavina)','mg','riboflavin'],['Vitamina B3 (niacina)','mg','niacin'],['Vitamina B6 (piridoxina)','mg','pyridoxine'],['Vitamina C','mg','vitaminC'],['Colesterol','mg','cholesterol','max']];
+function driFor(sex,age){
+  const m=/^m/i.test(sex||''), o=age>=51, y=age<31;
+  return m?{fiber:o?30:38,sodium:2300,calcium:age>=71?1200:1000,iron:8,magnesium:y?400:420,phosphorus:700,potassium:3400,zinc:11,copper:.9,manganese:2.3,rae:900,thiamin:1.2,riboflavin:1.3,niacin:16,pyridoxine:o?1.7:1.3,vitaminC:90,cholesterol:300}
+   :{fiber:o?21:25,sodium:2300,calcium:o?1200:1000,iron:o?8:18,magnesium:y?310:320,phosphorus:700,potassium:2600,zinc:8,copper:.9,manganese:1.8,rae:700,thiamin:1.1,riboflavin:1.1,niacin:14,pyridoxine:o?1.5:1.3,vitaminC:75,cholesterol:300}}
+const _col=k=>k==='g'?'var(--green)':k==='y'?'#d9a521':'var(--red)';
+function nutTotals(){
+  const T={fiber:0,sodium:0},cov={micro:0,fib:0,kcal:0}; MICROS.forEach(([,,k])=>T[k]=T[k]||0);
+  for(const m of PE.meals){ const its=PE.items.filter(i=>i.meal_id===m.id); const opts=[...new Set(its.map(i=>i.option_no))].sort(); if(!opts.length) continue;
+    for(const i of its.filter(i=>i.option_no===opts[0])){ const f=i.foods, g=i.grams/100, kc=f.kcal*g; cov.kcal+=kc;
+      const ex=f.extra||{}; if(ex.calcium!=null||ex.iron!=null||ex.potassium!=null) cov.micro+=kc; if(f.fiber!=null) cov.fib+=kc;
+      for(const [,,k] of MICROS){ const v=(k==='fiber'||k==='sodium')?f[k]:ex[k]; if(v!=null&&!isNaN(+v)) T[k]+=(+v)*g } } }
+  return {T,cov}}
+function nutHtml(total){
+  const pat=PE.plan.patients, age=pat?.birth_date?Math.floor((Date.now()-new Date(pat.birth_date))/31557600000):35, dri=driFor(pat?.sex,age), tg=PE.plan;
+  const {T,cov}=nutTotals();
+  const bar=(lbl,v,ref,unit,mode,dec=0)=>{ const r=ref?v/ref:null; let c='g';
+    if(r==null) c='y'; else if(mode==='max') c=r<=1?'g':r<=1.2?'y':'r'; else if(mode==='macro') c=(r>=.9&&r<=1.1)?'g':(r>=.75&&r<=1.25)?'y':'r'; else c=r>=.9?'g':r>=.7?'y':'r';
+    return `<div class="tbar" style="margin:8px 0"><div class="row"><span>${lbl}</span><span class="spacer"></span><b>${fmt(v,dec)}${ref?` / ${mode==='max'?'máx. ':''}${fmt(ref,dec)}`:''} ${unit}</b>${r!=null?`<span class="meta" style="min-width:44px;text-align:right">${fmt(r*100)}%</span>`:''}</div>
+      <div class="track"><i style="width:${r==null?0:Math.min(100,r*100)}%;background:${_col(c)}"></i></div></div>`};
+  const pc=cov.kcal?cov.micro/cov.kcal*100:0, fc=cov.kcal?cov.fib/cov.kcal*100:0;
+  return `<div class="box" style="margin-top:6px"><h2 style="margin-top:0">Macronutrientes <small class="meta">(por dia, Opção 1 de cada refeição, contra a meta do plano)</small></h2>
+   ${bar('Energia',total.kcal,tg.target_kcal,'kcal','macro')}${bar('Proteína',total.p,tg.target_protein,'g','macro',1)}${bar('Carboidrato',total.c,tg.target_carbs,'g','macro',1)}${bar('Gordura',total.g,tg.target_fat,'g','macro',1)}
+   <p class="meta" style="margin:6px 0 0"><span style="color:var(--green)">●</span> dentro de ±10% da meta · <span style="color:#d9a521">●</span> até ±25% · <span style="color:var(--red)">●</span> fora disso${tg.target_kcal?'':' · defina as metas acima para ver as cores'}</p></div>
+  <div class="box" style="margin-top:12px"><h2 style="margin-top:0">Micronutrientes e fibras</h2>
+   <p class="meta" style="margin:0 0 8px">Referência: DRI (Institute of Medicine) para ${/^m/i.test(pat?.sex||'')?'homem':'mulher'} de ${age} anos${pat?.sex?'':' (sexo não cadastrado: usando mulher)'}. Sódio e colesterol são limites máximos.</p>
+   ${MICROS.map(([l,u,k,mode])=>bar(l,T[k],dri[k],u,mode||'min',(dri[k]<5?2:0))).join('')}
+   <p class="meta" style="margin:8px 0 0"><span style="color:var(--green)">●</span> atingiu 90% ou mais · <span style="color:#d9a521">●</span> 70 a 90% · <span style="color:var(--red)">●</span> abaixo de 70%</p>
+   <p class="meta" style="margin:6px 0 0;${pc<85?'color:var(--red)':''}">${fmt(pc)}% das calorias do plano vêm de alimentos com micronutrientes cadastrados (TACO ou alimentos próprios com micros). ${pc<85?'Os valores abaixo estão subestimados: alimentos das tabelas IBGE, receitas e alimentos próprios sem micros contam zero. ':''}Vitaminas B12, D, E, K e folato não estão nas tabelas e não aparecem aqui.</p></div>`}
+
 // ---------- Editor do plano ----------
 let PE=null; // estado do editor
 async function planEditor(planId){
-  const plan=await q(sb.from('meal_plans').select('*, patients(id,full_name,whatsapp,access_token)').eq('id',planId).single());
+  const plan=await q(sb.from('meal_plans').select('*, patients(id,full_name,whatsapp,access_token,sex,birth_date)').eq('id',planId).single());
   const meals=await q(sb.from('plan_meals').select('*').eq('plan_id',planId).order('position'));
   const mids=meals.map(m=>m.id);
   const items=mids.length?await q(sb.from('plan_items').select('*, foods(*)').in('meal_id',mids).order('option_no').order('position')):[];
@@ -216,7 +248,8 @@ function drawEditor(){
    ${bar('Energia',total.kcal,tg.target_kcal,'kcal')}${bar('Proteína',total.p,tg.target_protein,'g')}${bar('Carboidrato',total.c,tg.target_carbs,'g')}${bar('Gordura',total.g,tg.target_fat,'g')}</div>
    <div class="row meta" style="margin-top:10px">Metas: <input class="tg" data-t="target_kcal" value="${tg.target_kcal??''}" placeholder="kcal"><input class="tg" data-t="target_protein" value="${tg.target_protein??''}" placeholder="P g"><input class="tg" data-t="target_carbs" value="${tg.target_carbs??''}" placeholder="C g"><input class="tg" data-t="target_fat" value="${tg.target_fat??''}" placeholder="G g">
    <span>· Distribuição: P ${fmt(total.kcal?total.p*4/total.kcal*100:0)}% · C ${fmt(total.kcal?total.c*4/total.kcal*100:0)}% · G ${fmt(total.kcal?total.g*9/total.kcal*100:0)}% · Total conta a Opção 1 de cada refeição</span></div></div>
-  ${mealHtml}
+  <div class="row" style="gap:6px;margin:14px 0 6px"><button class="btn ${PE.tab==='nut'?'ghost':'gold'}" data-pt="ref">Refeições</button><button class="btn ${PE.tab==='nut'?'gold':'ghost'}" data-pt="nut">Nutrientes (macros e micros)</button></div>
+  ${PE.tab==='nut'?nutHtml(total):mealHtml}
   <h2>Suplementos</h2><div class="list">${sups.length?sups.map(s=>`<div class="item"><div><b>${esc(s.name)}</b>${s.dose?` · ${esc(s.dose)}`:''}<div class="meta">${esc(s.timing||'')}${s.notes?` · ${esc(s.notes)}`:''}</div></div><button class="btn ghost" data-rmsup="${s.id}">Remover</button></div>`).join(''):'<div class="empty">Nenhum suplemento.</div>'}</div>
   <form id="supf" class="row" style="margin-top:10px"><input name="name" placeholder="Suplemento (ex.: creatina)" required style="flex:2;min-width:180px"><input name="dose" placeholder="Dose (ex.: 3 g)" style="flex:1;min-width:110px"><input name="timing" placeholder="Quando tomar" style="flex:2;min-width:160px"><button class="btn">Adicionar</button></form>
   <h2>Orientações gerais</h2><textarea id="pnotes" placeholder="Aparecem no topo do plano do paciente">${esc(plan.notes||'')}</textarea>`;
@@ -271,6 +304,7 @@ function bindEditor(){
      <textarea name="t" style="min-height:260px">${esc(m.notes||'')}</textarea>
      <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
     dlg.showModal(); mtf.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();await q(sb.from('plan_meals').update({notes:mtf.t.value.trim()?mtf.t.value:null}).eq('id',m.id));dlg.close();reload()}});
+  view().querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{PE.tab=b.dataset.pt;drawEditor()});
   view().querySelectorAll('[data-lconv]').forEach(b=>b.onclick=()=>convertDialog(PE.meals.find(x=>x.id===b.dataset.lconv)));
   view().querySelectorAll('[data-rmi]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_items').delete().eq('id',b.dataset.rmi));reload()});
   view().querySelectorAll('[data-rmsub]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_item_substitutes').delete().eq('id',b.dataset.rmsub));reload()});
@@ -423,12 +457,15 @@ function foodForm(f,cb){
    <label class="f">kcal<input name="kcal" inputmode="decimal" required value="${f?.kcal??''}"></label><label class="f">Proteína (g)<input name="protein" inputmode="decimal" required value="${f?.protein??''}"></label>
    <label class="f">Carboidrato (g)<input name="carbs" inputmode="decimal" required value="${f?.carbs??''}"></label><label class="f">Gordura (g)<input name="fat" inputmode="decimal" required value="${f?.fat??''}"></label>
    <label class="f">Fibra (g)<input name="fiber" inputmode="decimal" value="${f?.fiber??''}"></label><label class="f">Sódio (mg)<input name="sodium" inputmode="decimal" value="${f?.sodium??''}"></label>
+   <details style="grid-column:1/-1"><summary class="meta" style="cursor:pointer;font-weight:700">Micronutrientes (opcional, por 100 g)</summary><div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:8px">
+   ${MICROS.filter(x=>x[2]!=='fiber'&&x[2]!=='sodium').map(([l,u,k])=>`<label class="f">${l} (${u})<input name="mx_${k}" inputmode="decimal" value="${f?.extra?.[k]??''}"></label>`).join('')}</div></details>
    <div class="row" style="grid-column:1/-1;justify-content:flex-end">${f?'<button type="button" class="btn ghost danger" id="fdel">Excluir</button><span class="spacer"></span>':''}<button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar alimento</button></div></form>`;
   dlg.showModal();
   const n=v=>v===''?null:+String(v).replace(',','.');
   if(f) fdel.onclick=async()=>{const {error}=await sb.from('foods').delete().eq('id',f.id); if(error){toast('Este alimento está em algum plano e não pode ser excluído');return} dlg.close();alimentos()};
   ff.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();const d=Object.fromEntries(new FormData(ff));
     const row={name:d.name.trim(),kcal:n(d.kcal),protein:n(d.protein),carbs:n(d.carbs),fat:n(d.fat),fiber:n(d.fiber),sodium:n(d.sodium)};
+    const ex={...(f?.extra||{})}; MICROS.forEach(([,,k])=>{ if(k==='fiber'||k==='sodium') return; const v=n(d['mx_'+k]??''); if(v==null) delete ex[k]; else ex[k]=v}); row.extra=ex;
     let saved; if(f) await q(sb.from('foods').update(row).eq('id',f.id)); else saved=await q(sb.from('foods').insert({...row,source:'proprio'}).select('*').single());
     dlg.close();toast('Alimento salvo'); if(cb&&saved) cb(saved); else alimentos()};
 }
