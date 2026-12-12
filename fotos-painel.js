@@ -39,7 +39,7 @@ async function photoSection(p){
         const {error}=await sb.storage.from('fotos').upload(path,blob,{contentType:'image/jpeg'}); if(error) throw error; done.push({pose:i.dataset.fp,path})}
       const kg=(box.querySelector('#fpkg').value||'').replace(',','.').trim();
       const s=await q(sb.from('photo_sessions').insert({patient_id:p.id,taken_on:box.querySelector('#fpd').value||today,source:'coach',weight_kg:kg?+kg:null,seen_at:new Date().toISOString()}).select('id').single());
-      await q(sb.from('photos').insert(done.map(d=>({session_id:s.id,...d}))));
+      try{await q(sb.from('photos').insert(done.map(d=>({session_id:s.id,...d}))))}catch(e){await sb.from('photo_sessions').delete().eq('id',s.id); throw e}
       toast('Fotos salvas.'); photoSection(p);
     }catch(err){ if(done.length) sb.storage.from('fotos').remove(done.map(d=>d.path));
       toast('Não foi possível salvar as fotos: '+(err.message||err)); b.disabled=false; b.textContent='Salvar fotos'}};
