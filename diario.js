@@ -4,7 +4,12 @@ const L=ml=>`${(ml/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})} L`;
 const spDay=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
 function dayLabel(k){const t=spDay(Date.now()), y=spDay(Date.now()-864e5);
   return k===t?'Hoje':k===y?'Ontem':new Date(k+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}
-function shrink(file,max=1280){return new Promise((ok,bad)=>{const img=new Image(),u=URL.createObjectURL(file);
+async function shrink(file,max=1280){
+  try{return await shrink0(file,max)}catch(e){
+    if(window.createImageBitmap){const bm=await createImageBitmap(file); const s=Math.min(1,max/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);
+      c.getContext('2d').drawImage(bm,0,0,c.width,c.height); return await new Promise((ok,bad)=>c.toBlob(b=>b?ok(b):bad(new Error('imagem')),'image/jpeg',0.82))}
+    throw e}}
+function shrink0(file,max=1280){return new Promise((ok,bad)=>{const img=new Image(),u=URL.createObjectURL(file);
   img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):bad(new Error('imagem')),'image/jpeg',0.82)};
   img.onerror=()=>{URL.revokeObjectURL(u);bad(new Error('Não consegui ler esta imagem.'))};img.src=u})}
@@ -73,5 +78,5 @@ async function diarySave(){
     const {error}=await sb.rpc('patient_diary_add',{p_token:token,p_meal:dmeal.value,p_description:desc,p_photo_path:path,p_eaten_at:d.toISOString()}); if(error) throw error;
     if(diPhoto) URL.revokeObjectURL(diPhoto.url); diPhoto=null; ddesc.value=''; diForm={}; await diaryMount(); const t=document.getElementById('dtime'); if(t){const n=new Date(); t.value=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`}
   }catch(e){ if(path) fnDiario({action:'remove',path}).catch(()=>{});
-    derr.textContent='Não foi possível salvar. Verifique sua internet e tente de novo.'; dsave.disabled=false; dsave.textContent='Salvar no diário'}
+    derr.textContent='Não foi possível salvar'+(diPhoto?' a foto':'')+': '+String((e&&(e.message||e.error))||e).slice(0,120)+'. Verifique sua internet e tente de novo.'; dsave.disabled=false; dsave.textContent='Salvar no diário'}
 }
