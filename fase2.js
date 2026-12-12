@@ -224,7 +224,7 @@ function drawEditor(){
       ${opts.length>1?`<button class="otab rm" data-rmopt="${cur}">Remover opção ${cur}</button>`:''}</div>
      ${(!its.length&&m.notes)?'':`<table class="items"><thead><tr><th>Alimento</th><th>Quantidade</th><th class="num">kcal</th><th class="num">P</th><th class="num">C</th><th class="num">G</th><th></th></tr></thead><tbody>
      ${shown.map(i=>{const n=nutr(i.foods,i.grams); const ss=subs.filter(s=>s.item_id===i.id);
-       return `<tr data-i="${i.id}"><td><div class="fname">${esc(i.foods.name)}</div>
+       return `<tr data-i="${i.id}"><td><div class="fname">${esc(i.display_name||i.foods.name)}</div>
          <div class="subs">${ss.map(s=>`<span class="chip" title="${fmt(nutr(s.foods,s.grams).kcal)} kcal">ou ${esc(s.foods.name)} · ${qtyLabel(s)} <button data-rmsub="${s.id}" aria-label="Remover substituição">×</button></span>`).join('')}
          <button class="linkbtn" data-addsub="${i.id}">+ substituição</button></div>
          ${i.notes?`<div class="meta">${esc(i.notes)}</div>`:''}</td>
@@ -336,6 +336,8 @@ function drawEditorWithEmpty(mid,opt){
 function qtyDialog(it,table){
   const f=it.foods, ms=PE.measures.filter(m=>m.food_id===it.food_id);
   dlg.innerHTML=`<form method="dialog" id="qd" class="grid"><h2 style="margin:0">${esc(f.name)}</h2>
+   <label class="f">Nome que aparece no plano e para o paciente<input name="dname" value="${esc(it.display_name||f.name)}" placeholder="${esc(f.name)}"></label>
+   <p class="meta" style="margin:-4px 0 4px">Pode tirar a marca (ex.: "Pão integral") para o paciente escolher a que preferir. Os valores nutricionais continuam os do alimento escolhido.</p>
    <div class="row"><label class="f" style="flex:1">Quantidade<input name="qty" inputmode="decimal" value="${it.measure_id?fmt(it.measure_qty,2):fmt(it.grams)}"></label>
    <label class="f" style="flex:2">Unidade<select name="unit"><option value="">gramas (g)</option>${ms.map(m=>`<option value="${m.id}" ${m.id===it.measure_id?'selected':''}>${esc(m.name)} (${fmt(m.grams,1)} g)</option>`).join('')}<option value="__new">+ nova medida caseira…</option></select></label></div>
    <div class="row" id="nm" hidden><input name="mname" placeholder="Nome (ex.: colher de sopa cheia)" style="flex:2"><input name="mgrams" inputmode="decimal" placeholder="g por unidade" style="flex:1"></div>
@@ -361,7 +363,7 @@ function qtyDialog(it,table){
     if(mid==='__new'){const g=+fm.mgrams.value.replace(',','.');if(!fm.mname.value.trim()||!(g>0)){toast('Preencha nome e gramas da medida');return}
       const m=await q(sb.from('food_measures').upsert({food_id:it.food_id,name:fm.mname.value.trim(),grams:g},{onConflict:'owner_id,food_id,name'}).select().single()); mid=m.id; PE.measures.push(m)}
     const grams=R(mid?qn*measureOf(mid).grams:qn,1);
-    await q(sb.from(table).update({grams,measure_id:mid,measure_qty:mid?qn:null}).eq('id',it.id));
+    const dn=fm.dname.value.trim(); await q(sb.from(table).update({grams,measure_id:mid,measure_qty:mid?qn:null,display_name:(dn&&dn!==f.name)?dn:null}).eq('id',it.id));
     dlg.close(); planEditor(PE.plan.id)};
 }
 
@@ -426,7 +428,7 @@ function printPlan(){
   const {plan,meals,items,subs,sups}=PE;
   const w=window.open('','_blank'); if(!w){toast('Permita pop-ups para imprimir');return}
   const body=meals.map(m=>{const its=items.filter(i=>i.meal_id===m.id); const opts=[...new Set(its.map(i=>i.option_no))].sort();
-    return `<section><h2>${esc(m.name)}${m.time_hint?` <small>${esc(m.time_hint)}</small>`:''}</h2>${opts.map(o=>`${opts.length>1?`<h3>Opção ${o}</h3>`:''}<ul>${its.filter(i=>i.option_no===o).map(i=>`<li><b>${esc(i.foods.name)}</b> — ${qtyLabel(i)}${i.notes?` <em>(${esc(i.notes)})</em>`:''}${subs.filter(s=>s.item_id===i.id).map(s=>`<div class="sub">ou ${esc(s.foods.name)} — ${qtyLabel(s)}</div>`).join('')}</li>`).join('')}</ul>`).join('')}${m.notes?(its.length?`<p class="n">${esc(m.notes)}</p>`:mealTextHtml(m.notes)):''}</section>`}).join('');
+    return `<section><h2>${esc(m.name)}${m.time_hint?` <small>${esc(m.time_hint)}</small>`:''}</h2>${opts.map(o=>`${opts.length>1?`<h3>Opção ${o}</h3>`:''}<ul>${its.filter(i=>i.option_no===o).map(i=>`<li><b>${esc(i.display_name||i.foods.name)}</b> — ${qtyLabel(i)}${i.notes?` <em>(${esc(i.notes)})</em>`:''}${subs.filter(s=>s.item_id===i.id).map(s=>`<div class="sub">ou ${esc(s.foods.name)} — ${qtyLabel(s)}</div>`).join('')}</li>`).join('')}</ul>`).join('')}${m.notes?(its.length?`<p class="n">${esc(m.notes)}</p>`:mealTextHtml(m.notes)):''}</section>`}).join('');
   w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(plan.name)}</title><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
    <style>body{font:12pt/1.5 Manrope,sans-serif;color:#111;max-width:720px;margin:28px auto;padding:0 20px}h1{font:600 28pt "Barlow Condensed",sans-serif;margin:0}h2{font:600 17pt "Barlow Condensed",sans-serif;border-bottom:1px solid #c9a45c;padding-bottom:4px;margin:22px 0 8px}h2 small{font:11pt Manrope;color:#777}h3{font-size:11pt;color:#8a6d2f;margin:10px 0 4px}ul{margin:0;padding-left:18px}li{margin:4px 0}.sub{color:#555;font-size:11pt;margin-left:10px}.n,.or{color:#444}.top{display:flex;justify-content:space-between;align-items:end;border-bottom:2px solid #111;padding-bottom:10px}section{break-inside:avoid}</style></head><body>
    <div class="top"><div><div style="color:#8a6d2f;font-weight:700">Felipe Rocha Nutrição</div><h1>${esc(plan.name)}</h1></div><div>${plan.patients?esc(plan.patients.full_name):''}</div></div>
