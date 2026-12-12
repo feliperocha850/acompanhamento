@@ -23,6 +23,8 @@ function foodPicker(onPick,placeholder='Buscar alimento (ex.: arroz, frango, ban
       list.hidden=false;
       list.querySelectorAll('button').forEach(b=>b.onclick=()=>{list.hidden=true;inp.value='';onPick(res[+b.dataset.k])});
     },220)};
+  if(typeof foodForm==='function'){const nb=document.createElement('button');nb.type='button';nb.className='linkbtn';nb.textContent='+ Cadastrar alimento que não está nas tabelas';nb.style.marginTop='4px';
+    nb.onclick=()=>{const prev=dlg.open?dlg.innerHTML:null; foodForm(null,f=>{onPick(f)})}; wrap.append(nb)}
   inp.oninput=run;
   src.onchange=()=>{FOOD_SRC=src.value; try{localStorage.setItem('foodSrc',FOOD_SRC)}catch{} run()};
   inp.onkeydown=e=>{if(e.key==='Escape')list.hidden=true};
@@ -89,7 +91,66 @@ function mealTextHtml(t,mid){
   const block=arr=>arr.filter(([l])=>l.trim()).map(li).join('').replace(/(<li[^>]*>.*?<\/li>)+/gs,m=>`<ul style="margin:6px 0;padding-left:20px">${m}</ul>`);
   const idx=lines.map((l,k)=>[l,k]), main=sIdx<0?idx:idx.slice(0,sIdx), subs=sIdx<0?[]:idx.slice(sIdx+1);
   return `<div class="mtxt">${block(main)}${subs.some(([l])=>l.trim())?`<details style="margin-top:10px"><summary class="meta" style="cursor:pointer;font-weight:700">Refeições substitutas</summary>${block(subs)}</details>`:''}
-   ${mid?`<p style="margin:10px 0 0"><button type="button" class="btn ghost sm" data-ltxt="${mid}">Editar texto da refeição</button></p>`:''}</div>`}
+   ${mid?`<p style="margin:10px 0 0"><button type="button" class="btn gold sm" data-lconv="${mid}">Converter em alimentos (calcular kcal)</button> <button type="button" class="btn ghost sm" data-ltxt="${mid}">Editar texto da refeição</button></p>`:''}</div>`}
+
+
+// ---------- Converter refeição em texto (Dietbox) em alimentos ----------
+const _nz=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const _num=v=>+String(v).replace(',','.');
+function parseMealText(txt){
+  const lines=String(txt||'').split('\n').map(l=>l.trim()), out={opts:{},obs:[]}; let opt=1, sub=false;
+  for(const l of lines){ if(!l) continue;
+    if(/^Refeições substitutas:?$/i.test(l)){sub=true; opt=2; continue}
+    const mo=l.match(/^[—-]?\s*Opção\s*(\d+)/i); if(mo){opt=+mo[1]+1; sub=true; continue}
+    if(/^Observação:/i.test(l)){out.obs.push({opt,l}); continue}
+    (out.opts[opt]=out.opts[opt]||[]).push(l)}
+  return out}
+function parseAlt(a){
+  a=a.replace(/\s+/g,' ').trim().replace(/[.;]+$/,'');
+  const i=a.indexOf(' ('); const name=(i>0?a.slice(0,i):a).replace(/[®™]/g,'').trim(); const rest=i>0?a.slice(i+2).replace(/\)+\s*$/,''):'';
+  let grams=null,count=null,unit='';
+  const mg=a.match(/(\d+(?:[.,]\d+)?)\s*(?:g|gr|gramas?)\b/i), ml=a.match(/(\d+(?:[.,]\d+)?)\s*ml\b/i);
+  if(mg) grams=_num(mg[1]); else if(ml) grams=_num(ml[1]);
+  const mc=rest.match(/^(\d+(?:[.,]\d+)?)\s*([^\d(-]*)/); if(mc){count=_num(mc[1]);unit=_nz(mc[2]).replace(/[^a-z ]/g,'').trim()}
+  return {orig:a,name,grams,count,unit}}
+function pickMeasure(ms,unit){ if(!unit) return ms.find(m=>/unidade|^1 /i.test(m.name))||null;
+  const u=unit.replace(/s$/,'').replace(/\b(cheia|rasa|pequena|media|grande|de)\b/g,'').replace(/\s+/g,' ').trim();
+  return ms.find(m=>_nz(m.name).includes(unit))||ms.find(m=>u&&_nz(m.name).includes(u))||null}
+async function convertDialog(m){
+  dlg.innerHTML=`<div style="min-width:min(760px,92vw)"><h2 style="margin:0">${esc(m.name)}</h2><p class="meta">Lendo a refeição e procurando cada alimento nas tabelas…</p></div>`; dlg.showModal();
+  const P=parseMealText(m.notes), rows=[];
+  for(const [o,ls] of Object.entries(P.opts)) for(const l of ls){ l.split(/\s+ou\s+/i).forEach((a,k)=>{ if(a.trim()) rows.push({opt:+o,sub:k>0,...parseAlt(a)}) }) }
+  await Promise.all(rows.map(async r=>{const qn=r.name.replace(/\s*\(.*$/,'').slice(0,60); const {data}=await sb.rpc('search_foods',{p_q:qn.length>=2?qn:r.name,p_limit:6,p_source:null}); r.cand=data||[]; r.food=r.cand[0]||null}));
+  const ids=[...new Set(rows.flatMap(r=>r.cand.map(c=>c.id)))];
+  const meas=ids.length?await q(sb.from('food_measures').select('*').in('food_id',ids)):[];
+  const gOf=r=>{ if(!r.food) return null; if(r.grams!=null) return r.grams; if(r.count==null) return null;
+    const mm=pickMeasure(meas.filter(x=>x.food_id===r.food.id),r.unit); return mm?Math.round(r.count*mm.grams*10)/10:null};
+  rows.forEach(r=>{r.g=gOf(r)});
+  const draw=()=>{
+    dlg.innerHTML=`<form method="dialog" id="cv" style="min-width:min(820px,94vw)"><h2 style="margin:0 0 4px">${esc(m.name)} · converter em alimentos</h2>
+     <p class="meta" style="margin:0 0 8px">Confira o alimento encontrado e os gramas de cada linha. "ou" vira substituição do alimento de cima. Linhas ignoradas continuam no texto da refeição.</p>
+     <div style="max-height:56vh;overflow:auto"><table class="items"><thead><tr><th>Texto original</th><th>Alimento</th><th>g</th><th class="num">kcal</th></tr></thead><tbody>
+     ${rows.map((r,i)=>{const n=r.food&&r.g?nutr(r.food,r.g):null;return `<tr><td style="font-size:13px">${r.opt>1?`<span class="meta">Opção ${r.opt}${r.sub?' · ou':''}</span><br>`:r.sub?'<span class="meta">ou</span><br>':''}${esc(r.orig)}</td>
+      <td><select data-f="${i}" style="max-width:260px"><option value="">— ignorar —</option>${r.cand.map(c=>`<option value="${c.id}" ${r.food&&c.id===r.food.id?'selected':''}>${esc(c.name)} (${SRC_LBL[c.source]||''}, ${fmt(c.kcal)} kcal)</option>`).join('')}</select> <button type="button" class="linkbtn" data-s="${i}">buscar outro</button></td>
+      <td><input data-g="${i}" inputmode="decimal" value="${r.g??''}" placeholder="?" style="width:70px"></td><td class="num">${n?fmt(n.kcal):'—'}</td></tr>`}).join('')}</tbody></table></div>
+     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Converter</button></div></form>`;
+    cv.querySelectorAll('[data-f]').forEach(sl=>sl.onchange=()=>{const r=rows[+sl.dataset.f]; r.food=r.cand.find(c=>String(c.id)===sl.value)||null; r.g=gOf(r)??r.g; draw()});
+    cv.querySelectorAll('[data-g]').forEach(inp=>inp.onchange=()=>{rows[+inp.dataset.g].g=inp.value.trim()===''?null:_num(inp.value); draw()});
+    cv.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const r=rows[+b.dataset.s]; const box=document.createElement('div'); b.parentElement.append(box);
+      box.append(foodPicker(async f=>{r.cand=[f,...r.cand.filter(c=>c.id!==f.id)]; r.food=f; const ms=await q(sb.from('food_measures').select('*').eq('food_id',f.id)); meas.push(...ms); r.g=gOf(r)??r.g; draw()},'Buscar alimento'))});
+    cv.onsubmit=async e=>{if(e.submitter?.value!=='ok')return; e.preventDefault();
+      const ok=rows.filter(r=>r.food&&r.g>0), bad=rows.filter(r=>!(r.food&&r.g>0));
+      if(!ok.length){toast('Nenhuma linha com alimento e gramas');return}
+      const pos={}; let last=null, lastOpt=null;
+      for(const r of rows){ if(!(r.food&&r.g>0)) continue;
+        if(r.sub&&last&&lastOpt===r.opt){ await q(sb.from('plan_item_substitutes').insert({item_id:last,position:99,food_id:r.food.id,grams:r.g})) }
+        else { pos[r.opt]=(pos[r.opt]||0)+1; const it=await q(sb.from('plan_items').insert({meal_id:m.id,option_no:r.opt,position:pos[r.opt],food_id:r.food.id,grams:r.g}).select('id').single()); last=it.id; lastOpt=r.opt } }
+      const keep=[...bad.map(r=>r.orig),...P.obs.map(o=>o.l)].join('\n');
+      await q(sb.from('plan_meals').update({notes:keep||null}).eq('id',m.id));
+      dlg.close(); toast(`${ok.length} alimentos criados${bad.length?` · ${bad.length} linhas ficaram no texto`:''}`); planEditor(PE.plan.id)};
+  };
+  draw();
+}
 
 // ---------- Editor do plano ----------
 let PE=null; // estado do editor
@@ -209,6 +270,7 @@ function bindEditor(){
      <textarea name="t" style="min-height:260px">${esc(m.notes||'')}</textarea>
      <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
     dlg.showModal(); mtf.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();await q(sb.from('plan_meals').update({notes:mtf.t.value.trim()?mtf.t.value:null}).eq('id',m.id));dlg.close();reload()}});
+  view().querySelectorAll('[data-lconv]').forEach(b=>b.onclick=()=>convertDialog(PE.meals.find(x=>x.id===b.dataset.lconv)));
   view().querySelectorAll('[data-rmi]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_items').delete().eq('id',b.dataset.rmi));reload()});
   view().querySelectorAll('[data-rmsub]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_item_substitutes').delete().eq('id',b.dataset.rmsub));reload()});
   view().querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>qtyDialog(PE.items.find(i=>i.id===b.dataset.qty),'plan_items'));
@@ -353,7 +415,7 @@ async function alimentos(){
     tqr.innerHTML=`<div class="box" style="margin-top:10px"><b>${esc(f.name)}</b> <span class="meta">${SRC_LBL[f.source]||''} · ${esc(f.category||'')}</span><p class="meta">Por 100 g: ${fmt(f.kcal)} kcal · P ${fmt(f.protein,1)} g · C ${fmt(f.carbs,1)} g · G ${fmt(f.fat,1)} g${f.fiber!=null?` · fibra ${fmt(f.fiber,1)} g`:''}${f.sodium!=null?` · sódio ${fmt(f.sodium)} mg`:''}</p>
      <p class="meta">Medidas caseiras: ${ms.length?ms.map(m=>`${esc(m.name)} = ${fmt(m.grams,1)} g`).join(' · '):'nenhuma (cadastre ao usar no plano)'}</p></div>`}));
 }
-function foodForm(f){
+function foodForm(f,cb){
   dlg.innerHTML=`<form method="dialog" id="ff" class="grid" style="grid-template-columns:repeat(4,1fr)"><h2 style="grid-column:1/-1;margin:0">${f?'Editar alimento':'Cadastrar alimento'}</h2>
    <label class="f" style="grid-column:1/-1">Nome<input name="name" required value="${esc(f?.name)}" placeholder="Whey protein concentrado (marca)"></label>
    <p class="meta" style="grid-column:1/-1;margin:0">Valores por 100 g (no rótulo, use a coluna de 100 g ou converta a porção).</p>
@@ -366,8 +428,8 @@ function foodForm(f){
   if(f) fdel.onclick=async()=>{const {error}=await sb.from('foods').delete().eq('id',f.id); if(error){toast('Este alimento está em algum plano e não pode ser excluído');return} dlg.close();alimentos()};
   ff.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();const d=Object.fromEntries(new FormData(ff));
     const row={name:d.name.trim(),kcal:n(d.kcal),protein:n(d.protein),carbs:n(d.carbs),fat:n(d.fat),fiber:n(d.fiber),sodium:n(d.sodium)};
-    if(f) await q(sb.from('foods').update(row).eq('id',f.id)); else await q(sb.from('foods').insert({...row,source:'proprio'}));
-    dlg.close();toast('Alimento salvo');alimentos()};
+    let saved; if(f) await q(sb.from('foods').update(row).eq('id',f.id)); else saved=await q(sb.from('foods').insert({...row,source:'proprio'}).select('*').single());
+    dlg.close();toast('Alimento salvo'); if(cb&&saved) cb(saved); else alimentos()};
 }
 
 // ---------- Lista de compras (a partir do plano) ----------
