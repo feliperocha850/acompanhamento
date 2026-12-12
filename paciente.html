@@ -104,7 +104,7 @@ h1,h2,.prompt{letter-spacing:.01em}
 <script src="graficos.js?v=202612111330"></script>
 <script>
 const sb=supabase.createClient('https://pqhhqymvqijwqgdgudvk.supabase.co','sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC',{auth:{persistSession:false}});
-const APP_V='202612111445';
+const APP_V='202612121045';
 (async()=>{try{ if(!navigator.onLine) return;
   const chk=async()=>{const t=await (await fetch('paciente.html?chk='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_V='(\d+)'/);
     if(m&&m[1]!==APP_V){const k='apv_try';if(sessionStorage.getItem(k)===m[1])return;sessionStorage.setItem(k,m[1]);const u=new URL(location.href);u.searchParams.set('_v',m[1]);location.replace(u.toString())}};
@@ -178,7 +178,7 @@ function ckDraw(){const box=document.getElementById('ckBox');if(!box)return;
   if(CK.score.length) specs.push({title:'Pontuação da análise',unit:'pts',dec:0,min:0,max:100,ticks:[0,25,50,75,100],goodUp:true,pts:CK.score.map(x=>({t:T(x),y:+x.y}))});
   CK.series.forEach(s=>specs.push({title:s.title,unit:s.type==='scale'?'':(s.unit||(s.type==='single_choice'?'pts':'')),dec:s.type==='scale'||s.type==='single_choice'?0:1,
     ...(s.type==='scale'?{min:1,max:5,ticks:[1,2,3,4,5]}:s.type==='single_choice'?{min:0,max:100,ticks:[0,50,100]}:{}),pts:s.pts.map(x=>({t:T(x),y:+x.y})).filter(x=>!/peso/i.test(s.title)||(x.y>=20&&x.y<=400))}));
-  if(!specs.length){box.innerHTML='<p class="empty">Seu histórico aparece aqui depois do primeira análise respondida.</p>';return}
+  if(!specs.length){box.innerHTML='<p class="empty">Seu histórico aparece aqui depois da primeira análise respondida.</p>';return}
   box.className='egrid'; eliteEvolution(box,specs,{cols:1})}
 async function avMount(){const {data}=await sb.rpc('patient_assessment',{p_token:token});AV=data?.rows||[];draw()}
 const nf=(x,d=1)=>x==null||x===''?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:d});
