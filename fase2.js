@@ -238,7 +238,7 @@ function drawEditor(){
     const st=shown.reduce((a,i)=>addN(a,nutr(i.foods,i.grams)),ZERO);
     return `<section class="meal" data-m="${m.id}">
      <div class="meal-h"><input class="mn" value="${esc(m.name)}" aria-label="Nome da refeição"><input class="mt" value="${esc(m.time_hint||'')}" placeholder="horário" aria-label="Horário">
-      <span class="spacer"></span><span class="meta">${fmt(st.kcal)} kcal · P ${fmt(st.p)} · C ${fmt(st.c)} · G ${fmt(st.g)}</span>
+      <span class="spacer"></span><span class="meta" style="text-align:right;line-height:1.35">${cur!==opts[0]?`<span style="display:block;opacity:.75">Opção ${opts[0]} (referência): ${fmt(mt.kcal)} kcal · P ${fmt(mt.p)} · C ${fmt(mt.c)} · G ${fmt(mt.g)}</span>`:''}<span style="display:block">${fmt(st.kcal)} kcal · P ${fmt(st.p)} · C ${fmt(st.c)} · G ${fmt(st.g)}${cur!==opts[0]?(()=>{const d=st.kcal-mt.kcal;return ` <b style="color:${Math.abs(d)<=Math.max(10,mt.kcal*.1)?'var(--green)':Math.abs(d)<=Math.max(20,mt.kcal*.25)?'#d9a521':'var(--red)'}">(${d>0?'+':''}${fmt(d)} kcal)</b>`})():''}</span></span>
       <button class="btn ghost sm" data-mmenu="${m.id}" aria-label="Mais ações">⋯</button></div>
      <div class="opts-tabs">${opts.map(o=>`<button class="otab" aria-current="${o===cur}" data-o="${o}">Opção ${o}</button>`).join('')}<button class="otab add" data-newopt="${Math.max(...opts)+1}">+ Opção</button>
       ${opts.length>1?`<button class="otab rm" data-rmopt="${cur}">Remover opção ${cur}</button>`:''}</div>
@@ -270,7 +270,7 @@ function drawEditor(){
    <div class="row meta" style="margin-top:10px">Metas: <input class="tg" data-t="target_kcal" value="${tg.target_kcal??''}" placeholder="kcal"><input class="tg" data-t="target_protein" value="${tg.target_protein??''}" placeholder="P g"><input class="tg" data-t="target_carbs" value="${tg.target_carbs??''}" placeholder="C g"><input class="tg" data-t="target_fat" value="${tg.target_fat??''}" placeholder="G g">
    <span>· Distribuição: P ${fmt(total.kcal?total.p*4/total.kcal*100:0)}% · C ${fmt(total.kcal?total.c*4/total.kcal*100:0)}% · G ${fmt(total.kcal?total.g*9/total.kcal*100:0)}% · Total conta a Opção 1 de cada refeição</span></div></div>
   <div class="row" style="gap:6px;margin:14px 0 6px"><button class="btn ${PE.tab==='nut'?'ghost':'gold'}" data-pt="ref">Refeições</button><button class="btn ${PE.tab==='nut'?'gold':'ghost'}" data-pt="nut">Nutrientes (macros e micros)</button></div>
-  ${PE.tab==='nut'?nutHtml(total):cmpHtml()+mealHtml}
+  ${PE.tab==='nut'?nutHtml(total):mealHtml}
   <h2>Suplementos</h2><div class="list">${sups.length?sups.map(s=>`<div class="item"><div><b>${esc(s.name)}</b>${s.dose?` · ${esc(s.dose)}`:''}<div class="meta">${esc(s.timing||'')}${s.notes?` · ${esc(s.notes)}`:''}</div></div><button class="btn ghost" data-rmsup="${s.id}">Remover</button></div>`).join(''):'<div class="empty">Nenhum suplemento.</div>'}</div>
   <form id="supf" class="row" style="margin-top:10px"><input name="name" placeholder="Suplemento (ex.: creatina)" required style="flex:2;min-width:180px"><input name="dose" placeholder="Dose (ex.: 3 g)" style="flex:1;min-width:110px"><input name="timing" placeholder="Quando tomar" style="flex:2;min-width:160px"><button class="btn">Adicionar</button></form>
   <h2>Orientações gerais</h2><textarea id="pnotes" placeholder="Aparecem no topo do plano do paciente">${esc(plan.notes||'')}</textarea>`;
