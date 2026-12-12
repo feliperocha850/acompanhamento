@@ -295,7 +295,16 @@ function bindEditor(){
   });
   const saveMealText=async(mid,txt)=>{await q(sb.from('plan_meals').update({notes:txt.trim()?txt:null}).eq('id',mid));reload()};
   view().querySelectorAll('[data-ledit]').forEach(b=>b.onclick=()=>{const [mid,k]=b.dataset.ledit.split(':'),m=PE.meals.find(x=>x.id===mid),ls=(m.notes||'').split('\n');
-    const n=prompt('Editar esta linha',ls[+k]);if(n===null)return;ls[+k]=n.trim();saveMealText(mid,ls.join('\n'))});
+    const g0=(ls[+k].match(/(\d+(?:[.,]\d+)?)\s*g\b/i)||[])[1]; let food=null;
+    dlg.innerHTML=`<form method="dialog" id="le" class="grid" style="min-width:min(640px,92vw)"><h2 style="margin:0">Editar linha</h2>
+     <label class="f">Texto da linha<input name="t" value="${esc(ls[+k])}"></label>
+     <div class="meta">Para trocar o alimento, busque nas tabelas ou nos seus alimentos, informe os gramas e o texto é atualizado:</div>
+     <div id="lpk"></div><div class="row"><label class="f" style="width:120px">Gramas<input name="g" inputmode="decimal" value="${g0?g0.replace(',','.'):''}" placeholder="g"></label><span class="meta" id="lpv"></span></div>
+     <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
+    dlg.showModal();
+    const upd=()=>{const g=_num(le.g.value)||0; if(food){le.t.value=`${food.name} (${g||100}g)`; lpv.textContent=g?`${fmt(nutr(food,g).kcal)} kcal · P ${fmt(nutr(food,g).p,1)} · C ${fmt(nutr(food,g).c,1)} · G ${fmt(nutr(food,g).g,1)}`:''}};
+    lpk.append(foodPicker(f=>{food=f; if(!le.g.value) le.g.value='100'; upd()},'Buscar alimento para trocar')); le.g.oninput=upd;
+    le.onsubmit=e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();ls[+k]=le.t.value.trim();dlg.close();saveMealText(mid,ls.join('\n'))}});
   view().querySelectorAll('[data-ldel]').forEach(b=>b.onclick=()=>{const [mid,k]=b.dataset.ldel.split(':'),m=PE.meals.find(x=>x.id===mid),ls=(m.notes||'').split('\n');
     if(!confirm('Excluir esta linha da refeição?\n\n'+ls[+k]))return;ls.splice(+k,1);saveMealText(mid,ls.join('\n'))});
   view().querySelectorAll('[data-ltxt]').forEach(b=>b.onclick=()=>{const m=PE.meals.find(x=>x.id===b.dataset.ltxt);
