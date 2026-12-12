@@ -451,6 +451,7 @@ async function serviceForm(p,services,rec){
   ${services.length?`<label class="f" style="grid-column:1/-1">Plano<select name="sid">${services.map(s=>`<option value="${s.id}" ${rec&&rec.service_id===s.id?'selected':''}>${esc(s.name)} · ${s.duration_days} dias</option>`).join('')}</select></label>`:
    `<label class="f">Nome do plano<input name="sname" required placeholder="Elite trimestral"></label><label class="f">Duração (dias)<input name="sdays" type="number" required value="90"></label><label class="f">Preço<input name="sprice" type="number" step="0.01" required></label>`}
   <label class="f">Início<input type="date" name="start" value="${rec?rec.starts_on:today}" required></label>
+  ${rec?`<label class="f" style="grid-column:1/-1">Nome do plano <span class="meta">(editar altera o nome para todos os pacientes que têm este plano)</span><input name="rname" value="${esc(services.find(x=>x.id===rec.service_id)?.name||rec.services?.name||'')}"></label>`:''}
   ${rec?`<label class="f">Término<input type="date" name="endd" value="${rec.ends_on}" required></label>`:''}
   <label class="f">Valor pago<input type="number" step="0.01" name="paid" value="${rec?.amount_paid??''}"></label>
   <label class="f">Forma de pagamento<input name="method" placeholder="Pix, cartão…" value="${esc(rec?.payment_method||'')}"></label>
@@ -459,7 +460,8 @@ async function serviceForm(p,services,rec){
   sf.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();const f=Object.fromEntries(new FormData(sf));
     let s=services.find(x=>x.id===f.sid);
     if(!s) s=await q(sb.from('services').insert({name:f.sname,duration_days:+f.sdays,price:+f.sprice}).select().single());
-    if(rec){await q(sb.from('patient_services').update({service_id:s.id,starts_on:f.start,ends_on:f.endd,amount_paid:f.paid===''?null:+f.paid,payment_method:f.method||null}).eq('id',rec.id));dlg.close();toast('Plano atualizado');patientView(p.id);return}
+    if(rec){const rn=(f.rname||'').trim(); if(rn&&rn!==s.name) await q(sb.from('services').update({name:rn}).eq('id',s.id));
+      await q(sb.from('patient_services').update({service_id:s.id,starts_on:f.start,ends_on:f.endd,amount_paid:f.paid===''?null:+f.paid,payment_method:f.method||null}).eq('id',rec.id));dlg.close();toast('Plano atualizado');patientView(p.id);return}
     const end=new Date(f.start+'T12:00'); end.setDate(end.getDate()+s.duration_days);
     await q(sb.from('patient_services').insert({patient_id:p.id,service_id:s.id,starts_on:f.start,ends_on:end.toISOString().slice(0,10),amount_paid:+(f.paid||s.price),payment_method:f.method||null}));
     dlg.close();toast('Plano registrado');patientView(p.id)};
