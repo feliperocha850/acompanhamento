@@ -241,8 +241,9 @@ function drawEditor(){
   <div class="row"><input id="pname" class="title-input" value="${esc(plan.name)}" aria-label="Nome do plano"><span class="spacer"></span>
    <span class="pill ${plan.status==='published'?'answered':''}">${isT?'Cardápio pronto':({draft:'Inativo (paciente não vê)',published:'Publicado (ativo)',archived:'Arquivado'})[plan.status]}</span></div>
   ${isT?'':`<div class="row" style="margin:10px 0 0;gap:6px;align-items:center"><span class="meta">Dias em que vale:</span>${DIAS.map((n,i)=>`<button class="btn ${(plan.weekdays||[]).includes(i+1)?'gold':'ghost'}" data-wd="${i+1}" style="padding:4px 10px">${n}</button>`).join('')}<span class="meta">${plan.weekdays?.length?daysLabel(plan.weekdays):'Todos os dias (sem restrição)'}</span></div>`}
-  <div class="row" style="margin:14px 0 6px">${isT?'':`<button class="btn gold" id="pub">${plan.status==='published'?'Republicar alterações':'Ativar e publicar para o paciente'}</button>${plan.status==='published'?'<button class="btn" id="inat" title="O paciente deixa de ver este cardápio até você ativar de novo">Inativar cardápio</button>':''}`}
+  <div class="row" style="margin:14px 0 6px">${isT?'':`<button class="btn gold" id="svd">${plan.status==='published'?'Salvar e fechar':'Salvar rascunho e sair'}</button><button class="btn" id="pub">${plan.status==='published'?'Republicar alterações':'Ativar e publicar para o paciente'}</button>${plan.status==='published'?'<button class="btn" id="inat" title="O paciente deixa de ver este cardápio até você ativar de novo">Inativar cardápio</button>':''}`}
    <button class="btn" id="prt">Imprimir / PDF</button><button class="btn" id="shp">Lista de compras</button>${isT?'':'<button class="btn" id="svt">Salvar como cardápio pronto</button>'}<button class="btn ghost" id="addm">Adicionar refeição</button><button class="btn ghost" id="insm">Inserir refeição pronta</button><span class="spacer"></span><button class="btn ghost danger" id="delp">Excluir plano</button></div>
+  <div class="meta" style="margin:2px 0 8px">✔ Salvo automaticamente a cada alteração.${isT?'':plan.status==='published'?'':' Este plano é um rascunho: o paciente só vê quando você publicar. Pode fechar e continuar depois.'}</div>
   <div id="efm"></div>
   <div class="totals box"><div class="grid" style="grid-template-columns:repeat(4,1fr)">
    ${bar('Energia',total.kcal,tg.target_kcal,'kcal')}${bar('Proteína',total.p,tg.target_protein,'g')}${bar('Carboidrato',total.c,tg.target_carbs,'g')}${bar('Gordura',total.g,tg.target_fat,'g')}</div>
@@ -259,6 +260,7 @@ function drawEditor(){
 function bindEditor(){
   const {plan}=PE, pid=plan.id, reload=()=>planEditor(pid);
   bk.onclick=()=>plan.is_template?(tab='cardapios',render()):patientView(plan.patient_id);
+  if(window.svd) svd.onclick=()=>{toast('Plano salvo');bk.onclick()};
   if(!plan.is_template&&plan.patient_id&&typeof FORMULAS!=='undefined') q(sb.from('energy_assessments').select('formula,get,target_kcal,assessed_on').eq('patient_id',plan.patient_id).order('assessed_on',{ascending:false}).order('created_at',{ascending:false}).limit(1)).then(a=>{const e=a?.[0],el=document.getElementById('efm'); if(!el) return;
     el.innerHTML=e?`<div class="meta" style="margin:10px 0">Fórmula salva do gasto: <b>${esc(FORMULAS.find(f=>f.id===e.formula)?.name||e.formula)}</b> · gasto ${fmt(e.get)} kcal · meta ${fmt(e.target_kcal)} kcal (calculado em ${new Date(e.assessed_on+'T12:00').toLocaleDateString('pt-BR')})</div>`:'<div class="meta" style="margin:10px 0">Nenhum cálculo de gasto salvo para este paciente.</div>'}).catch(()=>{});
   pname.onchange=async()=>{await q(sb.from('meal_plans').update({name:pname.value.trim()||plan.name}).eq('id',pid));toast('Nome salvo')};
