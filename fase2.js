@@ -424,13 +424,19 @@ function subDialog(it){
 function mealMenu(m){
   dlg.innerHTML=`<form method="dialog" id="mm" class="grid"><h2 style="margin:0">${esc(m.name)}</h2>
    <label class="f">Observação da refeição<textarea name="notes">${esc(m.notes||'')}</textarea></label>
-   <div class="row"><button type="button" class="btn" id="mup">Mover para cima</button><button type="button" class="btn" id="mdn">Mover para baixo</button><button type="button" class="btn" id="msv">Salvar como refeição pronta</button><span class="spacer"></span><button type="button" class="btn ghost danger" id="mdel">Excluir refeição</button></div>
+   <div class="row"><button type="button" class="btn" id="mup">Mover para cima</button><button type="button" class="btn" id="mdn">Mover para baixo</button><button type="button" class="btn" id="mdp">Duplicar refeição</button><button type="button" class="btn" id="msv">Salvar como refeição pronta</button><span class="spacer"></span><button type="button" class="btn ghost danger" id="mdel">Excluir refeição</button></div>
    <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Fechar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
   dlg.showModal(); const pid=PE.plan.id;
   const swap=async d=>{const ms=PE.meals; const k=ms.findIndex(x=>x.id===m.id), o=ms[k+d]; if(!o) return;
     await q(sb.from('plan_meals').update({position:-1}).eq('id',m.id)); await q(sb.from('plan_meals').update({position:m.position}).eq('id',o.id)); await q(sb.from('plan_meals').update({position:o.position}).eq('id',m.id)); dlg.close(); planEditor(pid)};
   mup.onclick=()=>swap(-1); mdn.onclick=()=>swap(1);
   mdel.onclick=async()=>{if(!confirm('Excluir a refeição e todos os alimentos dela?'))return;await q(sb.from('plan_meals').delete().eq('id',m.id));dlg.close();planEditor(pid)};
+  mdp.onclick=async()=>{mdp.disabled=true;
+    const nm=await q(sb.from('plan_meals').insert({plan_id:PE.plan.id,position:(PE.meals.at(-1)?.position||0)+1,name:m.name,time_hint:m.time_hint,notes:m.notes,option_notes:m.option_notes||{}}).select().single());
+    for(const i of PE.items.filter(x=>x.meal_id===m.id)){
+      const ni=await q(sb.from('plan_items').insert({meal_id:nm.id,option_no:i.option_no,position:i.position,food_id:i.food_id,grams:i.grams,measure_id:i.measure_id,measure_qty:i.measure_qty,notes:i.notes,display_name:i.display_name}).select('id').single());
+      const ss=PE.subs.filter(x=>x.item_id===i.id); if(ss.length) await q(sb.from('plan_item_substitutes').insert(ss.map(x=>({item_id:ni.id,position:x.position,food_id:x.food_id,grams:x.grams,measure_id:x.measure_id,measure_qty:x.measure_qty,display_name:x.display_name}))))}
+    dlg.close();toast('Refeição duplicada no fim do plano. Use "Mover para cima" para posicionar.');planEditor(PE.plan.id)};
   msv.onclick=async()=>{const n=prompt('Nome da refeição pronta',m.name);if(!n)return;
     const its=PE.items.filter(i=>i.meal_id===m.id).map(i=>({food_id:i.food_id,grams:i.grams,option_no:i.option_no,measure_id:i.measure_id,measure_qty:i.measure_qty,notes:i.notes,
       substitutes:PE.subs.filter(s=>s.item_id===i.id).map(s=>({food_id:s.food_id,grams:s.grams,measure_id:s.measure_id,measure_qty:s.measure_qty}))}));
