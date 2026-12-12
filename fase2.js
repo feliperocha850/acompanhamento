@@ -206,6 +206,24 @@ async function planEditor(planId){
 function measureOf(id){return PE.measures.find(m=>m.id===id)}
 function qtyLabel(x){const m=measureOf(x.measure_id); return m?`${fmt(x.measure_qty,2)} ${esc(m.name)} (${fmt(x.grams)} g)`:`${fmt(x.grams)} g`}
 
+function cmpHtml(){
+  const {meals,items,plan}=PE, tg=plan;
+  const rows=meals.map(m=>{const its=items.filter(i=>i.meal_id===m.id); const opts=[...new Set(its.map(i=>i.option_no))].sort(); if(!opts.length) opts.push(1);
+    const by={}; opts.forEach(o=>by[o]=its.filter(i=>i.option_no===o).reduce((a,i)=>addN(a,nutr(i.foods,i.grams)),ZERO)); return {m,opts,by}});
+  const nOpt=Math.max(1,...rows.map(r=>Math.max(...r.opts)));
+  const tot=rows.reduce((a,r)=>addN(a,r.by[r.opts[0]]),ZERO);
+  const dl=(v,b,u)=>{const d=v-b; if(Math.abs(d)<.5) return ''; return `<small style="color:${Math.abs(d)<=Math.max(10,b*.1)?'var(--green)':Math.abs(d)<=Math.max(20,b*.25)?'#d9a521':'var(--red)'}"> ${d>0?'+':''}${fmt(d)}${u||''}</small>`};
+  const cell=(n,b)=>n?`<td class="num"><b>${fmt(n.kcal)}</b>${b&&b!==n?dl(n.kcal,b.kcal):''}</td><td class="num">${fmt(n.c)}${b&&b!==n?dl(n.c,b.c):''}</td><td class="num">${fmt(n.p)}${b&&b!==n?dl(n.p,b.p):''}</td><td class="num">${fmt(n.g)}${b&&b!==n?dl(n.g,b.g):''}</td>`:'<td class="num" colspan="4" style="color:var(--mute)">—</td>';
+  const hd=Array.from({length:nOpt},(_,k)=>`<th colspan="4" style="text-align:center;border-left:1px solid var(--line)">Opção ${k+1}${k?' (diferença vs opção 1)':''}</th>`).join('');
+  const sh=Array.from({length:nOpt},()=>'<th class="num" style="border-left:1px solid var(--line)">kcal</th><th class="num">CHO</th><th class="num">PTN</th><th class="num">LIP</th>').join('');
+  const body=rows.map(r=>`<tr><td>${esc(r.m.name)}${r.m.time_hint?` <span class="meta">${esc(r.m.time_hint)}</span>`:''}</td>${Array.from({length:nOpt},(_,k)=>{const o=k+1,n=r.by[o];return (n&&r.opts.includes(o))?cell(n,k?r.by[r.opts[0]]:null):'<td class="num" colspan="4" style="color:var(--mute);border-left:1px solid var(--line)">—</td>'}).join('')}</tr>`).join('');
+  const meta=(v,u)=>v?`${fmt(v)}${u||''}`:'—', fal=(m,t)=>m?`${fmt(m-t)}`:'—';
+  return `<details class="box" open style="margin:10px 0"><summary style="cursor:pointer;font-weight:700">Comparativo por refeição (kcal, carboidrato, proteína, gordura)</summary>
+   <div style="overflow-x:auto;margin-top:8px"><table class="items"><thead><tr><th rowspan="2">Refeição</th>${hd}</tr><tr>${sh}</tr></thead><tbody>${body}
+   <tr style="border-top:2px solid var(--line)"><td><b>Total do dia (opção 1)</b></td><td class="num"><b>${fmt(tot.kcal)}</b></td><td class="num"><b>${fmt(tot.c)}</b></td><td class="num"><b>${fmt(tot.p)}</b></td><td class="num"><b>${fmt(tot.g)}</b></td><td colspan="${Math.max(0,nOpt-1)*4}"></td></tr>
+   <tr><td>Meta</td><td class="num">${meta(tg.target_kcal)}</td><td class="num">${meta(tg.target_carbs)}</td><td class="num">${meta(tg.target_protein)}</td><td class="num">${meta(tg.target_fat)}</td><td colspan="${Math.max(0,nOpt-1)*4}"></td></tr>
+   <tr><td>Falta para a meta</td><td class="num">${fal(tg.target_kcal,tot.kcal)}</td><td class="num">${fal(tg.target_carbs,tot.c)}</td><td class="num">${fal(tg.target_protein,tot.p)}</td><td class="num">${fal(tg.target_fat,tot.g)}</td><td colspan="${Math.max(0,nOpt-1)*4}"></td></tr>
+   </tbody></table></div><p class="meta" style="margin:6px 0 0">Nas opções 2, 3… os números pequenos mostram a diferença em relação à opção 1 da mesma refeição (verde = até 10%, amarelo = até 25%, vermelho = acima). Falta negativa = passou da meta.</p></details>`}
 function drawEditor(){
   const {plan,meals,items,subs,sups}=PE;
   const isT=plan.is_template, pat=plan.patients;
@@ -252,7 +270,7 @@ function drawEditor(){
    <div class="row meta" style="margin-top:10px">Metas: <input class="tg" data-t="target_kcal" value="${tg.target_kcal??''}" placeholder="kcal"><input class="tg" data-t="target_protein" value="${tg.target_protein??''}" placeholder="P g"><input class="tg" data-t="target_carbs" value="${tg.target_carbs??''}" placeholder="C g"><input class="tg" data-t="target_fat" value="${tg.target_fat??''}" placeholder="G g">
    <span>· Distribuição: P ${fmt(total.kcal?total.p*4/total.kcal*100:0)}% · C ${fmt(total.kcal?total.c*4/total.kcal*100:0)}% · G ${fmt(total.kcal?total.g*9/total.kcal*100:0)}% · Total conta a Opção 1 de cada refeição</span></div></div>
   <div class="row" style="gap:6px;margin:14px 0 6px"><button class="btn ${PE.tab==='nut'?'ghost':'gold'}" data-pt="ref">Refeições</button><button class="btn ${PE.tab==='nut'?'gold':'ghost'}" data-pt="nut">Nutrientes (macros e micros)</button></div>
-  ${PE.tab==='nut'?nutHtml(total):mealHtml}
+  ${PE.tab==='nut'?nutHtml(total):cmpHtml()+mealHtml}
   <h2>Suplementos</h2><div class="list">${sups.length?sups.map(s=>`<div class="item"><div><b>${esc(s.name)}</b>${s.dose?` · ${esc(s.dose)}`:''}<div class="meta">${esc(s.timing||'')}${s.notes?` · ${esc(s.notes)}`:''}</div></div><button class="btn ghost" data-rmsup="${s.id}">Remover</button></div>`).join(''):'<div class="empty">Nenhum suplemento.</div>'}</div>
   <form id="supf" class="row" style="margin-top:10px"><input name="name" placeholder="Suplemento (ex.: creatina)" required style="flex:2;min-width:180px"><input name="dose" placeholder="Dose (ex.: 3 g)" style="flex:1;min-width:110px"><input name="timing" placeholder="Quando tomar" style="flex:2;min-width:160px"><button class="btn">Adicionar</button></form>
   <h2>Orientações gerais</h2><textarea id="pnotes" placeholder="Aparecem no topo do plano do paciente">${esc(plan.notes||'')}</textarea>`;
