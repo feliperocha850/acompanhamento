@@ -238,7 +238,7 @@ function drawEditor(){
      </tbody></table>`}<div class="addfood" data-add="${m.id}" data-o="${cur}"></div>
      <div class="box" style="margin-top:10px;padding:12px 14px"><div class="row" style="align-items:center"><b style="font-size:14px">Observações da Opção ${cur} <span class="meta" style="font-weight:400">(o paciente vê)</span></b><span class="spacer"></span><button class="btn ghost sm" data-onote="${m.id}:${cur}">${(m.option_notes||{})[cur]?'Editar':'Escrever'} observações</button></div>
       ${(m.option_notes||{})[cur]?`<div class="nota-view" style="margin-top:8px;font-size:14px">${notaClean(m.option_notes[cur])}</div>`:'<div class="meta" style="margin-top:4px">Nenhuma orientação escrita para esta opção.</div>'}</div>
-     ${m.notes?(its.length?`<p class="meta" style="margin-top:6px">${esc(m.notes)}</p>`:mealTextHtml(m.notes,m.id)):''}</section>`}).join('');
+     ${m.notes?(its.length?`<div class="box" style="margin-top:10px;padding:12px 14px"><div class="row" style="align-items:center"><b style="font-size:14px">Texto da refeição <span class="meta" style="font-weight:400">(importado, o paciente também vê)</span></b><span class="spacer"></span><button class="btn ghost sm" data-ltxt="${m.id}">Editar</button><button class="btn ghost sm danger" data-nclr="${m.id}">Excluir texto</button></div><p class="meta" style="margin:8px 0 0">${esc(m.notes)}</p></div>`:mealTextHtml(m.notes,m.id)):''}</section>`}).join('');
 
   const tg=plan, pct=(v,t)=>t?Math.min(100,v/t*100):0;
   const bar=(lbl,v,t,u)=>`<div class="tbar"><div class="row"><span>${lbl}</span><span class="spacer"></span><b>${fmt(v)}${t?` / ${fmt(t)}`:''} ${u}</b></div><div class="track"><i style="width:${t?pct(v,t):0}%" class="${t&&v>t*1.05?'over':''}"></i></div></div>`;
@@ -333,6 +333,7 @@ function bindEditor(){
     onf.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();const h=notaClean(oned.innerHTML),empty=!oned.innerText.trim();
       const on={...(m.option_notes||{})}; if(empty) delete on[o]; else on[o]=h;
       await q(sb.from('plan_meals').update({option_notes:on}).eq('id',mid));dlg.close();toast('Observações salvas');reload()}});
+  view().querySelectorAll('[data-nclr]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir o texto desta refeição? Os alimentos e as observações das opções não são afetados.'))return;await q(sb.from('plan_meals').update({notes:null}).eq('id',b.dataset.nclr));toast('Texto excluído');reload()});
   view().querySelectorAll('[data-lconv]').forEach(b=>b.onclick=()=>convertDialog(PE.meals.find(x=>x.id===b.dataset.lconv)));
   view().querySelectorAll('[data-rmi]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_items').delete().eq('id',b.dataset.rmi));reload()});
   view().querySelectorAll('[data-rnsub]').forEach(b=>b.onclick=async()=>{const sx=PE.subs.find(x=>x.id===b.dataset.rnsub);const n=prompt('Nome que aparece no plano (deixe vazio para voltar ao nome do cadastro)',sx.display_name||sx.foods.name);if(n===null)return;const t=n.trim();await q(sb.from('plan_item_substitutes').update({display_name:(t&&t!==sx.foods.name)?t:null}).eq('id',sx.id));reload()});
