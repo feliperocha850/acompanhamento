@@ -197,6 +197,7 @@ async function planEditor(planId){
   const fids=[...new Set(items.map(i=>i.food_id).concat(subs.map(s=>s.food_id)))];
   const measures=fids.length?await q(sb.from('food_measures').select('*').in('food_id',fids)):[];
   const sups=await q(sb.from('plan_supplements').select('*').eq('plan_id',planId).order('position'));
+  navSave({pid:plan.patient_id||null,plan:planId});
   const prev=(PE&&PE.plan&&PE.plan.id===planId)?PE:null, sy=prev?window.scrollY:0;
   PE={plan,meals,items,subs,measures,sups,opt:prev?{...prev.opt}:{},tab:prev?.tab};
   drawEditor(); if(sy) requestAnimationFrame(()=>window.scrollTo(0,sy));

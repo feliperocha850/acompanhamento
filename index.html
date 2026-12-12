@@ -180,12 +180,17 @@ function checkinMsg(p,d){const first=p.full_name.split(' ')[0];
 async function q(promise){const {data,error}=await promise; if(error){toast(error.message);throw error} return data}
 
 let tab='hoje', counts={};
+const NAV_K='elite_nav'; let NAV={};
+try{NAV=JSON.parse(localStorage.getItem(NAV_K)||'{}')}catch{}
+function navSave(o){try{NAV={...NAV,...o};localStorage.setItem(NAV_K,JSON.stringify(NAV))}catch{}}
 
 // ---------- login ----------
 async function start(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session) return loginView();
-  render();
+  const nv={...NAV}; if(nv.tab) tab=nv.tab;
+  await render();
+  try{ if(nv.plan&&window.planEditor) await planEditor(nv.plan); else if(nv.pid) await patientView(nv.pid) }catch(e){ navSave({pid:null,plan:null}) }
 }
 function loginView(){
   root.innerHTML=`<form class="login" id="lf"><div class="mk-row" style="justify-content:center"><svg class="mk" viewBox="0 0 24 24" aria-label="Halter"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Brócolis"><path d="M7 14a3.5 3.5 0 0 1-1.2-6.6 3.6 3.6 0 0 1 6.2-2.4 3.6 3.6 0 0 1 6.2 2.4A3.5 3.5 0 0 1 17 14z"/><path d="M10.2 14 9.6 21h4.8l-.6-7"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Maçã"><path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Corredor"><circle cx="15.5" cy="4.6" r="1.8"/><path d="M13.2 8.6 10.6 13.4M13.2 8.6l3.6 2.2 2.4-1.2M13.2 8.6 9.2 10.2 7.6 13M10.6 13.4l3.8 2.4-.8 5M10.6 13.4l-3 1.6-1.9 4"/></svg></div><h1 class="serif" style="text-align:center;letter-spacing:.02em">Método <span style="letter-spacing:.3em">ELITE</span></h1><p class="sub">Entre com o mesmo e-mail e senha do app de finanças.</p>
@@ -199,6 +204,7 @@ function loginView(){
 
 // ---------- shell ----------
 async function render(){
+  navSave({tab,pid:null,plan:null});
   const [queued,review]=await Promise.all([
     sb.from('questionnaire_dispatches').select('id',{count:'exact',head:true}).eq('whatsapp_status','queued').in('status',['open','partial']),
     sb.from('v_review_queue').select('dispatch_id',{count:'exact',head:true})]);
@@ -216,7 +222,7 @@ async function render(){
    <button class="tab out" id="out"><span class="tl">${ti('sair')}Sair</span></button></aside><main id="view"></main></div>`;
   root.querySelectorAll('.tab[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
   root.querySelectorAll('details.grp').forEach(d=>d.ontoggle=()=>{d.open?GOPEN.add(d.dataset.g):GOPEN.delete(d.dataset.g)});
-  document.getElementById('out').onclick=async()=>{await sb.auth.signOut();loginView()};
+  document.getElementById('out').onclick=async()=>{await sb.auth.signOut();navSave({pid:null,plan:null});loginView()};
   document.getElementById('bkp').onclick=async function(){const b=this,t=b.querySelector('.tl');const L=t.textContent;b.disabled=true;
    const TB=['patients','meal_plans','plan_meals','plan_items','plan_item_substitutes','anthropometry','patient_goals','supplement_prescriptions','consultation_notes','guidelines','guideline_patients','exam_requests','exam_results','flex_matrix','questionnaires','questionnaire_questions','patient_questionnaires','questionnaire_dispatches','questionnaire_answers','reviews','photo_sessions','photos','crm_store','lancamentos','app_settings','import_log'];
    const out={_backup_em:new Date().toISOString()},erros=[];
@@ -309,6 +315,7 @@ async function patientForm(p){
 // ---------- Detalhe do paciente ----------
 let charts=[];
 async function patientView(id,focusDispatch){
+  navSave({pid:id,plan:null});
   charts.forEach(c=>c.destroy()); charts=[];
   let [p,assign,disp,svc,services,eng]=await Promise.all([
     q(sb.from('patients').select('*').eq('id',id).single()),
@@ -543,7 +550,7 @@ function questionForm(qq,qn){
 
 </script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612131520"></script>
+<script src="fase2.js?v=202612131545"></script>
 <script src="gasto.js?v=202612121120"></script>
 <script src="antropo.js?v=202612111330"></script>
 <script src="comparativo.js?v=202612111340"></script>
