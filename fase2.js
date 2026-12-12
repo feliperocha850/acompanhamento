@@ -225,7 +225,7 @@ function drawEditor(){
      ${(!its.length&&m.notes)?'':`<table class="items"><thead><tr><th>Alimento</th><th>Quantidade</th><th class="num">kcal</th><th class="num">P</th><th class="num">C</th><th class="num">G</th><th></th></tr></thead><tbody>
      ${shown.map(i=>{const n=nutr(i.foods,i.grams); const ss=subs.filter(s=>s.item_id===i.id);
        return `<tr data-i="${i.id}"><td><div class="fname">${esc(i.display_name||i.foods.name)}</div>
-         <div class="subs">${ss.map(s=>`<span class="chip" title="${fmt(nutr(s.foods,s.grams).kcal)} kcal">ou ${esc(s.foods.name)} · ${qtyLabel(s)} <button data-rmsub="${s.id}" aria-label="Remover substituição">×</button></span>`).join('')}
+         <div class="subs">${ss.map(s=>`<span class="chip" title="${fmt(nutr(s.foods,s.grams).kcal)} kcal"><span data-rnsub="${s.id}" style="cursor:pointer" title="Clique para editar o nome">ou ${esc(s.display_name||s.foods.name)}</span> · ${qtyLabel(s)} <button data-rmsub="${s.id}" aria-label="Remover substituição">×</button></span>`).join('')}
          <button class="linkbtn" data-addsub="${i.id}">+ substituição</button></div>
          ${i.notes?`<div class="meta">${esc(i.notes)}</div>`:''}</td>
          <td><button class="qtybtn" data-qty="${i.id}">${qtyLabel(i)}</button></td>
@@ -318,6 +318,7 @@ function bindEditor(){
   view().querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{PE.tab=b.dataset.pt;drawEditor()});
   view().querySelectorAll('[data-lconv]').forEach(b=>b.onclick=()=>convertDialog(PE.meals.find(x=>x.id===b.dataset.lconv)));
   view().querySelectorAll('[data-rmi]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_items').delete().eq('id',b.dataset.rmi));reload()});
+  view().querySelectorAll('[data-rnsub]').forEach(b=>b.onclick=async()=>{const sx=PE.subs.find(x=>x.id===b.dataset.rnsub);const n=prompt('Nome que aparece no plano (deixe vazio para voltar ao nome do cadastro)',sx.display_name||sx.foods.name);if(n===null)return;const t=n.trim();await q(sb.from('plan_item_substitutes').update({display_name:(t&&t!==sx.foods.name)?t:null}).eq('id',sx.id));reload()});
   view().querySelectorAll('[data-rmsub]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_item_substitutes').delete().eq('id',b.dataset.rmsub));reload()});
   view().querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>qtyDialog(PE.items.find(i=>i.id===b.dataset.qty),'plan_items'));
   view().querySelectorAll('[data-note]').forEach(b=>b.onclick=async()=>{const it=PE.items.find(i=>i.id===b.dataset.note);const n=prompt('Observação do alimento (aparece para o paciente)',it.notes||'');if(n===null)return;await q(sb.from('plan_items').update({notes:n||null}).eq('id',it.id));reload()});
@@ -380,6 +381,7 @@ function subDialog(it){
   const calc=()=>{if(!picked) return; const by=sd.by.value; const per=nutr(picked,100)[by];
     const gEq=per>0?base[by]/per*100:it.grams; const g=Math.max(5,Math.round(gEq/5)*5);
     sres.innerHTML=`<div class="box" style="margin-top:8px"><b>${esc(picked.name)}</b> <span class="meta">equivalente: ${fmt(gEq)} g</span>
+      <label class="f" style="margin-top:8px">Nome que aparece (pode tirar a marca)<input id="sdn" value="${esc(picked.name)}"></label>
       <div class="row" style="margin-top:8px"><label class="f" style="flex:1">Quantidade<input id="sq" inputmode="decimal" value="${g}"></label>
       <label class="f" style="flex:2">Unidade<select id="su"><option value="">gramas (g)</option>${pms.map(m=>`<option value="${m.id}">${esc(m.name)} (${fmt(m.grams,1)} g)</option>`).join('')}</select></label></div>
       <p class="meta" id="sn"></p>
@@ -389,7 +391,7 @@ function subDialog(it){
     su.onchange=()=>{const m=pms.find(x=>x.id===su.value); sq.value=m?String(Math.max(0.5,Math.round(gEq/m.grams*2)/2)).replace('.',','):String(g); upd()};
     sq.oninput=upd; upd();
     sok.onclick=async()=>{const gg=R(grams(),1);if(!(gg>0))return; const m=pms.find(x=>x.id===su.value);
-      await q(sb.from('plan_item_substitutes').insert({item_id:it.id,position:PE.subs.filter(s=>s.item_id===it.id).length+1,food_id:picked.id,grams:gg,measure_id:m?.id||null,measure_qty:m?+sq.value.replace(',','.'):null}));
+      await q(sb.from('plan_item_substitutes').insert({item_id:it.id,position:PE.subs.filter(s=>s.item_id===it.id).length+1,food_id:picked.id,grams:gg,measure_id:m?.id||null,measure_qty:m?+sq.value.replace(',','.'):null,display_name:(sdn.value.trim()&&sdn.value.trim()!==picked.name)?sdn.value.trim():null}));
       toast('Substituição adicionada'); dlg.close(); planEditor(PE.plan.id)}};
   sd.by.onchange=calc;
   sp.append(foodPicker(async f=>{picked=f; pms=await q(sb.from('food_measures').select('*').eq('food_id',f.id).order('name')); calc()},'Buscar o alimento substituto'));
@@ -428,7 +430,7 @@ function printPlan(){
   const {plan,meals,items,subs,sups}=PE;
   const w=window.open('','_blank'); if(!w){toast('Permita pop-ups para imprimir');return}
   const body=meals.map(m=>{const its=items.filter(i=>i.meal_id===m.id); const opts=[...new Set(its.map(i=>i.option_no))].sort();
-    return `<section><h2>${esc(m.name)}${m.time_hint?` <small>${esc(m.time_hint)}</small>`:''}</h2>${opts.map(o=>`${opts.length>1?`<h3>Opção ${o}</h3>`:''}<ul>${its.filter(i=>i.option_no===o).map(i=>`<li><b>${esc(i.display_name||i.foods.name)}</b> — ${qtyLabel(i)}${i.notes?` <em>(${esc(i.notes)})</em>`:''}${subs.filter(s=>s.item_id===i.id).map(s=>`<div class="sub">ou ${esc(s.foods.name)} — ${qtyLabel(s)}</div>`).join('')}</li>`).join('')}</ul>`).join('')}${m.notes?(its.length?`<p class="n">${esc(m.notes)}</p>`:mealTextHtml(m.notes)):''}</section>`}).join('');
+    return `<section><h2>${esc(m.name)}${m.time_hint?` <small>${esc(m.time_hint)}</small>`:''}</h2>${opts.map(o=>`${opts.length>1?`<h3>Opção ${o}</h3>`:''}<ul>${its.filter(i=>i.option_no===o).map(i=>`<li><b>${esc(i.display_name||i.foods.name)}</b> — ${qtyLabel(i)}${i.notes?` <em>(${esc(i.notes)})</em>`:''}${subs.filter(s=>s.item_id===i.id).map(s=>`<div class="sub">ou ${esc(s.display_name||s.foods.name)} — ${qtyLabel(s)}</div>`).join('')}</li>`).join('')}</ul>`).join('')}${m.notes?(its.length?`<p class="n">${esc(m.notes)}</p>`:mealTextHtml(m.notes)):''}</section>`}).join('');
   w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(plan.name)}</title><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
    <style>body{font:12pt/1.5 Manrope,sans-serif;color:#111;max-width:720px;margin:28px auto;padding:0 20px}h1{font:600 28pt "Barlow Condensed",sans-serif;margin:0}h2{font:600 17pt "Barlow Condensed",sans-serif;border-bottom:1px solid #c9a45c;padding-bottom:4px;margin:22px 0 8px}h2 small{font:11pt Manrope;color:#777}h3{font-size:11pt;color:#8a6d2f;margin:10px 0 4px}ul{margin:0;padding-left:18px}li{margin:4px 0}.sub{color:#555;font-size:11pt;margin-left:10px}.n,.or{color:#444}.top{display:flex;justify-content:space-between;align-items:end;border-bottom:2px solid #111;padding-bottom:10px}section{break-inside:avoid}</style></head><body>
    <div class="top"><div><div style="color:#8a6d2f;font-weight:700">Felipe Rocha Nutrição</div><h1>${esc(plan.name)}</h1></div><div>${plan.patients?esc(plan.patients.full_name):''}</div></div>
@@ -488,7 +490,7 @@ async function shoppingDialog(days=7){
   const {plan,meals,items,measures}=PE;
   const rec=PE._rec||(PE._rec=await recipeIngredientsFor([...new Set(items.filter(i=>i.foods?.category==='Receitas').map(i=>i.food_id))]));
   const unitG=fid=>{const m=measures.filter(x=>x.food_id===fid&&/^unidade/i.test(x.name)).sort((a,b)=>(b.name==='Unidade')-(a.name==='Unidade'))[0];return m?+m.grams:null};
-  const data=meals.map(m=>({items:items.filter(i=>i.meal_id===m.id).map(i=>({option_no:i.option_no,food_id:i.food_id,food:i.foods.name,category:i.foods.category,grams:i.grams,unit_g:unitG(i.food_id),recipe:rec[i.food_id]||null}))}));
+  const data=meals.map(m=>({items:items.filter(i=>i.meal_id===m.id).map(i=>({option_no:i.option_no,food_id:i.food_id,food:i.display_name||i.foods.name,category:i.foods.category,grams:i.grams,unit_g:unitG(i.food_id),recipe:rec[i.food_id]||null}))}));
   const list=shoppingList(data,days);
   const pat=plan.patients;
   dlg.innerHTML=`<form method="dialog" class="grid"><div class="row"><h2 style="margin:0">Lista de compras</h2><span class="spacer"></span>
