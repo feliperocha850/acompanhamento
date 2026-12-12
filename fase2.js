@@ -207,6 +207,7 @@ async function planEditor(planId){
 function measureOf(id){return PE.measures.find(m=>m.id===id)}
 function qtyLabel(x){const m=measureOf(x.measure_id); return m?`${fmt(x.measure_qty,2)} ${esc(m.name)} (${fmt(x.grams)} g)`:`${fmt(x.grams)} g`}
 
+function planNotesHtml(n){return /<(p|div|ul|ol|li|h3|b|i|strong|em|u|br)\b/i.test(n||'')?notaClean(n):esc(n||'').replace(/\n/g,'<br>')}
 function drawEditor(){
   const {plan,meals,items,subs,sups}=PE;
   const isT=plan.is_template, pat=plan.patients;
@@ -262,7 +263,8 @@ function drawEditor(){
   ${PE.tab==='nut'?nutHtml(total):mealHtml}
   <h2>Suplementos</h2><div class="list">${sups.length?sups.map(s=>`<div class="item"><div><b>${esc(s.name)}</b>${s.dose?` · ${esc(s.dose)}`:''}<div class="meta">${esc(s.timing||'')}${s.notes?` · ${esc(s.notes)}`:''}</div></div><button class="btn ghost" data-edsup="${s.id}">Editar</button><button class="btn ghost" data-rmsup="${s.id}">Remover</button></div>`).join(''):'<div class="empty">Nenhum suplemento.</div>'}</div>
   <form id="supf" class="row" style="margin-top:10px"><input name="name" placeholder="Suplemento (ex.: creatina)" required style="flex:2;min-width:180px"><input name="dose" placeholder="Dose (ex.: 3 g)" style="flex:1;min-width:110px"><input name="timing" placeholder="Quando tomar" style="flex:2;min-width:160px"><button class="btn">Adicionar</button></form>
-  <h2>Orientações gerais</h2><textarea id="pnotes" placeholder="Aparecem no topo do plano do paciente">${esc(plan.notes||'')}</textarea>`;
+  <div class="row" style="align-items:center"><h2 style="margin:0">Orientações gerais</h2><span class="spacer"></span><button class="btn ghost" id="pned">${plan.notes?'Editar orientações':'Escrever orientações'}</button></div>
+  <div class="box nota-view" style="margin-top:8px;font-size:14px">${plan.notes?planNotesHtml(plan.notes):'<span class="meta">Aparecem no topo do plano do paciente.</span>'}</div>`;
   bindEditor();
 }
 
@@ -275,7 +277,15 @@ function bindEditor(){
   pname.onchange=async()=>{await q(sb.from('meal_plans').update({name:pname.value.trim()||plan.name}).eq('id',pid));toast('Nome salvo')};
   view().querySelectorAll('[data-wd]').forEach(b=>b.onclick=async()=>{const d=+b.dataset.wd,cur=new Set(plan.weekdays||[]);cur.has(d)?cur.delete(d):cur.add(d);
     const arr=[...cur].sort((a,b)=>a-b);await q(sb.from('meal_plans').update({weekdays:arr.length&&arr.length<7?arr:null}).eq('id',pid));reload()});
-  pnotes.onchange=async()=>{await q(sb.from('meal_plans').update({notes:pnotes.value||null}).eq('id',pid));toast('Orientações salvas')};
+  pned.onclick=()=>{dlg.innerHTML=`<form method="dialog" id="pnf" class="grid" style="min-width:min(720px,90vw)"><h2 style="margin:0">Orientações gerais</h2><p class="meta" style="margin:0">Aparecem no topo do plano do paciente.</p>
+     <div class="nota-bar"><button type="button" data-c="bold" title="Negrito"><b>N</b></button><button type="button" data-c="italic" title="Itálico"><i>I</i></button><button type="button" data-c="underline" title="Sublinhado"><u>S</u></button><button type="button" data-c="h3" title="Título">Título</button><button type="button" data-c="insertUnorderedList" title="Lista">• Lista</button><button type="button" data-c="insertOrderedList" title="Lista numerada">1. Lista</button></div>
+     <div class="nota-ed" id="pned2" contenteditable="true" style="min-height:300px;max-height:60vh;overflow:auto"></div>
+     <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
+    pned2.innerHTML=planNotesHtml(plan.notes||''); dlg.showModal(); pned2.focus();
+    pnf.querySelectorAll('[data-c]').forEach(x=>{x.onmousedown=e=>e.preventDefault();x.onclick=()=>{const c=x.dataset.c;c==='h3'?document.execCommand('formatBlock',false,document.queryCommandValue('formatBlock').toLowerCase()==='h3'?'div':'h3'):document.execCommand(c,false,null)}});
+    pned2.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
+    pnf.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();const h=notaClean(pned2.innerHTML),empty=!pned2.innerText.trim();
+      await q(sb.from('meal_plans').update({notes:empty?null:h}).eq('id',pid));dlg.close();toast('Orientações salvas');reload()}};
   view().querySelectorAll('.tg').forEach(i=>i.onchange=async()=>{const v=i.value.replace(',','.');await q(sb.from('meal_plans').update({[i.dataset.t]:v?+v:null}).eq('id',pid));reload()});
   if(window.pub) pub.onclick=async()=>{await q(sb.rpc('publish_meal_plan',{p_plan:pid}));toast('Plano publicado');
     const pat=plan.patients; if(confirmSend(pat)) window.open(waLink(pat,`Oi, ${pat.full_name.split(' ')[0]}! Seu plano alimentar ${plan.status==='published'?'foi atualizado':'está pronto'}: ${patientUrl(pat.access_token)}`),'_blank','noopener'); reload()};
@@ -473,9 +483,9 @@ function printPlan(){
   const body=meals.map(m=>{const its=items.filter(i=>i.meal_id===m.id); const opts=[...new Set(its.map(i=>i.option_no))].sort();
     return `<section><h2>${esc(m.name)}${m.time_hint?` <small>${esc(m.time_hint)}</small>`:''}</h2>${opts.map(o=>`${opts.length>1?`<h3>Opção ${o}</h3>`:''}<ul>${its.filter(i=>i.option_no===o).map(i=>`<li><b>${esc(i.display_name||i.foods.name)}</b> — ${qtyLabel(i)}${i.notes?` <em>(${esc(i.notes)})</em>`:''}${subs.filter(s=>s.item_id===i.id).map(s=>`<div class="sub">ou ${esc(s.display_name||s.foods.name)} — ${qtyLabel(s)}</div>`).join('')}</li>`).join('')}</ul>${(m.option_notes||{})[o]?`<div class="on">${notaClean(m.option_notes[o])}</div>`:''}`).join('')}${m.notes?(its.length?`<p class="n">${esc(m.notes)}</p>`:mealTextHtml(m.notes)):''}</section>`}).join('');
   w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(plan.name)}</title><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
-   <style>body{font:12pt/1.5 Manrope,sans-serif;color:#111;max-width:720px;margin:28px auto;padding:0 20px}h1{font:600 28pt "Barlow Condensed",sans-serif;margin:0}h2{font:600 17pt "Barlow Condensed",sans-serif;border-bottom:1px solid #c9a45c;padding-bottom:4px;margin:22px 0 8px}h2 small{font:11pt Manrope;color:#777}h3{font-size:11pt;color:#8a6d2f;margin:10px 0 4px}ul{margin:0;padding-left:18px}li{margin:4px 0}.on{margin:6px 0 0;padding-left:10px;border-left:3px solid #c9a45c;color:#333;font-size:11pt}.sub{color:#555;font-size:11pt;margin-left:10px}.n,.or{color:#444}.top{display:flex;justify-content:space-between;align-items:end;border-bottom:2px solid #111;padding-bottom:10px}section{break-inside:avoid}</style></head><body>
+   <style>body{font:12pt/1.5 Manrope,sans-serif;color:#111;max-width:720px;margin:28px auto;padding:0 20px}h1{font:600 28pt "Barlow Condensed",sans-serif;margin:0}h2{font:600 17pt "Barlow Condensed",sans-serif;border-bottom:1px solid #c9a45c;padding-bottom:4px;margin:22px 0 8px}h2 small{font:11pt Manrope;color:#777}h3{font-size:11pt;color:#8a6d2f;margin:10px 0 4px}ul{margin:0;padding-left:18px}li{margin:4px 0}.on{margin:6px 0 0;padding-left:10px;border-left:3px solid #c9a45c;color:#333;font-size:11pt}.sub{color:#555;font-size:11pt;margin-left:10px}.n,.or{color:#444}.or h3{font-size:12pt;margin:12px 0 4px;color:#8a6d2f}.or ul{margin:2px 0 6px}.top{display:flex;justify-content:space-between;align-items:end;border-bottom:2px solid #111;padding-bottom:10px}section{break-inside:avoid}</style></head><body>
    <div class="top"><div><div style="color:#8a6d2f;font-weight:700">Felipe Rocha Nutrição</div><h1>${esc(plan.name)}</h1></div><div>${plan.patients?esc(plan.patients.full_name):''}</div></div>
-   ${plan.notes?`<p class="or">${esc(plan.notes).replace(/\n/g,'<br>')}</p>`:''}${body}
+   ${plan.notes?`<div class="or">${planNotesHtml(plan.notes)}</div>`:''}${body}
    ${sups.length?`<section><h2>Suplementos</h2><ul>${sups.map(s=>`<li><b>${esc(s.name)}</b>${s.dose?` — ${esc(s.dose)}`:''}${s.timing?` · ${esc(s.timing)}`:''}</li>`).join('')}</ul></section>`:''}
    <script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
   w.document.close();
