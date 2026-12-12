@@ -155,7 +155,7 @@ async function energyCalc(p,base,viewOnly){
   }
 
   const kc=v=>`${fmt(v)} kcal`;
-  const KCAL_KG=7700, sgn=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),1);
+  const KCAL_KG=7700, sgn=(v,dg=1)=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),dg);
   const wk=d=>d*7/KCAL_KG;
   function wtBlock(r){
     if(r.get==null) return '';
@@ -163,7 +163,7 @@ async function energyCalc(p,base,viewOnly){
     return `<div class="meta" style="margin:16px 0 6px"><b>Quanto o peso pode variar com esta fórmula</b> (toque numa linha para usar o ajuste)</div>
      <table class="items"><thead><tr><th>Ajuste</th><th class="num">Meta</th><th class="num">kg por semana</th><th class="num">kg em 4 semanas</th><th></th></tr></thead><tbody>
      ${ds.map(d=>{const t=r.get+d,on=S.adjMode!=='pct'&&Math.round(r.adj)===d;const flag=d<0&&t<r.get*0.75?'déficit acima de 25% do gasto':'';
-      return `<tr data-wadj="${d}" style="cursor:pointer;${on?'font-weight:700;':''}"><td>${d===0?'Manter peso':(d<0?'Déficit ':'Superávit ')+Math.abs(d)+' kcal'}</td><td class="num">${fmt(t)} kcal</td><td class="num">${d===0?'0':sgn(wk(d))}</td><td class="num">${d===0?'0':sgn(wk(d)*4)}</td><td class="meta">${flag?'<span class="risk">'+flag+'</span>':(on?'ajuste atual':'')}</td></tr>`}).join('')}
+      return `<tr data-wadj="${d}" style="cursor:pointer;${on?'font-weight:700;':''}"><td>${d===0?'Manter peso':(d<0?'Déficit ':'Superávit ')+Math.abs(d)+' kcal'}</td><td class="num">${fmt(t)} kcal</td><td class="num">${d===0?'0':sgn(wk(d),2)}</td><td class="num">${d===0?'0':sgn(wk(d)*4)}</td><td class="meta">${flag?'<span class="risk">'+flag+'</span>':(on?'ajuste atual':'')}</td></tr>`}).join('')}
      </tbody></table><p class="meta" style="margin:6px 0 0">Estimativa simples, considerando 7.700 kcal para cada kg de peso. O corpo se adapta ao longo das semanas e a água do corpo varia, então use como referência e reavalie nas consultas.</p>
      <div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn gold" data-gsave>Salvar esta fórmula</button></div>
      <p class="meta" style="margin:6px 0 0;text-align:right">Fica registrada no paciente e aparece na hora de montar o plano.</p>`}
@@ -233,7 +233,7 @@ async function energyCalc(p,base,viewOnly){
      <div class="row"><label class="f" style="width:120px">Ajuste<input data-s="adj" inputmode="decimal" value="${S.adj}" placeholder="ex.: -500"></label>
       <label class="f" style="width:110px">em<select data-s="adjMode"><option value="kcal">kcal</option><option value="pct" ${S.adjMode==='pct'?'selected':''}>% do GET</option></select></label>
       <div class="row" style="align-self:end;gap:6px"><button type="button" class="otab" data-adj="-20">Déficit 20%</button><button type="button" class="otab" data-adj="0">Manter</button><button type="button" class="otab" data-adj="10">Superávit 10%</button></div></div>
-     <div><div class="meta">Meta do plano</div><div class="score" style="text-align:left;color:var(--gold2)">${fmt(r.target)}<small style="font-size:16px"> kcal</small></div>${Math.abs(r.adj)>=1?`<div class="meta">≈ ${sgn(wk(r.adj))} kg por semana (estimativa)</div>`:''}</div></div>
+     <div><div class="meta">Meta do plano</div><div class="score" style="text-align:left;color:var(--gold2)">${fmt(r.target)}<small style="font-size:16px"> kcal</small></div>${Math.abs(r.adj)>=1?`<div class="meta">≈ ${sgn(wk(r.adj),2)} kg por semana (estimativa)</div>`:''}</div></div>
      <div class="row" style="margin-top:14px"><label class="f" style="width:150px">Proteína (g/kg)<input data-s="pgk" inputmode="decimal" value="${S.pgk}"></label><label class="f" style="width:150px">Gordura (g/kg)<input data-s="fgk" inputmode="decimal" value="${S.fgk}"></label>
       <div class="meta" style="align-self:end;flex:1">Proteína ${fmt(r.P)} g (${fmt(r.P*4/r.target*100)}%) · Gordura ${fmt(r.G)} g (${fmt(r.G*9/r.target*100)}%) · Carboidrato ${fmt(r.C)} g (${fmt(r.C*4/r.target*100)}%, ${fmt(r.C/x.w,1)} g/kg)${r.C<0?' <span class="risk">· proteína + gordura passam da meta</span>':''}</div></div>
      <label class="f" style="margin-top:12px">Observações<textarea data-s="notes" placeholder="Ex.: fórmula escolhida por ser atleta com bioimpedância recente">${esc(S.notes)}</textarea></label>
