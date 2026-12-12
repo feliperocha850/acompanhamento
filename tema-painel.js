@@ -2,8 +2,8 @@
 const PAINEL_TEMAS=[
   {k:'claro',n:'Claro',d:'Fundo branco, o visual de sempre',c:['#ffffff','#f7f5f0','#46c983','#1f1d1a']},
   {k:'cinza',n:'Cinza',d:'Fundo cinza suave, descansa a vista',c:['#e4e6e8','#f2f3f4','#1f9d62','#17191a']},
-  {k:'preto',n:'Preto',d:'Fundo escuro com verde neon',c:['#0b0c0d','#16181a','#5fdc98','#f2f4f3']},
-  {k:'dourado',n:'Dourado',d:'Fundo preto com letras douradas',c:['#0a0a09','#16130d','#f0b92e','#fbf3df']}];
+  {k:'preto',n:'Preto',d:'Fundo escuro com verde neon',c:['#000000','#0c0d0e','#5fdc98','#f2f4f3']},
+  {k:'dourado',n:'Dourado',d:'Fundo preto com letras douradas',c:['#050504','#0f0d09','#c9a24a','#f4ead0']}];
 const temaPainelAtual=()=>{try{return localStorage.getItem('painel_tema')||'claro'}catch{return 'claro'}};
 function setTemaPainel(k){try{k==='claro'?localStorage.removeItem('painel_tema'):localStorage.setItem('painel_tema',k)}catch{}
   if(k==='claro') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme=k}
