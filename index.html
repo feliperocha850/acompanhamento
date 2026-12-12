@@ -9,9 +9,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700;1,800&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>try{var __p=localStorage.getItem('painel_tema');if(__p)document.documentElement.dataset.theme=__p}catch(e){}</script>
 <style>
 :root{--ink:#fff;--panel:#f7f5f0;--panel2:#efece4;--line:#e3ded2;--gold:#46c983;--gold2:#17804f;--bone:#1f1d1a;--mute:#6f695d;--soft:#4a463d;--red:#c4443c;--green:#2f8f57}
 aside{--gold:#5fdc98;--gold2:#8ff0bb;--bone:#f2f4f3;--mute:#a1a6a4;--soft:#cdd2d0;--line:#2e3134;--panel2:#2c3033}
+[data-theme=cinza]{--ink:#e4e6e8;--panel:#f2f3f4;--panel2:#e6e8ea;--line:#cfd3d6;--gold:#1f9d62;--gold2:#17804f;--bone:#17191a;--mute:#5b6267;--soft:#3a4146}
+[data-theme=preto]{--ink:#0b0c0d;--panel:#16181a;--panel2:#1f2224;--line:#2e3134;--gold:#5fdc98;--gold2:#8ff0bb;--bone:#f2f4f3;--mute:#a1a6a4;--soft:#cdd2d0;--green:#5fdc98;--red:#ff7a6b}
+[data-theme=dourado]{--ink:#0a0a09;--panel:#16130d;--panel2:#1f1a10;--line:#3a2f17;--gold:#f0b92e;--gold2:#ffd35c;--bone:#fbf3df;--mute:#b9ad8f;--soft:#e0d5b8;--green:#7fd88f;--red:#ff7a6b}
+[data-theme=dourado] aside{--gold:#f0b92e;--gold2:#ffd35c;--line:#3a2f17;--panel2:#2a2212;--bone:#fbf3df}
+.tema[aria-pressed=true]{border-color:var(--gold)}
 *{box-sizing:border-box;margin:0}
 body{background:var(--ink);color:var(--bone);font:15px/1.5 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--gold2)}
@@ -197,6 +203,7 @@ async function render(){
    ${(()=>{const T=Object.fromEntries(tabs),B=k=>{const l=T[k];return `<button class="tab" data-t="${k}" aria-current="${tab===k}"><span class="tl">${ti(k)}${l}</span>${counts[k]?`<b>${counts[k]}</b>`:''}</button>`};
      const G=[['acomp','Acompanhamento',['checkins','pacientes','ranking','renovacoes','questionarios']],['conteudo','Conteúdo',['cardapios','receitas','materiais','suplementos','orientacoes','alimentos']]];
      return B('hoje')+G.map(([id,nm,ks])=>`<details class="grp" data-g="${id}" ${(GOPEN.has(id)||ks.includes(tab))?'open':''}><summary>${nm}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${ks.map(B).join('')}</details>`).join('')})()}
+   <button class="tab" data-t="config"  aria-current="${tab==='config'}"><span class="tl">Configurações</span></button>
    <button class="tab" id="bkp"><span class="tl">Backup (baixar dados)</span></button>
    <button class="tab out" id="out"><span class="tl">${ti('sair')}Sair</span></button></aside><main id="view"></main></div>`;
   root.querySelectorAll('.tab[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
@@ -209,7 +216,7 @@ async function render(){
     out._erros=erros;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='backup-metodo-elite-'+new Date().toISOString().slice(0,10)+'.json';a.click();
     alert('Backup baixado. Tabelas: '+TB.length+(erros.length?'\nAvisos: '+erros.join('; '):''))}catch(e){alert('Falha no backup: '+e.message)}
    b.disabled=false;t.textContent=L};
-  ({hoje,checkins,pacientes,ranking,renovacoes,questionarios,cardapios,receitas,materiais,suplementos,orientacoes,alimentos})[tab]();
+  ({hoje,checkins,pacientes,ranking,renovacoes,questionarios,cardapios,receitas,materiais,suplementos,orientacoes,alimentos,config:configuracoes})[tab]();
 }
 const view=()=>document.getElementById('view');
 
@@ -541,6 +548,7 @@ function questionForm(qq,qn){
 <script src="materiais.js?v=202612082330"></script>
 <script src="prescricoes.js?v=202612091600"></script>
 <script src="checkins.js?v=202612111445"></script>
+<script src="tema-painel.js?v=202612121030"></script>
 <script src="notas.js?v=202612101930"></script>
 <script src="graficos.js?v=202612102140"></script>
 <script src="carinhas.js?v=202612102200"></script>
