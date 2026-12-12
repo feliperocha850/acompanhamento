@@ -230,7 +230,8 @@ async function render(){
     out._erros=erros;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='backup-metodo-elite-'+new Date().toISOString().slice(0,10)+'.json';a.click();
     alert('Backup baixado. Tabelas: '+TB.length+(erros.length?'\nAvisos: '+erros.join('; '):''))}catch(e){alert('Falha no backup: '+e.message)}
    b.disabled=false;t.textContent=L};
-  ({hoje,checkins,pacientes,ranking,renovacoes,questionarios,cardapios,receitas,materiais,suplementos,orientacoes,alimentos,config:configuracoes})[tab]();
+  const tp=({hoje,checkins,pacientes,ranking,renovacoes,questionarios,cardapios,receitas,materiais,suplementos,orientacoes,alimentos,config:configuracoes})[tab]();
+  return tp;
 }
 const view=()=>document.getElementById('view');
 
@@ -550,7 +551,7 @@ function questionForm(qq,qn){
 
 </script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612131545"></script>
+<script src="fase2.js?v=202612131600"></script>
 <script src="gasto.js?v=202612121120"></script>
 <script src="antropo.js?v=202612111330"></script>
 <script src="comparativo.js?v=202612111340"></script>
