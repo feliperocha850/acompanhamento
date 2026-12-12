@@ -232,7 +232,7 @@ function drawEditor(){
          ${i.notes?`<div class="meta">${esc(i.notes)}</div>`:''}</td>
          <td><button class="qtybtn" data-qty="${i.id}">${qtyLabel(i)}</button></td>
          <td class="num">${fmt(n.kcal)}</td><td class="num">${fmt(n.p,1)}</td><td class="num">${fmt(n.c,1)}</td><td class="num">${fmt(n.g,1)}</td>
-         <td><button class="linkbtn" data-note="${i.id}">obs.</button> <button class="linkbtn danger" data-rmi="${i.id}" aria-label="Remover alimento">remover</button></td></tr>`}).join('')}
+         <td style="white-space:nowrap"><button class="linkbtn" data-mv="${i.id}:-1" title="Subir" aria-label="Mover para cima" ${shown[0]===i?'disabled style="opacity:.3"':''}>↑</button> <button class="linkbtn" data-mv="${i.id}:1" title="Descer" aria-label="Mover para baixo" ${shown[shown.length-1]===i?'disabled style="opacity:.3"':''}>↓</button> <button class="linkbtn" data-note="${i.id}">obs.</button> <button class="linkbtn danger" data-rmi="${i.id}" aria-label="Remover alimento">remover</button></td></tr>`}).join('')}
      <tr style="border-top:2px solid var(--line);font-weight:700"><td>Total desta opção</td><td>${fmt(shown.reduce((x,i)=>x+(+i.grams||0),0))} g</td><td class="num">${fmt(st.kcal)}</td><td class="num" style="color:#e0453a">${fmt(st.p,1)}</td><td class="num" style="color:#7a5af8">${fmt(st.c,1)}</td><td class="num" style="color:#e8920c">${fmt(st.g,1)}</td><td></td></tr>
      ${cur!==opts[0]?`<tr style="font-weight:700;background:var(--panel2)"><td>🍽 Refeição principal (Opção ${opts[0]})</td><td>${fmt(its.filter(i=>i.option_no===opts[0]).reduce((x,i)=>x+(+i.grams||0),0))} g</td><td class="num">${fmt(mt.kcal)}</td><td class="num" style="color:#e0453a">${fmt(mt.p,1)}</td><td class="num" style="color:#7a5af8">${fmt(mt.c,1)}</td><td class="num" style="color:#e8920c">${fmt(mt.g,1)}</td><td></td></tr>`:''}
      </tbody></table>`}<div class="addfood" data-add="${m.id}" data-o="${cur}"></div>
@@ -334,6 +334,12 @@ function bindEditor(){
       const on={...(m.option_notes||{})}; if(empty) delete on[o]; else on[o]=h;
       await q(sb.from('plan_meals').update({option_notes:on}).eq('id',mid));dlg.close();toast('Observações salvas');reload()}});
   view().querySelectorAll('[data-nclr]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir o texto desta refeição? Os alimentos e as observações das opções não são afetados.'))return;await q(sb.from('plan_meals').update({notes:null}).eq('id',b.dataset.nclr));toast('Texto excluído');reload()});
+  view().querySelectorAll('[data-mv]').forEach(b=>b.onclick=async()=>{const [id,d]=b.dataset.mv.split(':'),it=PE.items.find(x=>x.id===id);
+    const row=PE.items.filter(x=>x.meal_id===it.meal_id&&x.option_no===it.option_no).sort((a,c)=>a.position-c.position),k=row.findIndex(x=>x.id===id),o=row[k+ +d]; if(!o) return;
+    const pa=it.position,pb=o.position;
+    if(pa===pb){row.forEach((x,j)=>x.position=j+1);await Promise.all(row.map(x=>q(sb.from('plan_items').update({position:x.position}).eq('id',x.id))));}
+    const a2=it.position,b2=o.position;
+    await q(sb.from('plan_items').update({position:-1}).eq('id',it.id)); await q(sb.from('plan_items').update({position:a2}).eq('id',o.id)); await q(sb.from('plan_items').update({position:b2}).eq('id',it.id)); reload()});
   view().querySelectorAll('[data-lconv]').forEach(b=>b.onclick=()=>convertDialog(PE.meals.find(x=>x.id===b.dataset.lconv)));
   view().querySelectorAll('[data-rmi]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_items').delete().eq('id',b.dataset.rmi));reload()});
   view().querySelectorAll('[data-rnsub]').forEach(b=>b.onclick=async()=>{const sx=PE.subs.find(x=>x.id===b.dataset.rnsub);const n=prompt('Nome que aparece no plano (deixe vazio para voltar ao nome do cadastro)',sx.display_name||sx.foods.name);if(n===null)return;const t=n.trim();await q(sb.from('plan_item_substitutes').update({display_name:(t&&t!==sx.foods.name)?t:null}).eq('id',sx.id));reload()});
