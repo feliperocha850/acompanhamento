@@ -47,9 +47,10 @@ async function notasSection(p){
       <div class="nota-bar">${BAR.map(b=>b[0]==='|'?'<span class="sep"></span>':`<button type="button" data-cmd="${b[0]}" title="${b[1]}" aria-label="${b[1]}">${b[2]}</button>`).join('')}</div>
       <div class="nota-ed" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Anotação da consulta de ${dfmt(r.noted_on)}">${notaClean(r.body_html)}</div>
     </div></details>`;
-  box.innerHTML=`<div class="row" style="margin-top:34px"><h2 style="margin:0">Anotações de consultas</h2><span class="spacer"></span><button class="btn gold" id="nnova">Nova anotação</button></div>
+  box.innerHTML=`<div class="row" style="margin-top:34px"><h2 style="margin:0">Anotações de consultas</h2><span class="spacer"></span><button class="btn" id="nrel">Relatório nutricional</button><button class="btn gold" id="nnova">Nova anotação</button></div>
     <div id="nlist">${rows.length?rows.map(card).join(''):'<div class="empty">Nenhuma anotação ainda. Clique em "Nova anotação" para registrar a consulta de hoje.</div>'}</div>`;
 
+  document.getElementById('nrel').onclick=()=>relatorioOpen(p);
   document.getElementById('nnova').onclick=async()=>{
     const r=await q(sb.from('consultation_notes').insert({patient_id:p.id}).select('id').single());
     await notasSection(p);
