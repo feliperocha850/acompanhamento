@@ -82,11 +82,14 @@ async function pickTemplate(onPick){
 function splitOu(l){const o=[];let d=0,s=0;for(let i=0;i<l.length;i++){const c=l[i];if(c==='(')d++;else if(c===')')d=Math.max(0,d-1);else if(!d&&l.startsWith(' ou ',i)){o.push(l.slice(s,i));s=i+4;i+=3}}o.push(l.slice(s));return o.map(x=>x.trim()).filter(Boolean)}
 function foodLineAdm(l){const p=splitOu(l);if(p.length<2)return `<li style="margin:3px 0">${esc(l)}</li>`;
   return `<li style="margin:3px 0"><details><summary style="cursor:pointer;list-style:none">${esc(p[0])} <span class="meta" style="color:var(--gold);font-weight:700;border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin-left:6px;white-space:nowrap">+${p.length-1} ${p.length>2?'opções':'opção'} ▾</span></summary><div class="meta" style="margin:4px 0 2px;padding-left:12px;border-left:2px solid var(--line)">${p.slice(1).map(x=>`<div style="padding:2px 0">ou ${esc(x)}</div>`).join('')}</div></details></li>`}
-function mealTextHtml(t){
-  const [main,subs]=String(t).split(/\n\s*\nRefeições substitutas:\n/);
-  const li=l=>l.startsWith('Observação:')?`<p class="meta" style="margin:6px 0 0">${esc(l)}</p>`:/^— Opção/.test(l)?`<h4 style="margin:12px 0 2px;color:var(--gold)">${esc(l.slice(2))}</h4>`:foodLineAdm(l);
-  const block=x=>x.split('\n').filter(Boolean).map(li).join('').replace(/(<li[^>]*>.*?<\/li>)+/gs,m=>`<ul style="margin:6px 0;padding-left:20px">${m}</ul>`);
-  return `<div class="mtxt">${block(main)}${subs?`<details style="margin-top:10px"><summary class="meta" style="cursor:pointer;font-weight:700">Refeições substitutas</summary>${block(subs)}</details>`:''}</div>`}
+function mealTextHtml(t,mid){
+  const lines=String(t).split('\n'), sIdx=lines.findIndex(l=>/^Refeições substitutas:\s*$/.test(l));
+  const ctl=k=>mid?` <span class="lctl" style="white-space:nowrap"><button type="button" class="linkbtn" data-ledit="${mid}:${k}">editar</button> <button type="button" class="linkbtn danger" data-ldel="${mid}:${k}">excluir</button></span>`:'';
+  const li=([l,k])=>l.startsWith('Observação:')?`<p class="meta" style="margin:6px 0 0">${esc(l)}${ctl(k)}</p>`:/^— Opção/.test(l)?`<h4 style="margin:12px 0 2px;color:var(--gold)">${esc(l.slice(2))}${ctl(k)}</h4>`:foodLineAdm(l).replace(/<\/li>$/,ctl(k)+'</li>');
+  const block=arr=>arr.filter(([l])=>l.trim()).map(li).join('').replace(/(<li[^>]*>.*?<\/li>)+/gs,m=>`<ul style="margin:6px 0;padding-left:20px">${m}</ul>`);
+  const idx=lines.map((l,k)=>[l,k]), main=sIdx<0?idx:idx.slice(0,sIdx), subs=sIdx<0?[]:idx.slice(sIdx+1);
+  return `<div class="mtxt">${block(main)}${subs.some(([l])=>l.trim())?`<details style="margin-top:10px"><summary class="meta" style="cursor:pointer;font-weight:700">Refeições substitutas</summary>${block(subs)}</details>`:''}
+   ${mid?`<p style="margin:10px 0 0"><button type="button" class="btn ghost sm" data-ltxt="${mid}">Editar texto da refeição</button></p>`:''}</div>`}
 
 // ---------- Editor do plano ----------
 let PE=null; // estado do editor
@@ -135,7 +138,7 @@ function drawEditor(){
          <td class="num">${fmt(n.kcal)}</td><td class="num">${fmt(n.p,1)}</td><td class="num">${fmt(n.c,1)}</td><td class="num">${fmt(n.g,1)}</td>
          <td><button class="linkbtn" data-note="${i.id}">obs.</button> <button class="linkbtn danger" data-rmi="${i.id}" aria-label="Remover alimento">remover</button></td></tr>`}).join('')}
      </tbody></table>`}<div class="addfood" data-add="${m.id}" data-o="${cur}"></div>
-     ${m.notes?(its.length?`<p class="meta" style="margin-top:6px">${esc(m.notes)}</p>`:mealTextHtml(m.notes)):''}</section>`}).join('');
+     ${m.notes?(its.length?`<p class="meta" style="margin-top:6px">${esc(m.notes)}</p>`:mealTextHtml(m.notes,m.id)):''}</section>`}).join('');
 
   const tg=plan, pct=(v,t)=>t?Math.min(100,v/t*100):0;
   const bar=(lbl,v,t,u)=>`<div class="tbar"><div class="row"><span>${lbl}</span><span class="spacer"></span><b>${fmt(v)}${t?` / ${fmt(t)}`:''} ${u}</b></div><div class="track"><i style="width:${t?pct(v,t):0}%" class="${t&&v>t*1.05?'over':''}"></i></div></div>`;
@@ -195,6 +198,17 @@ function bindEditor(){
       const ni=await q(sb.from('plan_items').insert({meal_id:mid,option_no:opt,position:pos,food_id:f.id,grams:g,measure_id:por?.id||null,measure_qty:por?1:null}).select('id').single());PE.opt[mid]=opt;
       await planEditor(pid); const it=PE.items.find(i=>i.id===ni.id); if(it) qtyDialog(it,'plan_items')},'Adicionar alimento nesta opção'));
   });
+  const saveMealText=async(mid,txt)=>{await q(sb.from('plan_meals').update({notes:txt.trim()?txt:null}).eq('id',mid));reload()};
+  view().querySelectorAll('[data-ledit]').forEach(b=>b.onclick=()=>{const [mid,k]=b.dataset.ledit.split(':'),m=PE.meals.find(x=>x.id===mid),ls=(m.notes||'').split('\n');
+    const n=prompt('Editar esta linha',ls[+k]);if(n===null)return;ls[+k]=n.trim();saveMealText(mid,ls.join('\n'))});
+  view().querySelectorAll('[data-ldel]').forEach(b=>b.onclick=()=>{const [mid,k]=b.dataset.ldel.split(':'),m=PE.meals.find(x=>x.id===mid),ls=(m.notes||'').split('\n');
+    if(!confirm('Excluir esta linha da refeição?\n\n'+ls[+k]))return;ls.splice(+k,1);saveMealText(mid,ls.join('\n'))});
+  view().querySelectorAll('[data-ltxt]').forEach(b=>b.onclick=()=>{const m=PE.meals.find(x=>x.id===b.dataset.ltxt);
+    dlg.innerHTML=`<form method="dialog" id="mtf" class="grid" style="min-width:min(640px,90vw)"><h2 style="margin:0">${esc(m.name)}</h2>
+     <p class="meta" style="margin:0">Uma linha por alimento. Para dar opções, separe com " ou ". Linhas "Observação:" aparecem como nota.</p>
+     <textarea name="t" style="min-height:260px">${esc(m.notes||'')}</textarea>
+     <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
+    dlg.showModal(); mtf.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();await q(sb.from('plan_meals').update({notes:mtf.t.value.trim()?mtf.t.value:null}).eq('id',m.id));dlg.close();reload()}});
   view().querySelectorAll('[data-rmi]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_items').delete().eq('id',b.dataset.rmi));reload()});
   view().querySelectorAll('[data-rmsub]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_item_substitutes').delete().eq('id',b.dataset.rmsub));reload()});
   view().querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>qtyDialog(PE.items.find(i=>i.id===b.dataset.qty),'plan_items'));
