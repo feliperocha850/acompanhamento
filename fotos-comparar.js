@@ -1,6 +1,6 @@
 // Comparação de fotos entre datas — usada no app do paciente e no painel.
 // sessions: [{id, taken_on, weight_kg, photos:{frente,lado,costas: url}}], mais recente primeiro.
-const FT_POSES=[['frente','Frente'],['lado','Lado'],['costas','Costas']];
+const FT_POSES=[['frente','Frente'],['lado','Lado dir.'],['lado_esq','Lado esq.'],['costas','Costas']];
 const ftDate=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
 const ftEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ftKg=v=>v==null?'':`${(+v).toLocaleString('pt-BR',{maximumFractionDigits:1})} kg`;

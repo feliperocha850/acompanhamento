@@ -101,12 +101,12 @@ h1,h2,.prompt{letter-spacing:.01em}
 <script src="exames.js?v=202612092100"></script>
 <script src="diario.js?v=202612121345"></script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fotos-comparar.js?v=202612082330"></script>
-<script src="fotos.js?v=202612082330"></script>
+<script src="fotos-comparar.js?v=202612121700"></script>
+<script src="fotos.js?v=202612121700"></script>
 <script src="graficos.js?v=202612111330"></script>
 <script>
 const sb=supabase.createClient('https://pqhhqymvqijwqgdgudvk.supabase.co','sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC',{auth:{persistSession:false}});
-const APP_V='202612132200';
+const APP_V='202612132300';
 (async()=>{try{ if(!navigator.onLine) return;
   document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('input[type=file],label.ot'))window.__pickAt=Date.now()},true);
   const busy=()=>Date.now()-(window.__pickAt||0)<180000||(typeof diPhoto!=='undefined'&&diPhoto)||(document.getElementById('ddesc')&&document.getElementById('ddesc').value);

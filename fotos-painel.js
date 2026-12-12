@@ -13,7 +13,7 @@ async function photoSection(p){
   const unseen=S.filter(s=>!s.seen_at&&s.source==='patient');
   const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
   box.innerHTML=`<h2>Avaliação por fotos${unseen.length?` <span class="pill open">${unseen.length} ${unseen.length===1?'nova':'novas'}</span>`:''}</h2>
-   <div class="box"><div class="meta">Nova avaliação (frente, lado e costas)</div>
+   <div class="box"><div class="meta">Nova avaliação (frente, lado direito, lado esquerdo e costas)</div>
      <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:8px;align-items:flex-end">
        ${FT_POSES.map(([k,l])=>`<label class="meta" style="display:flex;flex-direction:column;gap:4px">${l}<input type="file" accept="image/*" data-fp="${k}"></label>`).join('')}
        <label class="meta" style="display:flex;flex-direction:column;gap:4px">Data<input type="date" id="fpd" value="${today}"></label>
@@ -25,7 +25,7 @@ async function photoSection(p){
        <div><b>${ftDate(s.taken_on)}</b> <span class="meta">${s.weight_kg?ftKg(s.weight_kg)+' · ':''}${s.source==='patient'?'enviada pelo paciente':'enviada por você'}</span>
          ${!s.seen_at&&s.source==='patient'?' <span class="pill open">nova</span>':''}</div>
        <div class="row" style="gap:6px">${!s.seen_at&&s.source==='patient'?`<button class="btn" data-fpseen="${s.id}">Marcar como vista</button>`:''}<button class="btn" data-fpdel="${s.id}">Apagar</button></div></div>
-     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,160px));gap:8px;margin-top:8px">${FT_POSES.map(([k,l])=>s.photos[k]
+     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,150px));gap:8px;margin-top:8px">${FT_POSES.map(([k,l])=>s.photos[k]
        ?`<a href="${ftEsc(s.photos[k])}" target="_blank" rel="noopener" class="ftc-fig" style="display:block"><img src="${ftEsc(s.photos[k])}" alt="${l} em ${ftDate(s.taken_on)}" loading="lazy"><span class="meta" style="position:absolute;left:6px;bottom:6px;color:#fff;background:rgba(0,0,0,.6);padding:1px 7px;border-radius:99px">${l}</span></a>`
        :`<div class="ftc-fig"><div class="ftc-none">${l}<br>sem foto</div></div>`).join('')}</div></div>`).join('')
      :'<p class="meta">Nenhuma avaliação por fotos ainda.</p>'}`;

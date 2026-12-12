@@ -4,12 +4,14 @@ const FT_SIL={
   frente:'<ellipse cx="150" cy="58" rx="27" ry="33"/><path d="M136 90v14q-34 4-46 16-10 14-12 50l-6 80q-2 12 4 12l8-4 8-78 6 20q4 30 8 50l-4 50 6 88h26l14-118h8l14 118h26l6-88-4-50q4-20 8-50l6-20 8 78 8 4q6 0 4-12l-6-80q-2-36-12-50-12-12-46-16V90"/>',
   lado:'<ellipse cx="152" cy="58" rx="25" ry="33"/><path d="M142 90l-2 16q-18 6-20 29l-2 65q-2 40 6 62l4 38 2 88h28l4-88 8-38q12-32 8-72l-2-55q-4-23-18-29l-2-16"/><path d="M146 125q-6 40-2 80l6 40"/>',
   costas:'<ellipse cx="150" cy="58" rx="27" ry="33"/><path d="M136 90v14q-34 4-46 16-10 14-12 50l-6 80q-2 12 4 12l8-4 8-78 6 20q4 30 8 50l-4 50 6 88h26l14-118h8l14 118h26l6-88-4-50q4-20 8-50l6-20 8 78 8 4q6 0 4-12l-6-80q-2-36-12-50-12-12-46-16V90"/><path d="M150 112v120"/>'};
+FT_SIL.lado_esq='<g transform="translate(300 0) scale(-1 1)">'+FT_SIL.lado+'</g>';
 const FT_TIPS={frente:'De frente, braços levemente afastados do corpo, pés na largura do quadril.',
   lado:'De lado (lado direito para a câmera), braços relaxados ao longo do corpo.',
+  lado_esq:'De lado (lado esquerdo para a câmera), braços relaxados ao longo do corpo.',
   costas:'De costas, mesma postura da foto de frente.'};
 
 let FT=null, ftNew={}, ftCam=null, ftKgVal='';
-const ftCSS=`.ftslots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+const ftCSS=`.ftslots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
 .ftslot{all:unset;box-sizing:border-box;cursor:pointer;aspect-ratio:3/4;border:1.5px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:13px;font-weight:700;color:#cfc8b8;overflow:hidden;position:relative;background:#0e0d0a}
 .ftslot svg{width:46%;fill:none;stroke:var(--gold);stroke-width:5;opacity:.7}
 .ftslot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -38,7 +40,7 @@ function fotosDraw(){
   const box=document.getElementById('fotosBox'); if(!box||!FT) return;
   const ss=FT.sessions, n=Object.keys(ftNew).length;
   box.innerHTML=`<section class="card dcard"><b>Nova avaliação por fotos</b>
-    <p class="obs">Tire as 3 fotos no mesmo lugar, com boa luz e roupa justa (ou de banho). Apoie o celular na altura da cintura, a uns 2 metros, e use o timer de 10 segundos.</p>
+    <p class="obs">Tire as 4 fotos (frente, lado direito, lado esquerdo e costas) no mesmo lugar, com boa luz e roupa justa (ou de banho). Apoie o celular na altura da cintura, a uns 2 metros, e use o timer de 10 segundos.</p>
     <div class="ftslots">${FT_POSES.map(([k,l])=>`<button class="ftslot" data-shot="${k}" aria-label="${ftNew[k]?'Refazer':'Tirar'} foto de ${l.toLowerCase()}">
       ${ftNew[k]?`<img src="${ftNew[k].url}" alt=""><span class="tag">${l} ✓</span>`:`<svg viewBox="0 0 300 400" aria-hidden="true">${FT_SIL[k]}</svg>${l}`}</button>`).join('')}</div>
     <div class="otabs"><label class="ot" style="cursor:pointer">Escolher foto da galeria<input type="file" id="ftgal" accept="image/*" hidden></label>
