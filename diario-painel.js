@@ -25,7 +25,7 @@ const DS={pid:null,open:false,ym:null,sel:null,es:[],water:{},kg:null,unseen:0,u
 .dcal-d.off{visibility:hidden;pointer-events:none}
 .dcal-d b{font:600 18px/1 "Barlow Condensed",sans-serif;color:var(--soft)}
 .dcal-d.has b{color:var(--bone)}
-.dcal-d.today b{color:var(--onacc);background:var(--gold);border-radius:999px;min-width:26px;height:26px;padding:0 7px;display:inline-grid;place-items:center;margin:-3px 0 0 -4px}
+.dcal-d.today b{color:var(--onacc);background:var(--gold);border-radius:999px;min-width:26px;height:26px;padding:0 7px;display:inline-grid;place-items:center;margin:-3px 0 0 -4px;align-self:flex-start}
 .dcal-d.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 26px -10px color-mix(in srgb,var(--gold) 70%,transparent)}
 .dcal-d .dots{display:flex;gap:3px;flex-wrap:wrap;min-height:6px}
 .dcal-d .dots i{width:6px;height:6px;border-radius:50%;background:var(--gold2);opacity:.85}
