@@ -128,6 +128,11 @@ dialog.dlg-pronta::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(6px)
 .dlg-mid{width:min(860px,96vw)!important;max-height:94vh}
 .dlg-mid .nota-ed{min-height:260px!important;max-height:56vh;overflow:auto;border-radius:14px;padding:18px 22px;font-size:15.5px}
 .dlg-mid .pronta-list{padding:14px 24px}.dlg-mid textarea{min-height:260px}
+.pf-body{display:block!important;max-height:68vh;overflow:auto;padding:6px 26px 14px!important}
+.pf-sec{font:700 12px 'Barlow',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.pf-sec:first-child{margin-top:8px}
+.pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.pf-full{grid-column:1/-1}
+@media(max-width:560px){.pf-grid{grid-template-columns:1fr}}
 .dlg-wide{width:min(1000px,96vw)!important;height:min(94vh,900px)}
 .dlg-wide .pronta{height:100%;max-height:none}
 .dlg-wide .pronta-list{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:hidden;padding:14px 24px}
@@ -354,22 +359,45 @@ async function patientForm(p){
   const qs=await q(sb.from('questionnaires').select('id,name,default_frequency_days,default_window_hours').eq('active',true).eq('kind','checkin'));
   const tomorrow=new Date(Date.now()+864e5); tomorrow.setHours(9,0,0,0);
   const local=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
-  dlg.innerHTML=`<form method="dialog" id="pfm" class="grid" style="grid-template-columns:1fr 1fr">
-   <h2 style="grid-column:1/-1;margin:0">${p?'Editar paciente':'Cadastrar paciente'}</h2>
-   <label class="f" style="grid-column:1/-1">Nome completo<input name="full_name" required value="${esc(p?.full_name)}"></label>
+  dlg.classList.add('dlg-pronta','dlg-mid'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta','dlg-mid');
+  dlg.innerHTML=`<form method="dialog" id="pfm" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Paciente</div><h2>${p?'Editar paciente':'Cadastrar paciente'}</h2></div>
+   <div class="pronta-list pf-body">
+   <div class="pf-sec">Dados pessoais</div>
+   <div class="pf-grid">
+   <label class="f pf-full">Nome completo<input name="full_name" required value="${esc(p?.full_name)}"></label>
    <label class="f">WhatsApp (com DDD)<input name="whatsapp" required inputmode="tel" placeholder="21 99999-9999" value="${esc(p?.whatsapp)}"></label>
    <label class="f">E-mail<input name="email" type="email" value="${esc(p?.email)}"></label>
+   <label class="f">CPF<input name="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" value="${esc(p?.cpf)}"></label>
    <label class="f">Nascimento<input name="birth_date" type="date" value="${p?.birth_date||''}"></label>
    <label class="f">Sexo<select name="sex"><option value="">—</option>${['feminino','masculino','outro'].map(s=>`<option ${p?.sex===s?'selected':''}>${s}</option>`).join('')}</select></label>
-   <label class="f" style="grid-column:1/-1">Observações<textarea name="notes">${esc(p?.notes)}</textarea></label>
-   ${p?'':`<label class="f">Análise de Evolução<select name="qid"><option value="">Nenhum por enquanto</option>${qs.map(x=>`<option value="${x.id}" selected>${esc(x.name)}</option>`).join('')}</select></label>
+   </div>
+   <div class="pf-sec">Endereço</div>
+   <div class="pf-grid">
+   <label class="f">CEP<input name="cep" inputmode="numeric" maxlength="9" placeholder="00000-000" value="${esc(p?.cep)}"><span class="meta" id="cepst" style="margin-top:4px"></span></label>
+   <label class="f">Número<input name="address_number" value="${esc(p?.address_number)}"></label>
+   <label class="f pf-full">Rua / logradouro<input name="address_street" value="${esc(p?.address_street)}"></label>
+   <label class="f">Complemento<input name="address_complement" placeholder="Apto, bloco…" value="${esc(p?.address_complement)}"></label>
+   <label class="f">Bairro<input name="address_neighborhood" value="${esc(p?.address_neighborhood)}"></label>
+   <label class="f">Cidade<input name="address_city" value="${esc(p?.address_city)}"></label>
+   <label class="f">Estado (UF)<input name="address_state" maxlength="2" style="text-transform:uppercase" value="${esc(p?.address_state)}"></label>
+   </div>
+   <div class="pf-sec">Observações</div>
+   <label class="f pf-full" style="display:block"><textarea name="notes" style="min-height:90px">${esc(p?.notes)}</textarea></label>
+   ${p?'':`<div class="pf-sec">Acompanhamento</div><div class="pf-grid"><label class="f">Análise de Evolução<select name="qid"><option value="">Nenhum por enquanto</option>${qs.map(x=>`<option value="${x.id}" selected>${esc(x.name)}</option>`).join('')}</select></label>
    <label class="f">Frequência<select name="freq"><option value="7">Semanal</option><option value="14">Quinzenal</option><option value="1">Diário</option></select></label>
-   <label class="f" style="grid-column:1/-1">Primeiro envio<input type="datetime-local" name="first" value="${local(tomorrow)}"></label>`}
-   <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">${p?'Salvar alterações':'Cadastrar paciente'}</button></div></form>`;
+   <label class="f pf-full">Primeiro envio<input type="datetime-local" name="first" value="${local(tomorrow)}"></label></div>`}
+   </div>
+   <div class="pronta-foot"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">${p?'Salvar alterações':'Cadastrar paciente'}</button></div></form>`;
   dlg.showModal();
+  const dg=v=>(v||'').replace(/\D/g,'');
+  pfm.cpf.oninput=()=>{const d=dg(pfm.cpf.value).slice(0,11);pfm.cpf.value=d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')};
+  pfm.cep.oninput=async()=>{const d=dg(pfm.cep.value).slice(0,8);pfm.cep.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;
+    if(d.length===8){cepst.textContent='Buscando endereço…';try{const r=await fetch('https://viacep.com.br/ws/'+d+'/json/').then(r=>r.json());
+      if(r.erro){cepst.textContent='CEP não encontrado';return}
+      pfm.address_street.value=r.logradouro||pfm.address_street.value;pfm.address_neighborhood.value=r.bairro||pfm.address_neighborhood.value;pfm.address_city.value=r.localidade||'';pfm.address_state.value=r.uf||'';cepst.textContent='Endereço preenchido';pfm.address_number.focus()}catch(e){cepst.textContent='Não consegui buscar o CEP; preencha manualmente'}}else cepst.textContent=''};
   pfm.onsubmit=async e=>{ if(e.submitter?.value!=='ok') return; e.preventDefault();
     const f=Object.fromEntries(new FormData(pfm));
-    const row={full_name:f.full_name.trim(),whatsapp:phone(f.whatsapp),email:f.email||null,birth_date:f.birth_date||null,sex:f.sex||null,notes:f.notes||null};
+    const row={full_name:f.full_name.trim(),whatsapp:phone(f.whatsapp),email:f.email||null,birth_date:f.birth_date||null,sex:f.sex||null,notes:f.notes||null,cpf:f.cpf||null,cep:f.cep||null,address_street:f.address_street.trim()||null,address_number:f.address_number.trim()||null,address_complement:f.address_complement.trim()||null,address_neighborhood:f.address_neighborhood.trim()||null,address_city:f.address_city.trim()||null,address_state:(f.address_state||'').trim().toUpperCase()||null};
     if(p){await q(sb.from('patients').update(row).eq('id',p.id));dlg.close();toast('Alterações salvas');patientView(p.id);return}
     const np=await q(sb.from('patients').insert(row).select().single());
     if(f.qid){const qq=qs.find(x=>x.id===f.qid);
@@ -622,7 +650,7 @@ function questionForm(qq,qn){
 
 </script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612151720"></script>
+<script src="fase2.js?v=202612151745"></script>
 <script src="gasto.js?v=202612121120"></script>
 <script src="antropo.js?v=202612121730"></script>
 <script src="comparativo.js?v=202612111340"></script>
