@@ -50,6 +50,7 @@ function diaryDraw(){
       ${es.length?es.map(e=>`<div class="dentry"><div class="food"><b>${esc(e.meal||'Refeição')}</b><span class="obs">${new Date(e.eaten_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}</span></div>
         ${e.photo_path&&DI.urls[e.photo_path]?`<img src="${esc(DI.urls[e.photo_path])}" alt="Foto da refeição" loading="lazy">`:''}
         ${e.description?`<p style="margin:6px 0 0;white-space:pre-line">${esc(e.description)}</p>`:''}
+        ${e.coach_liked?'<div class="dliked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.6 4.5 6.8 4.5c2 0 3.6 1.1 5.2 3 1.6-1.9 3.2-3 5.2-3 3.2 0 5.2 3.1 4 6.6-1.7 4.8-9.2 9.4-9.2 9.4z"/></svg>Felipe curtiu</div>':''}
         ${e.coach_note?`<div class="coach"><b>Felipe:</b> ${esc(e.coach_note)}</div>`:''}
         ${e.can_delete?`<button class="dlink" data-del="${e.id}">Apagar</button>`:''}</div>`).join(''):'<p class="obs">Nenhuma refeição registrada.</p>'}</section>`}).join('')
     :'<p class="empty">Registre suas refeições para o Felipe acompanhar como está o seu dia a dia.</p>'}`;
