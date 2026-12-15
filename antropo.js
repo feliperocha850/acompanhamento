@@ -100,24 +100,24 @@ function anthroForm(p,ev,last){
     const r=compute();
     const inp=(grp,k,l,ph='')=>`<label class="f">${l}<input data-g="${grp}" data-k="${k}" inputmode="decimal" value="${esc(grp?S[grp][k]??'':S[k]??'')}" placeholder="${ph}"></label>`;
     const needSet=new Set(r.s?PROTOCOLS.flatMap(pr=>pr.sites[r.s]):[]);
-    view().innerHTML=`<span class="back" id="bk">← ${esc(p.full_name)}</span>
-    <div class="row"><h1>${ev?'Avaliação antropométrica':'Nova avaliação antropométrica'}</h1><span class="spacer"></span>${ev?'<button class="btn ghost danger" id="adel">Excluir</button>':''}</div>
-    <h2 style="margin-top:8px">Dados gerais</h2>
+    view().innerHTML=`<div class="apage"><span class="back" id="bk">← ${esc(p.full_name)}</span>
+    <div class="row apage-top"><h1 class="apage-h">${ev?'Avaliação antropométrica':'Nova avaliação antropométrica'}</h1><span class="spacer"></span>${ev?'<button class="btn ghost danger" id="adel">Excluir</button>':''}</div>
+    <h2 class="asec">Dados gerais</h2>
     <div class="box abox"><div class="grid" style="grid-template-columns:repeat(5,1fr)">
       <label class="f">Data<input type="date" data-g="" data-k="on" value="${S.on}"></label>
       <label class="f">Sexo<select data-g="" data-k="sex"><option value="">—</option><option value="F" ${S.sex==='F'?'selected':''}>Feminino</option><option value="M" ${S.sex==='M'?'selected':''}>Masculino</option></select></label>
       ${inp('','age','Idade (anos)')}${inp('','w','Peso (kg)')}${inp('','h','Altura (cm)')}</div>
      <p class="meta" style="margin:10px 0 0">${r.bmi?`IMC ${fmt(r.bmi,1)} kg/m² (${bmiLbl(r.bmi)})`:''}${r.rcq?` · RCQ ${fmt(r.rcq,2)}`:''}${r.rce?` · cintura/estatura ${fmt(r.rce,2)}${r.rce>=0.5?' <span class="risk">(≥ 0,5)</span>':''}`:''}</p></div>
 
-    <h2>Circunferências (cm)</h2>
+    <h2 class="asec">Circunferências (cm)</h2>
     <div class="box abox"><div class="grid" style="grid-template-columns:repeat(5,1fr)">${CIRCS.map(([k,l])=>inp('c',k,l)).join('')}</div>
      ${CIRCS_OLD.some(([k])=>S.c[k]!=null&&S.c[k]!=='')?`<p class="meta" style="margin:14px 0 8px">Medidas de antes, sem lado definido. Pode mover para direito ou esquerdo e apagar daqui.</p><div class="grid" style="grid-template-columns:repeat(3,1fr)">${CIRCS_OLD.filter(([k])=>S.c[k]!=null&&S.c[k]!=='').map(([k,l])=>inp('c',k,l)).join('')}</div>`:''}</div>
 
-    <h2>Dobras cutâneas (mm)</h2>
+    <h2 class="asec">Dobras cutâneas (mm)</h2>
     <div class="box abox"><div class="grid" style="grid-template-columns:repeat(5,1fr)">${FOLDS.map(([k,l])=>inp('f',k,l)).join('')}</div>
      <p class="meta" style="margin:10px 0 0">Preencha só as dobras do protocolo que for usar. ${r.s?'Usadas em algum protocolo para este sexo: '+FOLDS.filter(([k])=>needSet.has(k)).map(x=>x[1].toLowerCase()).join(', ')+'.':''}</p></div>
 
-    <h2>Bioimpedância (opcional, na mesma avaliação)</h2>
+    <h2 class="asec">Bioimpedância (opcional, na mesma avaliação)</h2>
     <div class="box abox"><div class="grid" style="grid-template-columns:repeat(4,1fr)">${BIAF.map(([k,l])=>inp('bia',k,l)).join('')}</div>
      <p class="meta" style="margin:14px 0 8px">Análise segmentar (se o aparelho fizer)</p>
      <div class="grid" style="grid-template-columns:repeat(5,1fr)">${SEGS.map(([k,l])=>inp('segM',k,l+' · magra (kg)')).join('')}${SEGS.map(([k,l])=>inp('segG',k,l+' · gordura (kg)')).join('')}</div>
@@ -135,7 +135,7 @@ function anthroForm(p,ev,last){
       ${r.chosen!=='bia'&&num(S.bia.bf_pct)!=null?`<p class="meta" style="margin:10px 0 0">Bioimpedância desta mesma avaliação: ${fmt(num(S.bia.bf_pct),1)}% de gordura${num(S.bia.massa_magra)!=null?` · massa livre de gordura ${fmt(num(S.bia.massa_magra),1)} kg`:''}. Fica guardada junto e aparece em "Comparar bioimpedância".</p>`:''}</div>`:''}
 
     <label class="f" style="margin-top:16px">Observações<textarea data-g="" data-k="notes">${esc(S.notes)}</textarea></label>
-    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" id="acan">Cancelar</button><button class="btn gold" id="asave">${ev?'Salvar alterações':'Salvar avaliação'}</button></div>`;
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" id="acan">Cancelar</button><button class="btn gold" id="asave">${ev?'Salvar alterações':'Salvar avaliação'}</button></div></div>`;
     bind();
   }
 
