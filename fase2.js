@@ -444,11 +444,16 @@ function subDialog(it){
 }
 
 function mealMenu(m){
-  dlg.innerHTML=`<form method="dialog" id="mm" class="grid"><h2 style="margin:0">${esc(m.name)}</h2>
-   <label class="f">Observação da refeição<textarea name="notes">${esc(m.notes||'')}</textarea></label>
-   <div class="row"><button type="button" class="btn" id="mup">Mover para cima</button><button type="button" class="btn" id="mdn">Mover para baixo</button><button type="button" class="btn" id="mdp">Duplicar refeição</button><button type="button" class="btn" id="msv">Salvar como refeição pronta</button><span class="spacer"></span><button type="button" class="btn ghost danger" id="mdel">Excluir refeição</button></div>
-   <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Fechar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
+  dlg.classList.add('dlg-pronta'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta');
+  dlg.innerHTML=`<form method="dialog" id="mm" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Refeição</div><h2>${esc(m.name)}</h2><p>Organize, duplique ou adicione outra refeição ao plano.</p></div>
+   <div class="pronta-list">
+    <button type="button" class="pm-opt feat" id="msi"><b>Inserir refeição pronta</b><span>Adiciona uma refeição salva logo depois desta</span></button>
+    <div class="pm-grid"><button type="button" class="pm-opt" id="mup">Mover para cima</button><button type="button" class="pm-opt" id="mdn">Mover para baixo</button><button type="button" class="pm-opt" id="mdp">Duplicar refeição</button><button type="button" class="pm-opt" id="msv">Salvar como refeição pronta</button></div>
+    <label class="f">Observação da refeição<textarea name="notes">${esc(m.notes||'')}</textarea></label>
+   </div>
+   <div class="pronta-foot pm-foot"><button type="button" class="btn ghost danger" id="mdel">Excluir refeição</button><span class="spacer"></span><button class="btn ghost" value="cancel" formnovalidate>Fechar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
   dlg.showModal(); const pid=PE.plan.id;
+  msi.onclick=()=>insertSavedMeal(pid,m);
   const swap=async d=>{const ms=PE.meals; const k=ms.findIndex(x=>x.id===m.id), o=ms[k+d]; if(!o) return;
     await q(sb.from('plan_meals').update({position:-1}).eq('id',m.id)); await q(sb.from('plan_meals').update({position:m.position}).eq('id',o.id)); await q(sb.from('plan_meals').update({position:o.position}).eq('id',m.id)); dlg.close(); planEditor(pid)};
   mup.onclick=()=>swap(-1); mdn.onclick=()=>swap(1);
@@ -466,16 +471,18 @@ function mealMenu(m){
   mm.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();await q(sb.from('plan_meals').update({notes:mm.notes.value||null}).eq('id',m.id));dlg.close();planEditor(pid)};
 }
 
-async function insertSavedMeal(pid){
+async function insertSavedMeal(pid,after){
   const sm=await q(sb.from('saved_meals').select('*').order('name'));
-  dlg.classList.add('dlg-pronta'); dlg.addEventListener('close',()=>dlg.classList.remove('dlg-pronta'),{once:true});
+  dlg.classList.add('dlg-pronta'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta');
   dlg.innerHTML=`<form method="dialog" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Biblioteca</div><h2>Inserir refeição pronta</h2><p>Toque em uma refeição salva para adicioná-la ao plano.</p></div>
    <div class="pronta-list">${sm.length?sm.map(s=>`<div class="pronta-item" role="button" tabindex="0" data-s="${s.id}"><div class="nm">${esc(s.name)}<span class="meta">${s.items.length} ${s.items.length===1?'item':'itens'}</span></div><span class="btn gold">Usar</span></div>`).join(''):'<div class="pronta-empty">Nenhuma refeição pronta ainda. No menu ⋯ de uma refeição, use "Salvar como refeição pronta".</div>'}</div>
    <div class="pronta-foot"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button></div></form>`;
-  dlg.showModal();
+  if(!dlg.open) dlg.showModal();
   dlg.querySelectorAll('[data-s]').forEach(n=>n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();n.click()}});
   dlg.querySelectorAll('[data-s]').forEach(n=>n.onclick=async()=>{const s=sm.find(x=>x.id===n.dataset.s);dlg.close();
-    const m=await q(sb.from('plan_meals').insert({plan_id:pid,position:(PE.meals.at(-1)?.position||0)+1,name:s.name}).select().single());
+    let pos=(PE.meals.at(-1)?.position||0)+1;
+    if(after){pos=after.position+1; for(const x of PE.meals.filter(x=>x.position>after.position).sort((a,b)=>b.position-a.position)) await q(sb.from('plan_meals').update({position:x.position+1}).eq('id',x.id))}
+    const m=await q(sb.from('plan_meals').insert({plan_id:pid,position:pos,name:s.name}).select().single());
     for(const [k,i] of s.items.entries()){const it=await q(sb.from('plan_items').insert({meal_id:m.id,option_no:i.option_no||1,position:k+1,food_id:i.food_id,grams:i.grams,measure_id:i.measure_id||null,measure_qty:i.measure_qty||null,notes:i.notes||null}).select('id').single());
       if(i.substitutes?.length) await q(sb.from('plan_item_substitutes').insert(i.substitutes.map((x,j)=>({item_id:it.id,position:j+1,...x}))))}
     toast('Refeição inserida'); planEditor(pid)});

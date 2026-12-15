@@ -116,6 +116,13 @@ dialog.dlg-pronta::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(6px)
 .pronta-item .meta{display:block;font-weight:500;margin-top:2px}
 .pronta-item .btn{pointer-events:none}
 .pronta-empty{color:var(--mute);text-align:center;padding:28px 12px;font-size:14px}
+.pm-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-weight:700;font-size:13.5px;transition:transform .15s,border-color .15s,box-shadow .15s}
+.pm-opt:hover,.pm-opt:focus-visible{border-color:var(--gold);transform:translateY(-1px);box-shadow:0 10px 26px -12px color-mix(in srgb,var(--gold) 60%,transparent)}
+.pm-opt.feat{flex-direction:column;align-items:flex-start;text-align:left;gap:2px;width:100%;padding:16px 18px;border-color:color-mix(in srgb,var(--gold) 55%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 16%,var(--panel)),var(--panel))}
+.pm-opt.feat b{font-size:15px;color:var(--gold2)}.pm-opt.feat span{font-weight:500;font-size:13px;color:var(--mute)}
+.pm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pronta .f{display:grid;gap:6px;font-size:13px;color:var(--mute)}.pronta textarea{min-height:76px;resize:vertical}
+.pm-foot{align-items:center;gap:10px}.pm-foot .spacer{flex:1}
 .pronta-foot{display:flex;justify-content:flex-end;padding:14px 24px 22px;border-top:1px solid var(--line)}
 .back{cursor:pointer;color:var(--mute);margin-bottom:12px;display:inline-block}
 .opts-edit .r{display:grid;grid-template-columns:1fr 90px;gap:8px;margin-bottom:6px}
@@ -575,7 +582,7 @@ function questionForm(qq,qn){
 
 </script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612151400"></script>
+<script src="fase2.js?v=202612151420"></script>
 <script src="gasto.js?v=202612121120"></script>
 <script src="antropo.js?v=202612121730"></script>
 <script src="comparativo.js?v=202612111340"></script>
