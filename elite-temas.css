@@ -53,3 +53,6 @@ html[data-theme]:not([data-theme=cinza]):not([data-theme=branco]) .tabs{padding-
 html[data-theme]:not([data-theme=cinza]):not([data-theme=branco]) .mrow .ti{width:42px;height:42px;padding:9px;box-sizing:border-box;border-radius:13px;background:var(--ntile);border:1px solid var(--ntb);stroke:var(--nstroke);stroke-width:1.8;filter:var(--nglow);color:var(--nstroke)}
 html[data-theme]:not([data-theme=cinza]):not([data-theme=branco]) .mi{border-radius:12px;background:var(--ntile);border:1px solid var(--ntb);width:42px;height:42px}
 html[data-theme]:not([data-theme=cinza]):not([data-theme=branco]) .mi svg{stroke:var(--nstroke);filter:var(--nglow)}
+header .brand{align-items:center}
+header .brand .mk-row{margin-bottom:0;align-items:center}
+header .brand .brandimg{margin:0;align-self:center}
