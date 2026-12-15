@@ -464,10 +464,11 @@ function mealMenu(m){
       const ni=await q(sb.from('plan_items').insert({meal_id:nm.id,option_no:i.option_no,position:i.position,food_id:i.food_id,grams:i.grams,measure_id:i.measure_id,measure_qty:i.measure_qty,notes:i.notes,display_name:i.display_name}).select('id').single());
       const ss=PE.subs.filter(x=>x.item_id===i.id); if(ss.length) await q(sb.from('plan_item_substitutes').insert(ss.map(x=>({item_id:ni.id,position:x.position,food_id:x.food_id,grams:x.grams,measure_id:x.measure_id,measure_qty:x.measure_qty,display_name:x.display_name}))))}
     dlg.close();toast('Refeição duplicada no fim do plano. Use "Mover para cima" para posicionar.');planEditor(PE.plan.id)};
-  msv.onclick=async()=>{const n=prompt('Nome da refeição pronta',m.name);if(!n)return;
-    const its=PE.items.filter(i=>i.meal_id===m.id).map(i=>({food_id:i.food_id,grams:i.grams,option_no:i.option_no,measure_id:i.measure_id,measure_qty:i.measure_qty,notes:i.notes,
+  msv.onclick=async()=>{const all=PE.items.filter(i=>i.meal_id===m.id), opts=[...new Set(all.map(i=>i.option_no))].sort((a,b)=>a-b), cur=(PE.opt[m.id]&&opts.includes(PE.opt[m.id]))?PE.opt[m.id]:opts[0];
+    const n=prompt(opts.length>1?`Nome da refeição pronta (salva só a Opção ${cur})`:'Nome da refeição pronta',m.name);if(!n)return;
+    const its=all.filter(i=>i.option_no===cur).sort((a,b)=>a.position-b.position).map(i=>({food_id:i.food_id,grams:i.grams,option_no:1,measure_id:i.measure_id,measure_qty:i.measure_qty,notes:i.notes,
       substitutes:PE.subs.filter(s=>s.item_id===i.id).map(s=>({food_id:s.food_id,grams:s.grams,measure_id:s.measure_id,measure_qty:s.measure_qty}))}));
-    await q(sb.from('saved_meals').insert({name:n,items:its}));toast('Refeição pronta salva')};
+    await q(sb.from('saved_meals').insert({name:n,items:its}));toast(opts.length>1?`Refeição pronta salva (Opção ${cur})`:'Refeição pronta salva')};
   mm.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();await q(sb.from('plan_meals').update({notes:mm.notes.value||null}).eq('id',m.id));dlg.close();planEditor(pid)};
 }
 
