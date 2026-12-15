@@ -33,7 +33,7 @@ function diaryDraw(){
   const byDay={}; for(const e of DI.entries)(byDay[spDay(e.eaten_at)] ||= []).push(e);
   const days=[...new Set(Object.keys(byDay).concat(Object.keys(DI.water_days)))].sort().reverse();
   box.innerHTML=`
-  <section class="card dcard"><div class="food"><b>Água hoje</b><span class="qty">${L(today)}${goal?` de ${L(goal)}`:''}</span></div>
+  <section class="card dcard dwater"><div class="dw-top"><div><span class="dw-k">Água hoje</span><div class="dw-v">${L(today)}<small>${goal?`de ${L(goal)}`:''}</small></div></div>${goal?`<div class="dw-p">${Math.round(pct)}%</div>`:''}</div>
     ${goal?`<div class="wbar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Meta de água"><i style="width:${pct}%"></i></div>`:''}
     <div class="otabs">${[200,300,500].map(m=>`<button class="ot" data-ml="${m}">+ ${m} ml</button>`).join('')}<button class="ot" data-ml="0" ${today?'':'disabled'}>Desfazer</button></div>
     ${goal&&today>=goal?'<p class="obs">Meta de água do dia batida.</p>':''}</section>
@@ -46,13 +46,13 @@ function diaryDraw(){
     <p class="err" id="derr" role="alert"></p>
     <button class="dbtn" id="dsave">Salvar no diário</button></section>
   ${days.length?days.map(k=>{const es=byDay[k]||[], w=DI.water_days[k]||0;
-    return `<section class="meal" style="padding:16px 0"><div class="meal-h"><h2 style="font-size:22px;text-transform:capitalize">${esc(dayLabel(k))}</h2><span class="t">${w?`água ${L(w)}`:''}</span></div>
-      ${es.length?es.map(e=>`<div class="dentry"><div class="food"><b>${esc(e.meal||'Refeição')}</b><span class="obs">${new Date(e.eaten_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}</span></div>
-        ${e.photo_path&&DI.urls[e.photo_path]?`<img src="${esc(DI.urls[e.photo_path])}" alt="Foto da refeição" loading="lazy">`:''}
-        ${e.description?`<p style="margin:6px 0 0;white-space:pre-line">${esc(e.description)}</p>`:''}
-        ${e.coach_liked?'<div class="dliked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.6 4.5 6.8 4.5c2 0 3.6 1.1 5.2 3 1.6-1.9 3.2-3 5.2-3 3.2 0 5.2 3.1 4 6.6-1.7 4.8-9.2 9.4-9.2 9.4z"/></svg>Felipe curtiu</div>':''}
+    return `<section class="dday-p"><div class="dd-h"><h2>${esc(dayLabel(k))}</h2><span class="dd-w">${w?`água ${L(w)}`:''}</span></div>
+      ${es.length?es.map(e=>`<div class="dent">${e.photo_path&&DI.urls[e.photo_path]?`<div class="de-ph"><img src="${esc(DI.urls[e.photo_path])}" alt="Foto da refeição" loading="lazy"></div>`:''}
+        <div class="de-b"><div class="de-t"><b>${esc(e.meal||'Refeição')}</b><span>${new Date(e.eaten_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}</span></div>
+        ${e.description?`<p class="de-d">${esc(e.description)}</p>`:''}
+        ${e.coach_liked?'<div class="de-like"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.6 4.5 6.8 4.5c2 0 3.6 1.1 5.2 3 1.6-1.9 3.2-3 5.2-3 3.2 0 5.2 3.1 4 6.6-1.7 4.8-9.2 9.4-9.2 9.4z"/></svg>Felipe curtiu</div>':''}
         ${e.coach_note?`<div class="coach"><b>Felipe:</b> ${esc(e.coach_note)}</div>`:''}
-        ${e.can_delete?`<button class="dlink" data-del="${e.id}">Apagar</button>`:''}</div>`).join(''):'<p class="obs">Nenhuma refeição registrada.</p>'}</section>`}).join('')
+        ${e.can_delete?`<button class="dlink" data-del="${e.id}">Apagar</button>`:''}</div></div>`).join(''):'<p class="obs" style="margin-top:12px">Nenhuma refeição registrada.</p>'}</section>`}).join('')
     :'<p class="empty">Registre suas refeições para o Felipe acompanhar como está o seu dia a dia.</p>'}`;
   if(diPhoto) dprev.innerHTML=`<img src="${diPhoto.url}" alt="Prévia da foto" class="dthumb">`;
   box.querySelectorAll('[data-ml]').forEach(b=>b.onclick=async()=>{b.disabled=true;

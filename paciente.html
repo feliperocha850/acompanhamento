@@ -11,7 +11,7 @@
 <title>Meu plano · Método ELITE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>try{var __t=localStorage.getItem("tema");if(__t)document.documentElement.dataset.theme=__t}catch(e){}</script>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--eg-line:var(--gold)}details.avd>summary,#avGraf>summary{cursor:pointer;font-weight:700;color:var(--gold)}details.avd{margin-top:12px}.avt-img{border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--gold);display:block}.avt-ini{display:grid;place-items:center;background:var(--accsoft);color:var(--gold2);font-weight:800}.egrid{display:grid;grid-template-columns:1fr;gap:14px}.egrid .eg{margin:0}
@@ -71,6 +71,27 @@ li{padding:10px 0}
 .coach{margin-top:8px;padding:10px 12px;border-left:2px solid var(--gold);background:var(--panel);border-radius:0 10px 10px 0;font-size:14.5px}
 .dlink{all:unset;cursor:pointer;color:var(--mute);font-size:13px;margin-top:6px;text-decoration:underline}
 .ot:disabled{opacity:.45;cursor:default}
+.dwater{padding:18px 18px 16px;border-radius:20px;background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 9%,var(--panel)),var(--panel) 65%);box-shadow:0 16px 34px -26px #000}
+.dw-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.dw-k{font-size:13px;color:var(--mute)}
+.dw-v{font:700 40px/1 "Barlow Condensed",sans-serif;color:var(--bone)}.dw-v small{font:500 15px Manrope,sans-serif;color:var(--mute);margin-left:6px}
+.dw-p{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--gold2)}
+.dwater .wbar{height:10px;margin:14px 0 4px}.dwater .wbar i{background:linear-gradient(90deg,var(--gold2),var(--gold));box-shadow:0 0 12px color-mix(in srgb,var(--gold) 55%,transparent)}
+.dwater .ot{padding:8px 16px;font-size:14px;background:color-mix(in srgb,var(--gold) 10%,transparent);border-color:color-mix(in srgb,var(--gold) 35%,var(--line));color:var(--gold2)}
+.dwater .ot:disabled{background:transparent;border-color:var(--line);color:var(--mute)}
+.dwater .otabs{margin-top:14px}
+.dday-p{margin-top:26px}
+.dd-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.dd-h h2{font:600 30px/1 "Cormorant Garamond",serif;text-transform:capitalize}.dd-w{font-size:13.5px;color:var(--gold2);font-weight:700}
+.dent{margin-top:14px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 6%,var(--panel)),var(--panel) 70%);box-shadow:0 14px 30px -24px #000}
+.de-ph img{display:block;width:100%;max-height:300px;object-fit:cover}
+.de-b{padding:14px 16px 14px}
+.de-t{display:flex;align-items:baseline;gap:10px}.de-t b{font:700 23px/1.1 "Barlow Condensed",sans-serif}.de-t span{color:var(--mute);font-size:13.5px}
+.de-d{margin:6px 0 0;white-space:pre-line;color:var(--soft)}
+.de-like{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:5px 12px 5px 10px;border-radius:999px;font-size:13.5px;font-weight:700;color:#ff6b5e;background:rgba(255,107,94,.12);border:1px solid rgba(255,107,94,.35);animation:dpop .45s ease-out}
+.de-like svg{width:16px;height:16px;fill:currentColor}
+@keyframes dpop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+.de-b .coach{margin-top:12px;border-radius:0 12px 12px 0}
+@media (prefers-reduced-motion:reduce){.de-like{animation:none}}
 @media print{body{background:#fff;color:#111}.tabs,.otabs{display:none}.notes,.card{background:#fff;border-color:#ccc;color:#333}.qty,.brand{color:#17804f}}
 .brand{display:flex;align-items:center;gap:12px}
 .mk-row{display:flex;gap:3px}
@@ -100,7 +121,7 @@ h1,h2,.prompt{letter-spacing:.01em}
 <body>
 <main id="app"><p class="muted">Carregando…</p></main>
 <script src="exames.js?v=202612092100"></script>
-<script src="diario.js?v=202612151100"></script>
+<script src="diario.js?v=202612151300"></script>
 <script src="compras.js?v=202612082330"></script>
 <script src="fotos-comparar.js?v=202612121700"></script>
 <script src="fotos.js?v=202612121700"></script>
