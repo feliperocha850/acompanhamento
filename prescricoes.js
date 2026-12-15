@@ -118,16 +118,17 @@ async function orientacoes(){
 async function guidelineForm(g){
   const pats=await q(sb.from('patients').select('id,full_name').eq('status','active').order('full_name'));
   const chosen=new Set(g?(await q(sb.from('guideline_patients').select('patient_id').eq('guideline_id',g.id))).map(x=>x.patient_id):[]);
-  dlg.innerHTML=`<form method="dialog" id="gf" class="grid" style="max-width:680px"><h2 style="margin:0">${g?'Editar orientação':'Nova orientação'}</h2>
+  dlg.classList.add('dlg-pronta','dlg-mid'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta','dlg-mid');
+  dlg.innerHTML=`<form method="dialog" id="gf" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Orientações</div><h2>${g?'Editar orientação':'Nova orientação'}</h2></div><div class="pronta-list grid">
    <label class="f">Título<input name="title" required value="${esc(g?.title||'')}" placeholder="O que fazer em viagens e eventos"></label>
    <label class="f">Categoria<input name="cat" list="gcats" value="${esc(g?.category||'')}" placeholder="Alimentação"><datalist id="gcats">${GL_CATS.map(c=>`<option value="${c}">`).join('')}</datalist></label>
-   <label class="f">Orientação<textarea name="body" rows="10" placeholder="Escreva como falaria com o paciente. Linhas em branco separam os parágrafos.">${esc(g?.body||'')}</textarea></label>
+   <label class="f">Orientação<textarea name="body" rows="14" placeholder="Escreva como falaria com o paciente. Linhas em branco separam os parágrafos.">${esc(g?.body||'')}</textarea></label>
    <div><div class="meta" style="margin-bottom:6px">Quem vê</div>
     <label class="row meta" style="color:inherit"><input type="radio" name="aud" value="all" ${g?.audience!=='selected'?'checked':''} style="width:auto"> Todos os pacientes ativos</label>
     <label class="row meta" style="color:inherit"><input type="radio" name="aud" value="selected" ${g?.audience==='selected'?'checked':''} style="width:auto"> Só pacientes escolhidos</label>
     <div id="gpk" ${g?.audience==='selected'?'':'hidden'} style="margin-top:8px"><input id="gps" placeholder="Buscar paciente" style="margin-bottom:6px">
      <div id="gpl" style="max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px"></div></div></div>
-   <div class="row" style="justify-content:flex-end">${g?'<button type="button" class="btn ghost danger" id="gdel">Excluir</button><span class="spacer"></span>':''}<button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok" id="gok">Salvar</button></div></form>`;
+   </div><div class="pronta-foot">${g?'<button type="button" class="btn ghost danger" id="gdel">Excluir</button><span class="spacer"></span>':''}<button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok" id="gok">Salvar</button></div></form>`;
   dlg.showModal();
   const drawPats=()=>{const v=(gps.value||'').toLowerCase();
     gpl.innerHTML=pats.filter(p=>!v||p.full_name.toLowerCase().includes(v)||chosen.has(p.id)).map(p=>`<label class="row meta" style="color:inherit;gap:8px;padding:3px 0;cursor:pointer"><input type="checkbox" data-pp="${p.id}" ${chosen.has(p.id)?'checked':''} style="width:auto"> ${esc(p.full_name)}</label>`).join('')||'<span class="meta">Nenhum paciente ativo.</span>';

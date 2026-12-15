@@ -345,10 +345,11 @@ function bindEditor(){
   if(window.wkg) wkg.onchange=()=>{const v=+String(wkg.value).replace(',','.');PE.wkg=v>0?v:null;PE.wkgSet=true;drawEditor()};
   view().querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{PE.tab=b.dataset.pt;drawEditor()});
   view().querySelectorAll('[data-onote]').forEach(b=>b.onclick=()=>{const [mid,o]=b.dataset.onote.split(':'),m=PE.meals.find(x=>x.id===mid),cur=(m.option_notes||{})[o]||'';
-    dlg.innerHTML=`<form method="dialog" id="onf" class="grid"><h2 style="margin:0">Observações da Opção ${o}</h2><p class="meta" style="margin:0">Orientações para o paciente sobre esta opção (aparecem abaixo dos alimentos no app).</p>
-     <div class="nota-bar"><button type="button" data-c="bold" title="Negrito"><b>N</b></button><button type="button" data-c="italic" title="Itálico"><i>I</i></button><button type="button" data-c="underline" title="Sublinhado"><u>S</u></button><button type="button" data-c="insertUnorderedList" title="Lista">• Lista</button></div>
-     <div class="nota-ed" id="oned" contenteditable="true" style="min-height:140px"></div>
-     <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
+    dlg.classList.add('dlg-pronta','dlg-mid'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta','dlg-mid');
+    dlg.innerHTML=`<form method="dialog" id="onf" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Plano alimentar</div><h2>Observações da Opção ${o}</h2><p>Orientações para o paciente sobre esta opção (aparecem abaixo dos alimentos no app).</p></div>
+     <div class="pronta-list"><div class="nota-bar"><button type="button" data-c="bold" title="Negrito"><b>N</b></button><button type="button" data-c="italic" title="Itálico"><i>I</i></button><button type="button" data-c="underline" title="Sublinhado"><u>S</u></button><button type="button" data-c="insertUnorderedList" title="Lista">• Lista</button></div>
+     <div class="nota-ed" id="oned" contenteditable="true"></div></div>
+     <div class="pronta-foot"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
     oned.innerHTML=notaClean(cur); dlg.showModal(); oned.focus();
     onf.querySelectorAll('[data-c]').forEach(x=>{x.onmousedown=e=>e.preventDefault();x.onclick=()=>document.execCommand(x.dataset.c,false,null)});
     oned.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
