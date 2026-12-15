@@ -37,13 +37,31 @@ const DS={pid:null,open:false,ym:null,sel:null,es:[],water:{},kg:null,unseen:0,u
 .dcal-leg i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold2)}
 .dcal-leg i.n{background:var(--gold);box-shadow:0 0 6px var(--gold)}
 .dcal-leg u{display:inline-block;width:16px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.dday{margin-top:16px;padding:20px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,var(--panel2),var(--panel) 62%)}
+.dday-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.dday-h h3{margin:0;font:600 28px/1 "Cormorant Garamond",serif;text-transform:capitalize;color:var(--bone)}
+.dwat{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--soft)}
+.dwat .bar{width:110px;height:5px;border-radius:5px;background:var(--line);overflow:hidden}
+.dwat .bar i{display:block;height:100%;width:var(--w,0%);background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:5px}
+.dm{display:flex;gap:18px;flex-wrap:wrap;padding:18px 0;border-top:1px solid color-mix(in srgb,var(--line) 80%,transparent);margin-top:12px}
+.dm-ph{width:150px;height:150px;flex:none;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 28px -18px #000;transition:transform .15s}
+.dm-ph:hover{transform:scale(1.02)}
+.dm-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.dm-b{flex:1;min-width:230px}
+.dm-t{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dm-t b{font:600 22px/1.1 "Barlow Condensed",sans-serif;color:var(--bone)}
+.dm-t span{color:var(--mute);font-size:13.5px}
+.dm-t em{font-style:normal;font-size:11.5px;font-weight:700;padding:1px 9px;border-radius:999px;background:var(--gold);color:var(--onacc);box-shadow:0 0 10px color-mix(in srgb,var(--gold) 60%,transparent)}
+.dm-d{white-space:pre-line;margin-top:6px;color:var(--soft)}
+.dm textarea{margin-top:10px;border-radius:12px}
+.dm-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
 .dlike{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--soft);font-size:13.5px;font-weight:700;transition:all .12s}
 .dlike svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .dlike:hover{border-color:var(--red);color:var(--red)}
 .dlike:focus-visible{outline:2px solid var(--gold)}
 .dlike.on{color:var(--red);border-color:var(--red)}
 .dlike.on svg{fill:currentColor}
-@media (max-width:600px){.dcal-wrap{padding:12px 10px 14px;border-radius:18px}.dcal{gap:4px}.dcal-d{min-height:52px;padding:5px 5px 7px;border-radius:10px}.dcal-d b{font-size:15px}.dcal-d .dots i{width:5px;height:5px}.dcal-nav h3{font-size:24px}}
+@media (max-width:600px){.dday{padding:14px}.dm-ph{width:100%;height:200px}.dwat{margin-left:0}.dcal-wrap{padding:12px 10px 14px;border-radius:18px}.dcal{gap:4px}.dcal-d{min-height:52px;padding:5px 5px 7px;border-radius:10px}.dcal-d b{font-size:15px}.dcal-d .dots i{width:5px;height:5px}.dcal-nav h3{font-size:24px}}
 @media (prefers-reduced-motion:reduce){.dcal-d{transition:none}.dcal-d:hover{transform:none}}
 `; document.head.appendChild(s)})();
 
@@ -100,13 +118,13 @@ function diaryDraw(p){
    <div class="dcal-wrap"><div class="dcal-nav"><button class="dcal-arrow" id="dprev" aria-label="Mês anterior">‹</button><h3>${dMonthName(DS.ym)}</h3><button class="dcal-arrow" id="dnext" aria-label="Próximo mês" ${DS.ym>=today.slice(0,7)?'disabled':''}>›</button></div>
    <div class="dcal">${cells}</div>
    <div class="dcal-leg"><span><i></i>refeição registrada</span><span><i class="n"></i>novidade</span><span><u></u>água em relação à meta</span></div></div>
-   ${DS.sel?`<div class="box" style="margin-top:14px"><div class="row"><h3 style="margin:0;text-transform:capitalize">${dLbl(DS.sel)}</h3><span class="spacer"></span><span class="meta">água ${DS.water[DS.sel]?dLit(DS.water[DS.sel]):'não registrada'}${goal&&DS.water[DS.sel]?` · ${Math.round(DS.water[DS.sel]/goal*100)}%`:''}</span></div>
-     ${es.map(e=>`<div style="display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line);margin-top:10px;flex-wrap:wrap">
-       ${e.photo_path&&DS.urls[e.photo_path]?`<a href="${esc(DS.urls[e.photo_path])}" target="_blank" rel="noopener"><img src="${esc(DS.urls[e.photo_path])}" alt="Foto da refeição" style="width:150px;height:150px;object-fit:cover;border-radius:12px"></a>`:''}
-       <div style="flex:1;min-width:220px"><div><b>${esc(e.meal||'Refeição')}</b> <span class="meta">${dSpTime(e.eaten_at)}${!e.seen_at?' · novo':''}</span></div>
-         ${e.description?`<div style="white-space:pre-line;margin-top:4px">${esc(e.description)}</div>`:''}
-         <textarea data-cn="${e.id}" rows="2" placeholder="Comentário para o paciente (ele vê no diário)" style="margin-top:8px">${esc(e.coach_note||'')}</textarea>
-         <div class="row" style="margin-top:6px"><button class="dlike${e.coach_liked_at?' on':''}" data-lk="${e.id}" aria-pressed="${e.coach_liked_at?'true':'false'}" title="${e.coach_liked_at?'Remover curtida':'Curtir (o paciente vê)'}">${HEART}<span>${e.coach_liked_at?'Curtido':'Curtir'}</span></button><span class="meta">${e.coach_note_at?`Comentado ${dth(e.coach_note_at)}`:''}</span><span class="spacer"></span><button class="btn ghost" data-cs="${e.id}">Salvar comentário</button></div></div></div>`).join('')||'<p class="meta" style="margin:8px 0 0">Sem refeições registradas neste dia.</p>'}</div>`
+   ${DS.sel?`<div class="dday"><div class="dday-h"><h3>${dLbl(DS.sel)}</h3>${DS.water[DS.sel]?`<div class="dwat"><span>água ${dLit(DS.water[DS.sel])}${goal?` · ${Math.round(DS.water[DS.sel]/goal*100)}%`:''}</span>${goal?`<div class="bar"><i style="--w:${Math.min(100,Math.round(DS.water[DS.sel]/goal*100))}%"></i></div>`:''}</div>`:'<span class="meta dwat">água não registrada</span>'}</div>
+     ${es.map(e=>`<div class="dm">
+       ${e.photo_path&&DS.urls[e.photo_path]?`<a class="dm-ph" href="${esc(DS.urls[e.photo_path])}" target="_blank" rel="noopener"><img src="${esc(DS.urls[e.photo_path])}" alt="Foto da refeição"></a>`:''}
+       <div class="dm-b"><div class="dm-t"><b>${esc(e.meal||'Refeição')}</b><span>${dSpTime(e.eaten_at)}</span>${!e.seen_at?'<em>novo</em>':''}</div>
+         ${e.description?`<div class="dm-d">${esc(e.description)}</div>`:''}
+         <textarea data-cn="${e.id}" rows="2" placeholder="Comentário para o paciente (ele vê no diário)">${esc(e.coach_note||'')}</textarea>
+         <div class="dm-f"><button class="dlike${e.coach_liked_at?' on':''}" data-lk="${e.id}" aria-pressed="${e.coach_liked_at?'true':'false'}" title="${e.coach_liked_at?'Remover curtida':'Curtir (o paciente vê)'}">${HEART}<span>${e.coach_liked_at?'Curtido':'Curtir'}</span></button><span class="meta">${e.coach_note_at?`Comentado ${dth(e.coach_note_at)}`:''}</span><span class="spacer"></span><button class="btn ghost" data-cs="${e.id}">Salvar comentário</button></div></div></div>`).join('')||'<p class="meta" style="margin:12px 0 0">Sem refeições registradas neste dia.</p>'}</div>`
      :'<p class="meta" style="margin-top:12px">Nenhum registro neste mês. Ele acessa pela aba "Diário" no link do plano.</p>'}</details>`;
   const fold=box.querySelector('#diaFold'); fold.addEventListener('toggle',()=>{DS.open=fold.open});
   box.querySelector('#wgs').onclick=async()=>{const wg=box.querySelector('#wg'), v=wg.value.trim()?+wg.value.replace(/\D/g,''):null;
