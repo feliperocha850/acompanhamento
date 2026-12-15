@@ -158,6 +158,11 @@ dialog.dlg-pronta::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(6px)
 .dlg-mid .nota-ed{min-height:260px!important;max-height:56vh;overflow:auto;border-radius:14px;padding:18px 22px;font-size:15.5px}
 .dlg-mid .pronta-list{padding:14px 24px}.dlg-mid textarea{min-height:260px}
 .pf-body{display:block!important;max-height:calc(96vh - 190px);overflow:auto;padding:6px 26px 14px!important}
+dialog.dlg-pronta.dlg-plano{width:min(600px,94vw);max-height:96vh}
+#sf.pronta{max-height:96vh}#sf .pronta-head{padding:20px 28px 14px}#sf .pronta-head h2{font-size:28px}#sf .pf-body{flex:1;min-height:0}
+.plano-resumo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:14px 18px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 18%,var(--panel)),var(--panel))}
+.plano-resumo span{display:block;font-size:12px;color:var(--mute)}.plano-resumo b{font:italic 700 28px/1.1 "Barlow Condensed",sans-serif;color:var(--bone)}
+.plano-dias{text-align:right}.plano-dias b{color:var(--gold2);font-size:36px}.plano-dias em{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:99px;background:var(--gold);color:#0b0b0b;font:700 11px Manrope,sans-serif}
 .pf-sec{font:700 12px 'Barlow',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .pf-sec:first-child{margin-top:8px}
 .pf-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 14px}.pf-grid>.f{grid-column:span 3}.pf-grid>.pf-full{grid-column:1/-1}.pf-grid>.f.c2{grid-column:span 2}.pf-grid>.f.c4{grid-column:span 4}.pf-full{grid-column:1/-1}
@@ -575,23 +580,39 @@ async function serviceForm(p,services,rec){
   // plano antigo/desativado do paciente continua na lista, para não ser trocado sem querer
   const list=rec&&!services.some(s=>s.id===rec.service_id)?[{id:rec.service_id,name:rec.services?.name||'Plano',duration_days:days(rec.starts_on,rec.ends_on)},...services]:services;
   const cur=rec?list.find(s=>s.id===rec.service_id):list[0];
-  dlg.innerHTML=`<form method="dialog" id="sf" class="grid" style="grid-template-columns:1fr 1fr"><h2 style="grid-column:1/-1;margin:0">${rec?'Editar plano contratado':'Registrar plano'}</h2>
-  <label class="f" style="grid-column:1/-1">Plano<select name="sid">${list.map(s=>`<option value="${s.id}" ${cur&&cur.id===s.id?'selected':''}>${esc(s.name)} · ${s.duration_days} dias</option>`).join('')}<option value="new">+ Novo plano</option></select></label>
-  <div id="sfNew" class="grid" style="grid-column:1/-1;grid-template-columns:1fr 1fr">
-   <label class="f" style="grid-column:1/-1">Nome do novo plano<input name="sname" required placeholder="Ex.: Elite semestral"></label>
-   <label class="f">Duração (dias)<input name="sdays" type="number" min="1" step="1" required value="90"></label>
-   <label class="f">Preço<input name="sprice" type="number" step="0.01" min="0" required></label></div>
-  ${rec?`<label class="f" id="sfName" style="grid-column:1/-1">Nome do plano <span class="meta">(editar altera o nome para todos os pacientes que têm este plano)</span><input name="rname" value="${esc(cur?.name||'')}"></label>`:''}
-  <label class="f">Início<input type="date" name="start" value="${rec?rec.starts_on:today}" required></label>
-  <label class="f">Dias de bônus<input type="number" step="1" name="bonus" value="${rec&&cur?days(rec.starts_on,rec.ends_on)-cur.duration_days:0}"></label>
-  <label class="f">Término <span class="meta" id="sfTotal"></span><input type="date" name="endd" value="${rec?rec.ends_on:''}" required></label>
-  <label class="f">Valor pago<input type="number" step="0.01" name="paid" value="${rec?.amount_paid??''}"></label>
-  <label class="f" style="grid-column:1/-1">Forma de pagamento<input name="method" placeholder="Pix, cartão…" value="${esc(rec?.payment_method||'')}"></label>
-  <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">${rec?'Salvar alterações':'Registrar plano'}</button></div></form>`;
+  dlg.classList.add('dlg-pronta','dlg-plano'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta','dlg-plano');
+  dlg.innerHTML=`<form method="dialog" id="sf" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Plano contratado</div><h2>${rec?'Editar plano':'Registrar plano'}</h2><p><b>${esc(p.full_name||'')}</b></p></div>
+  <div class="pronta-list pf-body">
+   <div class="pf-sec">Plano</div>
+   <div class="pf-grid">
+    <label class="f pf-full">Plano<select name="sid">${list.map(s=>`<option value="${s.id}" ${cur&&cur.id===s.id?'selected':''}>${esc(s.name)} · ${s.duration_days} dias</option>`).join('')}<option value="new">+ Novo plano</option></select></label>
+    ${rec?`<label class="f pf-full" id="sfName">Nome do plano <span class="meta">(altera para todos os pacientes deste plano)</span><input name="rname" value="${esc(cur?.name||'')}"></label>`:''}
+   </div>
+   <div id="sfNew" class="pf-grid" style="margin-top:10px">
+    <label class="f pf-full">Nome do novo plano<input name="sname" required placeholder="Ex.: Elite semestral"></label>
+    <label class="f">Duração (dias)<input name="sdays" type="number" min="1" step="1" required value="90"></label>
+    <label class="f">Preço<input name="sprice" type="number" step="0.01" min="0" required></label></div>
+   <div class="pf-sec">Período</div>
+   <div class="pf-grid">
+    <label class="f c2">Início<input type="date" name="start" value="${rec?rec.starts_on:today}" required></label>
+    <label class="f c2">Dias de bônus<input type="number" step="1" name="bonus" value="${rec&&cur?days(rec.starts_on,rec.ends_on)-cur.duration_days:0}"></label>
+    <label class="f c2">Término<input type="date" name="endd" value="${rec?rec.ends_on:''}" required></label>
+   </div>
+   <div class="plano-resumo" id="sfTotal" aria-live="polite"></div>
+   <div class="pf-sec">Pagamento</div>
+   <div class="pf-grid">
+    <label class="f">Valor pago (R$)<input type="number" step="0.01" name="paid" value="${rec?.amount_paid??''}"></label>
+    <label class="f">Forma de pagamento<input name="method" placeholder="Pix, cartão…" value="${esc(rec?.payment_method||'')}"></label>
+   </div>
+  </div>
+  <div class="pronta-foot" style="gap:10px"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">${rec?'Salvar alterações':'Registrar plano'}</button></div></form>`;
   const el=sf.elements, box=sf.querySelector('#sfNew');
   const isNew=()=>el.sid.value==='new';
   const duration=()=>isNew()?+el.sdays.value:(list.find(s=>s.id===el.sid.value)?.duration_days||0);
-  const total=()=>{sf.querySelector('#sfTotal').textContent=el.start.value&&el.endd.value?`(${days(el.start.value,el.endd.value)} dias no total)`:''};
+  const br=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR');
+  const total=()=>{const r=sf.querySelector('#sfTotal'), s=el.start.value, e=el.endd.value; r.style.display=s&&e?'':'none'; if(!s||!e)return;
+    const bn=Math.trunc(+el.bonus.value)||0;
+    r.innerHTML=`<div><span>Acompanhamento até</span><b>${br(e)}</b></div><div class="plano-dias"><b>${days(s,e)}</b><span>dias no total</span>${bn>0?`<em>+${bn} de bônus</em>`:''}</div>`};
   const calcEnd=()=>{if(el.start.value&&duration()>0) el.endd.value=addDays(el.start.value,duration()+(Math.trunc(+el.bonus.value)||0)); total()};
   const toggle=()=>{box.style.display=isNew()?'':'none'; box.querySelectorAll('input').forEach(i=>i.disabled=!isNew());
     if(rec){sf.querySelector('#sfName').style.display=isNew()?'none':''; el.rname.value=list.find(s=>s.id===el.sid.value)?.name||''}};
