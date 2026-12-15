@@ -9,7 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700;1,800&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>try{var __p=localStorage.getItem('painel_tema');if(__p)document.documentElement.dataset.theme=__p}catch(e){}</script>
+<link rel="stylesheet" href="elite-temas.css?v=2">
+<script>try{var __m={preto:'emerald',dourado:'gold',cinza:'claro'},__p=localStorage.getItem('painel_tema');if(__m[__p]){__p=__m[__p];localStorage.setItem('painel_tema',__p)}if(!__p)__p='performance';if(__p!=='claro')document.documentElement.dataset.theme=__p}catch(e){document.documentElement.dataset.theme='performance'}</script>
+<script src="elite-icons.js?v=1"></script>
 <style>
 :root{--ink:#fff;--panel:#f7f5f0;--panel2:#efece4;--line:#e3ded2;--gold:#46c983;--gold2:#17804f;--bone:#1f1d1a;--mute:#6f695d;--soft:#4a463d;--red:#c4443c;--green:#2f8f57}
 aside{--gold:#5fdc98;--gold2:#8ff0bb;--bone:#f2f4f3;--mute:#a1a6a4;--soft:#cdd2d0;--line:#2e3134;--panel2:#2c3033}
@@ -290,7 +292,7 @@ async function start(){
   try{ if(nv.plan&&window.planEditor) await planEditor(nv.plan); else if(nv.pid) await patientView(nv.pid) }catch(e){ navSave({pid:null,plan:null}) }
 }
 function loginView(){
-  root.innerHTML=`<form class="login" id="lf"><div class="mk-row" style="justify-content:center"><svg class="mk" viewBox="0 0 24 24" aria-label="Halter"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Brócolis"><path d="M7 14a3.5 3.5 0 0 1-1.2-6.6 3.6 3.6 0 0 1 6.2-2.4 3.6 3.6 0 0 1 6.2 2.4A3.5 3.5 0 0 1 17 14z"/><path d="M10.2 14 9.6 21h4.8l-.6-7"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Maçã"><path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Corredor"><circle cx="15.5" cy="4.6" r="1.8"/><path d="M13.2 8.6 10.6 13.4M13.2 8.6l3.6 2.2 2.4-1.2M13.2 8.6 9.2 10.2 7.6 13M10.6 13.4l3.8 2.4-.8 5M10.6 13.4l-3 1.6-1.9 4"/></svg></div><h1 class="serif" style="text-align:center;letter-spacing:.02em">Método <span style="letter-spacing:.3em">ELITE</span></h1><p class="sub">Entre com o mesmo e-mail e senha do app de finanças.</p>
+  root.innerHTML=`<form class="login" id="lf"><div style="display:flex;justify-content:center">${EI.row('justify-content:center')}</div><h1 class="serif" style="text-align:center;letter-spacing:.02em">Método <span style="letter-spacing:.3em">ELITE</span></h1><p class="sub">Entre com o mesmo e-mail e senha do app de finanças.</p>
   <label class="f">E-mail<input type="email" id="em" required autocomplete="username"></label>
   <label class="f">Senha<input type="password" id="pw" required autocomplete="current-password"></label>
   <button class="btn gold">Entrar</button><p class="meta" id="le"></p></form>`;
@@ -307,15 +309,16 @@ async function render(){
     sb.from('v_review_queue').select('dispatch_id',{count:'exact',head:true})]);
   counts.hoje=(queued.count||0)+(review.count||0); counts.checkins=review.count||0;
   const TI={"hoje": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15\" rx=\"2.5\"/><path d=\"M3.5 10h17M8 3v4M16 3v4M9.5 15l2 2 3.5-3.8\"/>", "pacientes": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><circle cx=\"17.5\" cy=\"9\" r=\"2.4\"/><path d=\"M17 14.6c2.4.1 4 1.8 4 4.4\"/>", "ranking": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5v1.5A3 3 0 0 0 8 10.5M16 6h3.5v1.5a3 3 0 0 1-3.5 3M12 13v4M8.5 20h7M10 17h4\"/>", "renovacoes": "<path d=\"M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4\"/>", "questionarios": "<rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"2.5\"/><path d=\"M9 4h6v2.5H9zM9 12.5l1.7 1.7L14.5 10.5M9 17.5h6\"/>", "cardapios": "<path d=\"M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4.5-3.5 8H17\"/>", "receitas": "<path d=\"M7 14a3.5 3.5 0 0 1-.5-6.9A4.5 4.5 0 0 1 12 4a4.5 4.5 0 0 1 5.5 3.1A3.5 3.5 0 0 1 17 14M7 14v6h10v-6M7 17.5h10\"/>", "materiais": "<path d=\"M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2V5zM5 20a2 2 0 0 0 2 1h12v-3M9 7h6\"/>", "alimentos": "<path d=\"M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z\"/><path d=\"M12 7.5c0-2 1-3.2 2.6-3.8\"/>", "suplementos": "<g transform=\"rotate(-40 12 12)\"><rect x=\"2.5\" y=\"8\" width=\"19\" height=\"8\" rx=\"4\"/><path d=\"M12 8v8\"/></g>", "orientacoes": "<path d=\"M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z\"/>", "checkins": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M8.5 12.2l2.4 2.4 4.6-5\"/>", "sair": "<path d=\"M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9.5\"/>"};
+  Object.assign(TI,EI.nav);
   const ti=k=>`<svg class="ti" viewBox="0 0 24 24" aria-hidden="true">${TI[k]}</svg>`;
   window.GOPEN=window.GOPEN||new Set();
   const tabs=[['hoje','Hoje'],['checkins','Pendências'],['pacientes','Pacientes'],['ranking','Ranking'],['renovacoes','Renovações'],['questionarios','Questionários'],['cardapios','Cardápios'],['receitas','Receitas'],['materiais','Materiais'],['suplementos','Suplementos'],['orientacoes','Orientações'],['alimentos','Alimentos']];
-  root.innerHTML=`<div class="layout"><aside><div class="brand"><span class="mk-row"><svg class="mk" viewBox="0 0 24 24" aria-label="Halter"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Brócolis"><path d="M7 14a3.5 3.5 0 0 1-1.2-6.6 3.6 3.6 0 0 1 6.2-2.4 3.6 3.6 0 0 1 6.2 2.4A3.5 3.5 0 0 1 17 14z"/><path d="M10.2 14 9.6 21h4.8l-.6-7"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Maçã"><path d="M12 7.5c-1.4-1.8-4.6-1.6-5.9.9-1.5 2.8-.4 7.1 1.6 9.3 1.2 1.3 2.6 1.6 4.3.8 1.7.8 3.1.5 4.3-.8 2-2.2 3.1-6.5 1.6-9.3-1.3-2.5-4.5-2.7-5.9-.9z"/><path d="M12 7.5c0-2 1-3.2 2.6-3.8"/></svg><svg class="mk" viewBox="0 0 24 24" aria-label="Corredor"><circle cx="15.5" cy="4.6" r="1.8"/><path d="M13.2 8.6 10.6 13.4M13.2 8.6l3.6 2.2 2.4-1.2M13.2 8.6 9.2 10.2 7.6 13M10.6 13.4l3.8 2.4-.8 5M10.6 13.4l-3 1.6-1.9 4"/></svg></span><span class="wm">Método<b>ELITE</b></span><small>Painel do Felipe Rocha</small></div>
+  root.innerHTML=`<div class="layout"><aside><div class="brand">${EI.row()}<span class="brandline">${EI.logo()}<span class="wm">Método<b>ELITE</b></span></span><small>Painel do Felipe Rocha</small></div>
    ${(()=>{const T=Object.fromEntries(tabs),B=k=>{const l=T[k];return `<button class="tab" data-t="${k}" aria-current="${tab===k}"><span class="tl">${ti(k)}${l}</span>${counts[k]?`<b>${counts[k]}</b>`:''}</button>`};
      const G=[['acomp','Acompanhamento',['checkins','pacientes','ranking','renovacoes','questionarios']],['conteudo','Conteúdo',['cardapios','receitas','materiais','suplementos','orientacoes','alimentos']]];
-     return B('hoje')+G.map(([id,nm,ks])=>`<details class="grp" data-g="${id}" ${(GOPEN.has(id)||ks.includes(tab))?'open':''}><summary>${nm}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${ks.map(B).join('')}</details>`).join('')})()}
-   <button class="tab" data-t="config"  aria-current="${tab==='config'}"><span class="tl">Configurações</span></button>
-   <button class="tab" id="bkp"><span class="tl">Backup (baixar dados)</span></button>
+     return B('hoje')+G.map(([id,nm,ks])=>`<details class="grp" data-g="${id}" ${(GOPEN.has(id)||ks.includes(tab))?'open':''}><summary><span class="tl">${ti(id)}${nm}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${ks.map(B).join('')}</details>`).join('')})()}
+   <button class="tab" data-t="config"  aria-current="${tab==='config'}"><span class="tl">${ti('config')}Configurações</span></button>
+   <button class="tab" id="bkp"><span class="tl">${ti('bkp')}Backup (baixar dados)</span></button>
    <button class="tab out" id="out"><span class="tl">${ti('sair')}Sair</span></button></aside><main id="view"></main></div>`;
   root.querySelectorAll('.tab[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
   root.querySelectorAll('details.grp').forEach(d=>d.ontoggle=()=>{d.open?GOPEN.add(d.dataset.g):GOPEN.delete(d.dataset.g)});
@@ -677,7 +680,7 @@ function questionForm(qq,qn){
 
 </script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612151935"></script>
+<script src="fase2.js?v=202612152010"></script>
 <script src="gasto.js?v=202612121120"></script>
 <script src="antropo.js?v=202612151900"></script>
 <script src="comparativo.js?v=202612111340"></script>

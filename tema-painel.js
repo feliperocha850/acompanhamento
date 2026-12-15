@@ -1,11 +1,12 @@
 // ---------- Configurações do painel: tema de cores ----------
 const PAINEL_TEMAS=[
-  {k:'claro',n:'Claro',d:'Fundo branco, o visual de sempre',c:['#ffffff','#f7f5f0','#46c983','#1f1d1a']},
-  {k:'cinza',n:'Cinza',d:'Fundo cinza suave, descansa a vista',c:['#e4e6e8','#f2f3f4','#1f9d62','#17191a']},
-  {k:'preto',n:'Preto',d:'Fundo escuro com verde neon',c:['#000000','#0c0d0e','#5fdc98','#f2f4f3']},
-  {k:'dourado',n:'Dourado',d:'Fundo preto com letras douradas',c:['#050504','#0f0d09','#e8ad0c','#f8efd6']}];
-const temaPainelAtual=()=>{try{return localStorage.getItem('painel_tema')||'claro'}catch{return 'claro'}};
-function setTemaPainel(k){try{k==='claro'?localStorage.removeItem('painel_tema'):localStorage.setItem('painel_tema',k)}catch{}
+  {k:'performance',n:'Elite Performance',d:'Força e performance · grafite com detalhes em verde',c:['#0a0c0d','#1d2124','#2fe08b','#eef1f0']},
+  {k:'gold',n:'Elite Gold',d:'Luxo e exclusividade · preto com dourado',c:['#050403','#1a150c','#ffd24a','#f6ecd2']},
+  {k:'emerald',n:'Elite Emerald',d:'Tecnologia e sofisticação · preto com verde esmeralda',c:['#020a07','#0d1f18','#19d98b','#eafaf2']},
+  {k:'minimal',n:'Elite Minimal',d:'Clean e moderno · preto com traço branco',c:['#000000','#151516','#ffffff','#9a9a9e']},
+  {k:'claro',n:'Claro',d:'Fundo branco, para ambientes muito iluminados',c:['#ffffff','#f7f5f0','#46c983','#1f1d1a']}];
+const temaPainelAtual=()=>{try{return localStorage.getItem('painel_tema')||'performance'}catch{return 'performance'}};
+function setTemaPainel(k){try{localStorage.setItem('painel_tema',k)}catch{}
   if(k==='claro') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme=k}
 function configuracoes(){
   const v=document.getElementById('view'), cur=temaPainelAtual();
