@@ -29,3 +29,6 @@ html[data-theme=emerald] .emono{filter:drop-shadow(0 0 7px rgba(40,255,160,.55))
 @media(max-width:420px){.brand .emono{display:none}}
 html button.item.tema{background:var(--panel);border:1px solid var(--line);color:var(--bone)}
 html button.item.tema:hover{background:var(--panel2)}
+.brandimg{display:block;width:100%;max-width:176px;height:auto;margin:2px 0 4px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.45))}
+.brandimg.login{max-width:260px;margin:0 auto}
+header .brand .brandimg{width:auto;height:36px;max-width:none;margin:0}

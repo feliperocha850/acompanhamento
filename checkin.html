@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <title>Análise de Evolução ELITE · Método ELITE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="elite-temas.css?v=3">
+<link rel="stylesheet" href="elite-temas.css?v=4">
 <script>try{var __t=localStorage.getItem("tema");if(__t==="dourado"){__t="gold"}else if(__t==="preto"){__t="performance"}if(!__t)__t="performance";document.documentElement.dataset.theme=__t}catch(e){document.documentElement.dataset.theme="performance"}</script>
 <script src="elite-icons.js?v=1"></script>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
@@ -99,12 +99,12 @@ const fmtDue=d=>new Date(d).toLocaleString('pt-BR',{weekday:'long',day:'2-digit'
 
 function shell(inner,progress){
   const n=data.questions.length;
-  app.innerHTML=`<header><span class="brand">${EI.row()}${EI.logo()}<span class="wm">Método <b>ELITE</b></span></span>${progress!=null?`<span class="count">${progress+1} de ${n}</span>`:''}</header>
+  app.innerHTML=`<header><span class="brand">${EI.row()}<img class="brandimg" src="logo-metodo-elite.png" alt="Método ELITE"></span>${progress!=null?`<span class="count">${progress+1} de ${n}</span>`:''}</header>
   ${progress!=null?`<div class="bar"><i style="width:${(progress/n)*100}%"></i></div>`:''}${inner}`;
   if(progress!=null) requestAnimationFrame(()=>{app.querySelector('.bar i').style.width=((progress+1)/n*100)+'%'});
 }
 
-function fail(t){app.innerHTML=`<header><span class="brand">${EI.row()}${EI.logo()}<span class="wm">Método <b>ELITE</b></span></span></header><div class="done"><h1>${esc(t)}</h1><p class="lead">Se achar que é um engano, chame o Felipe no WhatsApp.</p></div>`}
+function fail(t){app.innerHTML=`<header><span class="brand">${EI.row()}<img class="brandimg" src="logo-metodo-elite.png" alt="Método ELITE"></span></header><div class="done"><h1>${esc(t)}</h1><p class="lead">Se achar que é um engano, chame o Felipe no WhatsApp.</p></div>`}
 
 async function load(){
   if(!token||!dispatch) return fail('Este link está incompleto.');
@@ -208,7 +208,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='
 async function finished(already){
   let res=null;
   const r=await sb.rpc('patient_get_result',{p_token:token,p_dispatch:dispatch}); if(!r.error) res=r.data;
-  const head=`<header><span class="brand">${EI.row()}${EI.logo()}<span class="wm">Método <b>ELITE</b></span></span></header>`;
+  const head=`<header><span class="brand">${EI.row()}<img class="brandimg" src="logo-metodo-elite.png" alt="Método ELITE"></span></header>`;
   const planLink=`<p style="margin-top:18px"><a href="paciente.html?t=${encodeURIComponent(token)}" style="color:var(--gold2);font-weight:700">Ver meu plano alimentar e metas</a></p>`;
   const top=`<div class="mark" aria-hidden="true">✓</div><h1>${PRE()?(already?'Este questionário já foi enviado.':`Respostas enviadas, ${esc(data.patient_first_name)}.`):(already?'Esta análise já foi enviada.':`Análise enviada, ${esc(data.patient_first_name)}.`)}</h1>
    <p class="lead">${PRE()?'Obrigado. Vou ler tudo com atenção para montar o seu planejamento. Se tiver exames recentes, me mande pelo WhatsApp.':already?'O próximo chega pelo WhatsApp.':'Obrigado. O Felipe vai analisar suas respostas e, se precisar de algum ajuste no plano, ele te chama.'}</p>`;

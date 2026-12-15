@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700;1,800&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="elite-temas.css?v=3">
+<link rel="stylesheet" href="elite-temas.css?v=4">
 <script>try{var __m={preto:'emerald',dourado:'gold',cinza:'claro'},__p=localStorage.getItem('painel_tema');if(__m[__p]){__p=__m[__p];localStorage.setItem('painel_tema',__p)}if(!__p)__p='performance';if(__p!=='claro')document.documentElement.dataset.theme=__p}catch(e){document.documentElement.dataset.theme='performance'}</script>
 <script src="elite-icons.js?v=1"></script>
 <style>
@@ -292,7 +292,7 @@ async function start(){
   try{ if(nv.plan&&window.planEditor) await planEditor(nv.plan); else if(nv.pid) await patientView(nv.pid) }catch(e){ navSave({pid:null,plan:null}) }
 }
 function loginView(){
-  root.innerHTML=`<form class="login" id="lf"><div style="display:flex;justify-content:center">${EI.row('justify-content:center')}</div><h1 class="serif" style="text-align:center;letter-spacing:.02em">Método <span style="letter-spacing:.3em">ELITE</span></h1><p class="sub">Entre com o mesmo e-mail e senha do app de finanças.</p>
+  root.innerHTML=`<form class="login" id="lf"><div style="display:flex;justify-content:center">${EI.row('justify-content:center')}</div><div style="text-align:center;margin:6px 0 4px"><img class="brandimg login" src="logo-metodo-elite.png" alt="Método ELITE"></div><p class="sub">Entre com o mesmo e-mail e senha do app de finanças.</p>
   <label class="f">E-mail<input type="email" id="em" required autocomplete="username"></label>
   <label class="f">Senha<input type="password" id="pw" required autocomplete="current-password"></label>
   <button class="btn gold">Entrar</button><p class="meta" id="le"></p></form>`;
@@ -313,7 +313,7 @@ async function render(){
   const ti=k=>`<svg class="ti" viewBox="0 0 24 24" aria-hidden="true">${TI[k]}</svg>`;
   window.GOPEN=window.GOPEN||new Set();
   const tabs=[['hoje','Hoje'],['checkins','Pendências'],['pacientes','Pacientes'],['ranking','Ranking'],['renovacoes','Renovações'],['questionarios','Questionários'],['cardapios','Cardápios'],['receitas','Receitas'],['materiais','Materiais'],['suplementos','Suplementos'],['orientacoes','Orientações'],['alimentos','Alimentos']];
-  root.innerHTML=`<div class="layout"><aside><div class="brand">${EI.row()}<span class="brandline">${EI.logo()}<span class="wm">Método<b>ELITE</b></span></span><small>Painel do Felipe Rocha</small></div>
+  root.innerHTML=`<div class="layout"><aside><div class="brand">${EI.row()}<img class="brandimg" src="logo-metodo-elite.png" alt="Método ELITE"><small>Painel do Felipe Rocha</small></div>
    ${(()=>{const T=Object.fromEntries(tabs),B=k=>{const l=T[k];return `<button class="tab" data-t="${k}" aria-current="${tab===k}"><span class="tl">${ti(k)}${l}</span>${counts[k]?`<b>${counts[k]}</b>`:''}</button>`};
      const G=[['acomp','Acompanhamento',['checkins','pacientes','ranking','renovacoes','questionarios']],['conteudo','Conteúdo',['cardapios','receitas','materiais','suplementos','orientacoes','alimentos']]];
      return B('hoje')+G.map(([id,nm,ks])=>`<details class="grp" data-g="${id}" ${(GOPEN.has(id)||ks.includes(tab))?'open':''}><summary><span class="tl">${ti(id)}${nm}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${ks.map(B).join('')}</details>`).join('')})()}
@@ -680,7 +680,7 @@ function questionForm(qq,qn){
 
 </script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612152010"></script>
+<script src="fase2.js?v=202612152030"></script>
 <script src="gasto.js?v=202612121120"></script>
 <script src="antropo.js?v=202612151900"></script>
 <script src="comparativo.js?v=202612111340"></script>
