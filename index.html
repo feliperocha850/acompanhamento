@@ -125,6 +125,12 @@ dialog.dlg-pronta::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(6px)
 .pronta .f{display:grid;gap:6px;font-size:13px;color:var(--mute)}.pronta textarea{min-height:76px;resize:vertical}
 .pm-foot{align-items:center;gap:10px}.pm-foot .spacer{flex:1}
 .pronta-foot{display:flex;justify-content:flex-end;padding:14px 24px 22px;border-top:1px solid var(--line)}
+.dlg-wide{width:min(1000px,96vw)!important;height:min(94vh,900px)}
+.dlg-wide .pronta{height:100%;max-height:none}
+.dlg-wide .pronta-list{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:hidden;padding:14px 24px}
+.dlg-wide .nota-bar{margin:0 0 4px}.dlg-wide .nota-ed{flex:1;min-height:0!important;max-height:none!important;overflow:auto;border-radius:14px;padding:22px 28px;font-size:15.5px}
+.dlg-wide .nota-ed h3{font:700 22px 'Barlow Condensed',sans-serif;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid #46c983}
+.dlg-wide .nota-ed h3:first-child{margin-top:0}.dlg-wide .nota-ed li{padding:3px 0}
 
 /* ---- Refeições do plano: visual premium ---- */
 .meal{position:relative;overflow:hidden;padding:22px 24px 20px;margin-top:20px;border-radius:22px;border:1px solid color-mix(in srgb,var(--gold) 26%,var(--line));background:linear-gradient(180deg,var(--panel2),var(--panel) 34%);box-shadow:0 18px 50px -24px rgba(0,0,0,.6);transition:border-color .2s,box-shadow .2s}
@@ -613,7 +619,7 @@ function questionForm(qq,qn){
 
 </script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612151605"></script>
+<script src="fase2.js?v=202612151650"></script>
 <script src="gasto.js?v=202612121120"></script>
 <script src="antropo.js?v=202612121730"></script>
 <script src="comparativo.js?v=202612111340"></script>
