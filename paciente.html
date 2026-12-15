@@ -10,7 +10,7 @@
 <script>if(!/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.userAgent.includes("Macintosh")&&navigator.maxTouchPoints>1)){var __l=document.createElement("link");__l.rel="manifest";__l.href="manifest-paciente.webmanifest";document.head.appendChild(__l)}</script>
 <title>Meu plano · Método ELITE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="elite-temas.css?v=5">
+<link rel="stylesheet" href="elite-temas.css?v=6">
 <script>try{var __t=localStorage.getItem("tema");if(__t==="dourado"){__t="gold";localStorage.setItem("tema",__t)}else if(__t==="preto"){__t="performance";localStorage.setItem("tema",__t)}if(!__t)__t="performance";document.documentElement.dataset.theme=__t}catch(e){document.documentElement.dataset.theme="performance"}</script>
 <script src="elite-icons.js?v=1"></script>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
@@ -172,7 +172,7 @@ function recipeBox(i){const r=i.recipe, k=(+i.grams||0)/(+r.yield_g||1), por=(+r
    <h3>Ingredientes da receita inteira</h3><ul class="ing">${r.ingredients.map(x=>`<li><span>${esc(x.food)}</span><span class="qty">${x.measure?esc(x.measure):g(x.grams)}</span></li>`).join('')}</ul>
    ${Math.abs(k*r.servings-1)>0.01?`<p class="obs">Sua parte no plano: ${g(i.grams)}${por?` (≈ ${(Math.round(i.grams/por*10)/10).toLocaleString('pt-BR')} porção)`:''}.</p>`:''}
    ${r.instructions?`<h3>Modo de preparo</h3><div class="prep">${esc(r.instructions)}</div>`:''}</details>`}
-function fail(){app.innerHTML=`<header><span class="brand">${EI.row()}<img class="brandimg" src="logo-metodo-elite.png" alt="Método ELITE"></span></header><h1>Este link não é válido.</h1><p class="muted">Peça um novo link ao Felipe pelo WhatsApp.</p>`}
+function fail(){app.innerHTML=`<header><span class="brand">${EI.row()}<span class="brandimg" role="img" aria-label="Método ELITE"></span></span></header><h1>Este link não é válido.</h1><p class="muted">Peça um novo link ao Felipe pelo WhatsApp.</p>`}
 
 function splitOu(l){const o=[];let d=0,s=0;for(let i=0;i<l.length;i++){const c=l[i];if(c==='(')d++;else if(c===')')d=Math.max(0,d-1);else if(!d&&l.startsWith(' ou ',i)){o.push(l.slice(s,i));s=i+4;i+=3}}o.push(l.slice(s));return o.map(x=>x.trim()).filter(Boolean)}
 function foodLine(l){const p=splitOu(l);if(p.length<2)return `<li><div class="food"><b>${esc(l)}</b></div></li>`;
@@ -357,7 +357,7 @@ function draw(){
     body=D.goals.length?D.goals.map(x=>`<div class="card goal ${x.status==='done'?'done':''}"><span class="dot" aria-hidden="true"></span><div><div class="tt">${esc(x.title)}</div>${x.details?`<div class="obs">${esc(x.details)}</div>`:''}${x.due_on?`<div class="obs">Até ${new Date(x.due_on+'T12:00').toLocaleDateString('pt-BR')}</div>`:''}${x.status==='done'?'<div class="obs">Concluída</div>':''}</div></div>`).join(''):'<p class="empty">Nenhuma meta por enquanto.</p>';
   }
   if(MORE.includes(view)&&view!=='mais') body=`<p style="margin:0 0 10px"><button class="ot" id="backmais">‹ Mais</button></p>`+body;
-  app.innerHTML=`<header><span class="brand">${EI.row()}<img class="brandimg" src="logo-metodo-elite.png" alt="Método ELITE"></span></header>
+  app.innerHTML=`<header><span class="brand">${EI.row()}<span class="brandimg" role="img" aria-label="Método ELITE"></span></span></header>
    <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px">${AVT?avatarImg(48):''}<h1 style="margin:0">Olá, ${esc(D.patient_first_name)}.</h1></div><p class="muted">${p?`${esc(p.name)}${p.starts_on?` · desde ${new Date(p.starts_on+'T12:00').toLocaleDateString('pt-BR')}`:''}`:''}</p>
    <nav class="tabs">${[['plano','Plano'],['diario','Diário'],['avaliacao','Avaliação'],['metas','Metas'+(goalsN?` (${goalsN})`:'')],['mais','Mais']].map(([k,l])=>`<button class="tab" data-v="${k}" aria-current="${k==='mais'?MORE.includes(view):view===k}">${ico(k)}${l}</button>`).join('')}</nav>
    ${body}<p class="foot">Dúvidas sobre o plano? Fale com o Felipe pelo WhatsApp.</p>`;
