@@ -468,9 +468,12 @@ function mealMenu(m){
 
 async function insertSavedMeal(pid){
   const sm=await q(sb.from('saved_meals').select('*').order('name'));
-  dlg.innerHTML=`<form method="dialog"><h2 style="margin:0 0 12px">Inserir refeição pronta</h2><div class="list">${sm.length?sm.map(s=>`<div class="item"><div class="name" data-s="${s.id}">${esc(s.name)}</div><span class="meta">${s.items.length} itens</span></div>`).join(''):'<div class="empty">Nenhuma refeição pronta. No menu ⋯ de uma refeição, use "Salvar como refeição pronta".</div>'}</div>
-   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost">Cancelar</button></div></form>`;
+  dlg.classList.add('dlg-pronta'); dlg.addEventListener('close',()=>dlg.classList.remove('dlg-pronta'),{once:true});
+  dlg.innerHTML=`<form method="dialog" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Biblioteca</div><h2>Inserir refeição pronta</h2><p>Toque em uma refeição salva para adicioná-la ao plano.</p></div>
+   <div class="pronta-list">${sm.length?sm.map(s=>`<div class="pronta-item" role="button" tabindex="0" data-s="${s.id}"><div class="nm">${esc(s.name)}<span class="meta">${s.items.length} ${s.items.length===1?'item':'itens'}</span></div><span class="btn gold">Usar</span></div>`).join(''):'<div class="pronta-empty">Nenhuma refeição pronta ainda. No menu ⋯ de uma refeição, use "Salvar como refeição pronta".</div>'}</div>
+   <div class="pronta-foot"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button></div></form>`;
   dlg.showModal();
+  dlg.querySelectorAll('[data-s]').forEach(n=>n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();n.click()}});
   dlg.querySelectorAll('[data-s]').forEach(n=>n.onclick=async()=>{const s=sm.find(x=>x.id===n.dataset.s);dlg.close();
     const m=await q(sb.from('plan_meals').insert({plan_id:pid,position:(PE.meals.at(-1)?.position||0)+1,name:s.name}).select().single());
     for(const [k,i] of s.items.entries()){const it=await q(sb.from('plan_items').insert({meal_id:m.id,option_no:i.option_no||1,position:k+1,food_id:i.food_id,grams:i.grams,measure_id:i.measure_id||null,measure_qty:i.measure_qty||null,notes:i.notes||null}).select('id').single());
