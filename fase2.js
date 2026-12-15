@@ -474,18 +474,29 @@ function mealMenu(m){
 async function insertSavedMeal(pid,after){
   const sm=await q(sb.from('saved_meals').select('*').order('name'));
   dlg.classList.add('dlg-pronta'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta');
-  dlg.innerHTML=`<form method="dialog" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Biblioteca</div><h2>Inserir refeição pronta</h2><p>Toque em uma refeição salva para adicioná-la ao plano.</p></div>
-   <div class="pronta-list">${sm.length?sm.map(s=>`<div class="pronta-item" role="button" tabindex="0" data-s="${s.id}"><div class="nm">${esc(s.name)}<span class="meta">${s.items.length} ${s.items.length===1?'item':'itens'}</span></div><span class="btn gold">Usar</span></div>`).join(''):'<div class="pronta-empty">Nenhuma refeição pronta ainda. No menu ⋯ de uma refeição, use "Salvar como refeição pronta".</div>'}</div>
+  const nextOpt=after?Math.max(0,...PE.items.filter(i=>i.meal_id===after.id).map(i=>+i.option_no||1))+1:0;
+  const acts=s=>after?`<span class="pronta-acts"><button type="button" class="btn gold" data-s="${s.id}" data-mode="opt">Como Opção ${nextOpt} de ${esc(after.name)}</button><button type="button" class="btn ghost" data-s="${s.id}" data-mode="new">Nova refeição</button></span>`:`<span class="btn gold">Usar</span>`;
+  dlg.innerHTML=`<form method="dialog" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Biblioteca</div><h2>Inserir refeição pronta</h2><p>${after?`Escolha se a refeição entra como nova opção de <b>${esc(after.name)}</b> ou como uma nova refeição no plano.`:'Toque em uma refeição salva para adicioná-la ao plano.'}</p></div>
+   <div class="pronta-list">${sm.length?sm.map(s=>`<div class="pronta-item${after?' two':''}" ${after?'':`role="button" tabindex="0" data-s="${s.id}" data-mode="new"`}><div class="nm">${esc(s.name)}<span class="meta">${s.items.length} ${s.items.length===1?'item':'itens'}</span></div>${acts(s)}</div>`).join(''):'<div class="pronta-empty">Nenhuma refeição pronta ainda. No menu ⋯ de uma refeição, use "Salvar como refeição pronta".</div>'}</div>
    <div class="pronta-foot"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button></div></form>`;
   if(!dlg.open) dlg.showModal();
-  dlg.querySelectorAll('[data-s]').forEach(n=>n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();n.click()}});
-  dlg.querySelectorAll('[data-s]').forEach(n=>n.onclick=async()=>{const s=sm.find(x=>x.id===n.dataset.s);dlg.close();
-    let pos=(PE.meals.at(-1)?.position||0)+1;
-    if(after){pos=after.position+1; for(const x of PE.meals.filter(x=>x.position>after.position).sort((a,b)=>b.position-a.position)) await q(sb.from('plan_meals').update({position:x.position+1}).eq('id',x.id))}
-    const m=await q(sb.from('plan_meals').insert({plan_id:pid,position:pos,name:s.name}).select().single());
-    for(const [k,i] of s.items.entries()){const it=await q(sb.from('plan_items').insert({meal_id:m.id,option_no:i.option_no||1,position:k+1,food_id:i.food_id,grams:i.grams,measure_id:i.measure_id||null,measure_qty:i.measure_qty||null,notes:i.notes||null}).select('id').single());
+  dlg.querySelectorAll('.pronta-item[data-s]').forEach(n=>n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();n.click()}});
+  dlg.querySelectorAll('[data-s]').forEach(n=>n.onclick=async()=>{const s=sm.find(x=>x.id===n.dataset.s),mode=n.dataset.mode;dlg.close();
+    let mid,base=0,opts=[...new Set(s.items.map(i=>i.option_no||1))].sort((x,y)=>x-y);
+    if(mode==='opt'&&after){mid=after.id;base=nextOpt-1;
+}
+    else{
+      let pos=(PE.meals.at(-1)?.position||0)+1;
+      if(after){pos=after.position+1; for(const x of PE.meals.filter(x=>x.position>after.position).sort((a,b)=>b.position-a.position)) await q(sb.from('plan_meals').update({position:x.position+1}).eq('id',x.id))}
+      mid=(await q(sb.from('plan_meals').insert({plan_id:pid,position:pos,name:s.name}).select().single())).id;
+    }
+    const cnt={};
+    for(const i of s.items){const on=mode==='opt'?base+opts.indexOf(i.option_no||1)+1:(i.option_no||1);
+      cnt[on]=(cnt[on]||(mode==='opt'?0:0))+1;
+      const it=await q(sb.from('plan_items').insert({meal_id:mid,option_no:on,position:cnt[on],food_id:i.food_id,grams:i.grams,measure_id:i.measure_id||null,measure_qty:i.measure_qty||null,notes:i.notes||null}).select('id').single());
       if(i.substitutes?.length) await q(sb.from('plan_item_substitutes').insert(i.substitutes.map((x,j)=>({item_id:it.id,position:j+1,...x}))))}
-    toast('Refeição inserida'); planEditor(pid)});
+    if(mode==='opt'){PE.opt[mid]=nextOpt}
+    toast(mode==='opt'?`Inserida como Opção ${nextOpt}`:'Refeição inserida'); planEditor(pid)});
 }
 
 function printPlan(){
