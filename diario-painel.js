@@ -4,7 +4,7 @@ const dSpDay=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'America/Sao_Pa
 const dSpTime=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
 const fmtKg=v=>(+v).toLocaleString('pt-BR',{maximumFractionDigits:1});
 const dMonthStep=(ym,n)=>{let [y,m]=ym.split('-').map(Number); m+=n; while(m>12){m-=12;y++} while(m<1){m+=12;y--} return `${y}-${String(m).padStart(2,'0')}`};
-const dMonthName=ym=>new Date(ym+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+const dMonthName=ym=>{const t=new Date(ym+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});return t[0].toUpperCase()+t.slice(1)};
 
 const DS={pid:null,open:false,ym:null,sel:null,es:[],water:{},kg:null,unseen:0,urls:{}};
 
@@ -24,7 +24,7 @@ const DS={pid:null,open:false,ym:null,sel:null,es:[],water:{},kg:null,unseen:0,u
 .dcal-d .m em.new{background:var(--gold);color:var(--onacc)}
 .dcal-d .m u{text-decoration:none;color:var(--gold2);font-weight:700}
 .dcal-nav{display:flex;align-items:center;gap:10px;margin:12px 0 10px}
-.dcal-nav h3{margin:0;text-transform:capitalize;flex:1;text-align:center}
+.dcal-nav h3{margin:0;flex:1;text-align:center}
 .dlike{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--soft);font-size:13.5px;font-weight:700;transition:all .12s}
 .dlike svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .dlike:hover{border-color:var(--red);color:var(--red)}
