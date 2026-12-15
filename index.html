@@ -125,6 +125,14 @@ dialog.dlg-pronta::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(6px)
 .pronta .f{display:grid;gap:6px;font-size:13px;color:var(--mute)}.pronta textarea{min-height:76px;resize:vertical}
 .pm-foot{align-items:center;gap:10px}.pm-foot .spacer{flex:1}
 .pronta-foot{display:flex;justify-content:flex-end;padding:14px 24px 22px;border-top:1px solid var(--line)}
+.pv-top{gap:10px!important;align-items:start}
+.pv-top .box{padding:10px 14px;border-radius:12px}
+.pv-top .box h3{font-size:15px;margin:0 0 4px}
+.pv-top .score{font-size:22px;line-height:1.1}
+.pv-top .meta{font-size:12.5px;line-height:1.35}
+.pv-top .row{margin-top:4px!important;gap:6px}
+.pv-top .btn{padding:5px 12px;font-size:13px}
+.pv-top select{padding:5px 8px;font-size:13px}
 .dlg-mid{width:min(860px,96vw)!important;max-height:96vh!important}
 .dlg-mid .pronta{max-height:96vh!important}
 #pfm .pronta-head{padding:20px 28px 12px}#pfm .pronta-head h2{font-size:28px}
@@ -441,7 +449,7 @@ async function patientView(id,focusDispatch){
   <div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:26px"><div style="display:flex;align-items:center;gap:14px"><span id="pAvt"></span><div><h1>${esc(p.full_name)}</h1><p class="sub">${esc(p.whatsapp)}${p.status==='inactive'?' · inativo':''}${svcNow?` · ${esc(svcNow.services.name)} até ${new Date(svcNow.ends_on+'T12:00').toLocaleDateString('pt-BR')}`:''}</p></div></div><span class="spacer"></span>
    <div class="pbtns"><button class="btn" id="ed">Editar</button><button class="btn" id="st">${p.status==='active'?'Marcar inativo':'Reativar'}</button><button class="btn" id="hist">Histórico - Análise de Elite</button><button class="btn" id="spre">${pre.length?'Reenviar pré-consulta':'Enviar pré-consulta'}</button><button class="btn gold" id="sn">Enviar análise agora</button></div></div>
   <div id="preSec"></div>
-  <div class="grid">
+  <div class="grid pv-top">
    <div class="box"><h3>Engajamento</h3><div class="score" style="text-align:left">${eng?.answered_pct??'—'}${eng?.answered_pct!=null?'%':''}</div><div class="meta">respondidos · sequência de ${eng?.streak??0}${eng?.at_risk?' · <span class="risk">risco de abandono</span>':''}</div></div>
    <div class="box"><h3>Análise de Evolução ELITE</h3>${a?`<div class="meta">${esc(a.questionnaires.name)}</div>
      <div class="row" style="margin-top:8px"><select id="fq" style="width:auto">${[1,7,14].map(f=>`<option value="${f}" ${a.frequency_days===f?'selected':''}>${FREQ[f]}</option>`).join('')}${[1,7,14].includes(a.frequency_days)?'':`<option selected value="${a.frequency_days}">A cada ${a.frequency_days} dias</option>`}</select>
@@ -652,7 +660,7 @@ function questionForm(qq,qn){
 
 </script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612151815"></script>
+<script src="fase2.js?v=202612151830"></script>
 <script src="gasto.js?v=202612121120"></script>
 <script src="antropo.js?v=202612121730"></script>
 <script src="comparativo.js?v=202612111340"></script>
