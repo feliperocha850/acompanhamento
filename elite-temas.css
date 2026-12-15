@@ -15,7 +15,7 @@ html[data-theme=minimal] .btn.gold{background:#fff;color:#000}
 html[data-theme] aside .tl .ti{width:27px;height:27px;padding:5px;box-sizing:border-box;border-radius:9px;background:var(--ntile);border:1px solid var(--ntb);stroke:var(--nstroke);filter:var(--nglow);opacity:1;stroke-width:1.7}
 html[data-theme] aside .tab[aria-current=true] .tl .ti{border-color:var(--gold);stroke:var(--gold2)}
 html .mk-row{display:flex;gap:7px;margin-bottom:16px}
-html .mk{width:var(--mks,38px);height:var(--mks,38px);padding:calc(var(--mks,38px)*.2);box-sizing:border-box;border-radius:calc(var(--mks,38px)*.3);background:var(--itile);border:1px solid var(--itb);box-shadow:var(--ish);fill:none;stroke:none;filter:none;transition:transform .15s}
+html .mk{width:var(--mks,38px);height:var(--mks,38px);padding:calc(var(--mks,38px)*.16);box-sizing:border-box;border-radius:calc(var(--mks,38px)*.3);background:var(--itile);border:1px solid var(--itb);box-shadow:var(--ish);fill:none;stroke:none;filter:none;transition:transform .15s}
 html .mk:hover{transform:translateY(-2px)}
 html .mk .f{fill:var(--ifill);stroke:var(--iout);stroke-width:1.2;stroke-linejoin:round}
 html .mk .d{fill:none;stroke:var(--idet);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -27,3 +27,5 @@ html .mk circle.r{fill:var(--irf)}
 html[data-theme=gold] .emono{filter:drop-shadow(0 0 6px rgba(255,201,51,.45))}
 html[data-theme=emerald] .emono{filter:drop-shadow(0 0 7px rgba(40,255,160,.55))}
 @media(max-width:420px){.brand .emono{display:none}}
+html button.item.tema{background:var(--panel);border:1px solid var(--line);color:var(--bone)}
+html button.item.tema:hover{background:var(--panel2)}
