@@ -128,11 +128,11 @@ dialog.dlg-pronta::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(6px)
 .dlg-mid{width:min(860px,96vw)!important;max-height:94vh}
 .dlg-mid .nota-ed{min-height:260px!important;max-height:56vh;overflow:auto;border-radius:14px;padding:18px 22px;font-size:15.5px}
 .dlg-mid .pronta-list{padding:14px 24px}.dlg-mid textarea{min-height:260px}
-.pf-body{display:block!important;max-height:68vh;overflow:auto;padding:6px 26px 14px!important}
+.pf-body{display:block!important;max-height:calc(94vh - 210px);overflow:auto;padding:6px 26px 14px!important}
 .pf-sec{font:700 12px 'Barlow',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .pf-sec:first-child{margin-top:8px}
-.pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.pf-full{grid-column:1/-1}
-@media(max-width:560px){.pf-grid{grid-template-columns:1fr}}
+.pf-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 14px}.pf-grid>.f{grid-column:span 3}.pf-grid>.pf-full{grid-column:1/-1}.pf-grid>.f.c2{grid-column:span 2}.pf-grid>.f.c4{grid-column:span 4}.pf-full{grid-column:1/-1}
+@media(max-width:560px){.pf-grid{grid-template-columns:1fr}.pf-grid>.f,.pf-grid>.f.c2,.pf-grid>.f.c4{grid-column:1/-1}}
 .dlg-wide{width:min(1000px,96vw)!important;height:min(94vh,900px)}
 .dlg-wide .pronta{height:100%;max-height:none}
 .dlg-wide .pronta-list{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:hidden;padding:14px 24px}
@@ -367,19 +367,19 @@ async function patientForm(p){
    <label class="f pf-full">Nome completo<input name="full_name" required value="${esc(p?.full_name)}"></label>
    <label class="f">WhatsApp (com DDD)<input name="whatsapp" required inputmode="tel" placeholder="21 99999-9999" value="${esc(p?.whatsapp)}"></label>
    <label class="f">E-mail<input name="email" type="email" value="${esc(p?.email)}"></label>
-   <label class="f">CPF<input name="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" value="${esc(p?.cpf)}"></label>
-   <label class="f">Nascimento<input name="birth_date" type="date" value="${p?.birth_date||''}"></label>
-   <label class="f">Sexo<select name="sex"><option value="">—</option>${['feminino','masculino','outro'].map(s=>`<option ${p?.sex===s?'selected':''}>${s}</option>`).join('')}</select></label>
+   <label class="f c2">CPF<input name="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" value="${esc(p?.cpf)}"></label>
+   <label class="f c2">Nascimento<input name="birth_date" type="date" value="${p?.birth_date||''}"></label>
+   <label class="f c2">Sexo<select name="sex"><option value="">—</option>${['feminino','masculino','outro'].map(s=>`<option ${p?.sex===s?'selected':''}>${s}</option>`).join('')}</select></label>
    </div>
    <div class="pf-sec">Endereço</div>
    <div class="pf-grid">
-   <label class="f">CEP<input name="cep" inputmode="numeric" maxlength="9" placeholder="00000-000" value="${esc(p?.cep)}"><span class="meta" id="cepst" style="margin-top:4px"></span></label>
-   <label class="f">Número<input name="address_number" value="${esc(p?.address_number)}"></label>
-   <label class="f pf-full">Rua / logradouro<input name="address_street" value="${esc(p?.address_street)}"></label>
-   <label class="f">Complemento<input name="address_complement" placeholder="Apto, bloco…" value="${esc(p?.address_complement)}"></label>
-   <label class="f">Bairro<input name="address_neighborhood" value="${esc(p?.address_neighborhood)}"></label>
-   <label class="f">Cidade<input name="address_city" value="${esc(p?.address_city)}"></label>
-   <label class="f">Estado (UF)<input name="address_state" maxlength="2" style="text-transform:uppercase" value="${esc(p?.address_state)}"></label>
+   <label class="f c2">CEP<input name="cep" inputmode="numeric" maxlength="9" placeholder="00000-000" value="${esc(p?.cep)}"><span class="meta" id="cepst" style="margin-top:4px"></span></label>
+   <label class="f c2">Número<input name="address_number" value="${esc(p?.address_number)}"></label>
+   <label class="f c4">Rua / logradouro<input name="address_street" value="${esc(p?.address_street)}"></label>
+   <label class="f c2">Complemento<input name="address_complement" placeholder="Apto, bloco…" value="${esc(p?.address_complement)}"></label>
+   <label class="f c2">Bairro<input name="address_neighborhood" value="${esc(p?.address_neighborhood)}"></label>
+   <label class="f c2">Cidade<input name="address_city" value="${esc(p?.address_city)}"></label>
+   <label class="f c2">Estado (UF)<input name="address_state" maxlength="2" style="text-transform:uppercase" value="${esc(p?.address_state)}"></label>
    </div>
    <div class="pf-sec">Observações</div>
    <label class="f pf-full" style="display:block"><textarea name="notes" style="min-height:90px">${esc(p?.notes)}</textarea></label>
@@ -650,7 +650,7 @@ function questionForm(qq,qn){
 
 </script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612151745"></script>
+<script src="fase2.js?v=202612151800"></script>
 <script src="gasto.js?v=202612121120"></script>
 <script src="antropo.js?v=202612121730"></script>
 <script src="comparativo.js?v=202612111340"></script>
