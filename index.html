@@ -20,7 +20,7 @@ aside{--gold:#5fdc98;--gold2:#8ff0bb;--bone:#f2f4f3;--mute:#a1a6a4;--soft:#cdd2d
 [data-theme=preto] aside{background:#060606;border-right-color:#1c1e20}
 [data-theme=preto] aside .tab[aria-current=true],[data-theme=preto] aside .tab:hover{background:#17191b}
 [data-theme=dourado] aside .tab[aria-current=true],[data-theme=dourado] aside .tab:hover{background:#1f1a0e}
-[data-theme=dourado] .mk{stroke:#ffc933;filter:drop-shadow(0 0 4px rgba(232,173,12,.75))}
+[data-theme=dourado] .mk{stroke:#ffd54a;fill:rgba(232,173,12,.22)}
 [data-theme=dourado] aside .brand,[data-theme=dourado] .wm b{background:linear-gradient(180deg,#ffe27a 0%,#ffc933 45%,#e8ad0c 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 0 6px rgba(232,173,12,.35))}
 [data-theme=dourado] aside .brand small{-webkit-text-fill-color:var(--mute);color:var(--mute)}
 [data-theme=dourado] .btn.gold,[data-theme=dourado] .btn.gold:hover{color:#1a1200}
@@ -41,8 +41,9 @@ aside .brand{margin:0 10px 28px}
 aside{background:#1b1d1f;border-right-color:#2a2d30}
 aside .tab[aria-current=true]{background:#2c3033}
 aside .tab:hover{background:#25282a}
-.mk-row{display:flex;gap:4px;margin-bottom:14px}
-.mk{width:28px;height:28px;fill:none;stroke:#7ff0b0;stroke-width:1.7;filter:drop-shadow(0 0 3px rgba(127,240,176,.55));stroke-linecap:round;stroke-linejoin:round}
+.mk-row{display:flex;gap:7px;margin-bottom:16px}
+.mk{width:35px;height:35px;padding:7px;box-sizing:border-box;border-radius:11px;fill:color-mix(in srgb,var(--gold) 20%,transparent);stroke:var(--gold2);stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;background:linear-gradient(150deg,color-mix(in srgb,var(--gold) 26%,transparent),color-mix(in srgb,var(--gold) 5%,transparent) 70%);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 4px 10px -4px color-mix(in srgb,var(--gold) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .15s,box-shadow .15s}
+.mk:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 8px 14px -4px color-mix(in srgb,var(--gold) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.2)}
 .wm{display:block;font:italic 700 38px/.9 "Barlow Condensed",sans-serif;color:var(--bone);letter-spacing:.04em}
 .wm b{display:block;font:italic 800 38px/.9 "Barlow Condensed",sans-serif;letter-spacing:.1em;color:var(--gold2);margin-top:-3px;padding-left:2px}
 aside .brand small{margin-top:10px}
@@ -676,7 +677,7 @@ function questionForm(qq,qn){
 
 </script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612151915"></script>
+<script src="fase2.js?v=202612151935"></script>
 <script src="gasto.js?v=202612121120"></script>
 <script src="antropo.js?v=202612151900"></script>
 <script src="comparativo.js?v=202612111340"></script>
