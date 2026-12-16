@@ -228,9 +228,10 @@ function drawEditor(){
       ${opts.length>1?`<button class="otab rm" data-rmopt="${cur}">Remover opção ${cur}</button>`:''}</div>
      ${(!its.length&&m.notes)?'':`<table class="items"><thead><tr><th>Alimento</th><th>Quantidade</th><th class="num">kcal</th><th class="num">P</th><th class="num">C</th><th class="num">G</th><th></th></tr></thead><tbody>
      ${shown.map(i=>{const n=nutr(i.foods,i.grams); const ss=subs.filter(s=>s.item_id===i.id);
-       return `<tr data-i="${i.id}"><td><div class="fname">${esc(i.display_name||i.foods.name)}</div>
-         <div class="subs">${ss.map(s=>`<span class="chip" title="${fmt(nutr(s.foods,s.grams).kcal)} kcal"><span data-rnsub="${s.id}" style="cursor:pointer" title="Clique para editar o nome">ou ${esc(s.display_name||s.foods.name)}</span> · ${qtyLabel(s)} <button data-rmsub="${s.id}" aria-label="Remover substituição">×</button></span>`).join('')}
-         <button class="linkbtn" data-addsub="${i.id}">+ substituição</button></div>
+       const nm=esc(i.display_name||i.foods.name), open=(PE.subsOpen||(PE.subsOpen=new Set())).has(i.id);
+       return `<tr data-i="${i.id}"><td>${ss.length?`<details class="psubs" data-subs="${i.id}"${open?' open':''}><summary><span class="fname">${nm}</span> <span class="pmore">+${ss.length} ${ss.length>1?'opções':'opção'}</span></summary>
+         <div class="plist">${ss.map(s=>`<div title="${fmt(nutr(s.foods,s.grams).kcal)} kcal"><span data-rnsub="${s.id}" style="cursor:pointer" title="Clique para editar o nome">ou ${esc(s.display_name||s.foods.name)}</span> · ${qtyLabel(s)} <button type="button" data-rmsub="${s.id}" aria-label="Remover substituição">×</button></div>`).join('')}</div></details>`:`<div class="fname">${nm}</div>`}
+         <div class="subs"><button class="linkbtn" data-addsub="${i.id}">+ substituição</button></div>
          ${i.notes?`<div class="meta">${esc(i.notes)}</div>`:''}</td>
          <td><button class="qtybtn" data-qty="${i.id}">${qtyLabel(i)}</button></td>
          <td class="num">${fmt(n.kcal)}</td><td class="num">${fmt(n.p,1)}</td><td class="num">${fmt(n.c,1)}</td><td class="num">${fmt(n.g,1)}</td>
@@ -366,6 +367,7 @@ function bindEditor(){
   view().querySelectorAll('[data-lconv]').forEach(b=>b.onclick=()=>convertDialog(PE.meals.find(x=>x.id===b.dataset.lconv)));
   view().querySelectorAll('[data-rmi]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_items').delete().eq('id',b.dataset.rmi));reload()});
   view().querySelectorAll('[data-rnsub]').forEach(b=>b.onclick=async()=>{const sx=PE.subs.find(x=>x.id===b.dataset.rnsub);const n=prompt('Nome que aparece no plano (deixe vazio para voltar ao nome do cadastro)',sx.display_name||sx.foods.name);if(n===null)return;const t=n.trim();await q(sb.from('plan_item_substitutes').update({display_name:(t&&t!==sx.foods.name)?t:null}).eq('id',sx.id));reload()});
+  view().querySelectorAll('details[data-subs]').forEach(d=>d.ontoggle=()=>{d.open?PE.subsOpen.add(d.dataset.subs):PE.subsOpen.delete(d.dataset.subs)});
   view().querySelectorAll('[data-rmsub]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_item_substitutes').delete().eq('id',b.dataset.rmsub));reload()});
   view().querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>qtyDialog(PE.items.find(i=>i.id===b.dataset.qty),'plan_items'));
   view().querySelectorAll('[data-note]').forEach(b=>b.onclick=async()=>{const it=PE.items.find(i=>i.id===b.dataset.note);const n=prompt('Observação do alimento (aparece para o paciente)',it.notes||'');if(n===null)return;await q(sb.from('plan_items').update({notes:n||null}).eq('id',it.id));reload()});
