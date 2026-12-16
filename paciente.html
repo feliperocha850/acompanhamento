@@ -52,6 +52,7 @@ li{padding:10px 0}
 .onote ul,.onote ol{margin:4px 0 4px 20px;padding:0}.onote ul{list-style:disc}.onote ol{list-style:decimal}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:10px}
 .goal{display:flex;gap:12px;align-items:flex-start}.goal .dot{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--gold);flex:none;margin-top:3px}
+.goal .gico{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);flex:none;display:flex;align-items:center;justify-content:center}.goal.done .gico{opacity:.45}
 .goal.done .dot{background:var(--gold)}.goal.done .tt{text-decoration:line-through;color:var(--mute)}
 .empty{color:var(--mute);padding:20px 0}
 .foot{margin-top:30px;color:var(--mute);font-size:13px}
@@ -123,6 +124,7 @@ h1,h2,.prompt{letter-spacing:.01em}
 <body>
 <main id="app"><p class="muted">Carregando…</p></main>
 <script src="exames.js?v=202612092100"></script>
+<script src="metas-icons.js?v=1"></script>
 <script src="diario.js?v=202612151300"></script>
 <script src="compras.js?v=202612082330"></script>
 <script src="fotos-comparar.js?v=202612121700"></script>
@@ -354,7 +356,7 @@ function draw(){
          <span style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-ck="${id}" ${checked[i.food]?'checked':''} style="width:18px;height:18px;accent-color:#c9a45c"><span style="${checked[i.food]?'text-decoration:line-through;color:var(--mute)':''}">${esc(i.food)}${shopCooked(i.food)?' <span class="obs">(pronto)</span>':''}</span></span><span class="qty">${esc(shopQty(i))}</span></label></li>`}).join('')}</ul></section>`).join('')
        +`<p style="margin-top:16px"><button class="ot" id="ckclr">Desmarcar tudo</button></p>`}
   }else{
-    body=D.goals.length?D.goals.map(x=>`<div class="card goal ${x.status==='done'?'done':''}"><span class="dot" aria-hidden="true"></span><div><div class="tt">${esc(x.title)}</div>${x.details?`<div class="obs">${esc(x.details)}</div>`:''}${x.due_on?`<div class="obs">Até ${new Date(x.due_on+'T12:00').toLocaleDateString('pt-BR')}</div>`:''}${x.status==='done'?'<div class="obs">Concluída</div>':''}</div></div>`).join(''):'<p class="empty">Nenhuma meta por enquanto.</p>';
+    body=D.goals.length?D.goals.map(x=>`<div class="card goal ${x.status==='done'?'done':''}"><span class="gico" aria-hidden="true">${MI.of(x)}</span><div><div class="tt">${esc(x.title)}</div>${x.details?`<div class="obs">${esc(x.details)}</div>`:''}${x.due_on?`<div class="obs">Até ${new Date(x.due_on+'T12:00').toLocaleDateString('pt-BR')}</div>`:''}${x.status==='done'?'<div class="obs">Concluída</div>':''}</div></div>`).join(''):'<p class="empty">Nenhuma meta por enquanto.</p>';
   }
   if(MORE.includes(view)&&view!=='mais') body=`<p style="margin:0 0 10px"><button class="ot" id="backmais">‹ Mais</button></p>`+body;
   app.innerHTML=`<header><span class="brand">${EI.row()}<span class="brandimg" role="img" aria-label="Método ELITE"></span></span></header>

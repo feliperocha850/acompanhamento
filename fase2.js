@@ -32,6 +32,7 @@ function foodPicker(onPick,placeholder='Buscar alimento (ex.: arroz, frango, ban
 }
 
 // ---------- Seção na ficha do paciente ----------
+function goalPicker(sel){return `<div class="gpicks">${MI.list.map(k=>`<button type="button" class="gpk" data-ik="${k}" aria-pressed="${k===sel}">${MI.svg(k)}<span>${MI.label(k)}</span></button>`).join('')}</div>`}
 const DIAS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 function daysLabel(w){if(!w||!w.length||w.length===7)return 'Todos os dias';const s=[...w].sort((a,b)=>a-b);
   if(s.length>2&&s[s.length-1]-s[0]===s.length-1)return DIAS[s[0]-1]+' a '+DIAS[s.at(-1)-1];return s.map(d=>DIAS[d-1]).join(', ')}
@@ -48,9 +49,9 @@ async function planSection(p){
   <div class="list">${plans.length?plans.map(x=>`<div class="item"><div><div class="name" data-plan="${x.id}">${esc(x.name)}</div><div class="meta">${ST[x.status]}${x.weekdays?.length?` · ${daysLabel(x.weekdays)}`:''}${x.published_at?` em ${dt(x.published_at)}`:''}${x.target_kcal?` · meta ${fmt(x.target_kcal)} kcal`:''}</div></div>
    <div class="row"><button class="btn ghost" data-dupl="${x.id}">Duplicar</button>${x.status==='published'?`<button class="btn ghost" data-inat="${x.id}">Inativar</button>`:x.status==='draft'?`<button class="btn ghost" data-ativ="${x.id}">Ativar</button>`:''}${x.status==='published'?`<a class="btn" target="_blank" rel="noopener" href="${waLink(p,`Oi, ${p.full_name.split(' ')[0]}! Seu plano alimentar está aqui: ${patientUrl(p.access_token)}`)}">Enviar no WhatsApp</a>`:''}</div></div>`).join(''):'<div class="empty">Nenhum plano ainda. Comece do zero ou a partir de um cardápio pronto.</div>'}</div>`;
   const gb=gbox||box;
-  gb.innerHTML=`<h2>Metas</h2><div class="list">${goals.length?goals.map(g=>`<div class="item"><div><div style="${g.status==='done'?'text-decoration:line-through;color:var(--mute)':''}">${esc(g.title)}</div><div class="meta">${esc(g.details||'')}${g.due_on?` · até ${new Date(g.due_on+'T12:00').toLocaleDateString('pt-BR')}`:''}</div></div>
+  gb.innerHTML=`<h2>Metas</h2><div class="list">${goals.length?goals.map(g=>`<div class="item"><button type="button" class="gicon" data-gicon="${g.id}" title="Trocar ícone" aria-label="Trocar ícone">${MI.of(g)}</button><div style="flex:1"><div style="${g.status==='done'?'text-decoration:line-through;color:var(--mute)':''}">${esc(g.title)}</div><div class="meta">${esc(g.details||'')}${g.due_on?` · até ${new Date(g.due_on+'T12:00').toLocaleDateString('pt-BR')}`:''}</div></div>
    <div class="row">${g.status==='active'?`<button class="btn ghost" data-gdone="${g.id}">Concluída</button>`:''}<button class="btn ghost" data-gdrop="${g.id}">Remover</button></div></div>`).join(''):'<div class="empty">Nenhuma meta.</div>'}</div>
-  <form id="gform" class="row" style="margin-top:12px"><input name="title" placeholder="Nova meta (ex.: beber 2,5 L de água por dia)" required style="flex:2;min-width:220px"><input name="due" type="date" style="width:auto"><button class="btn">Adicionar meta</button></form>`;
+  <form id="gform" class="row" style="margin-top:12px"><input name="title" placeholder="Nova meta (ex.: beber 2,5 L de água por dia)" required style="flex:2;min-width:220px"><input name="due" type="date" style="width:auto"><button class="btn">Adicionar meta</button><input type="hidden" name="icon"><div class="gpick" style="flex-basis:100%">${goalPicker('')}</div></form>`;
   npl.onclick=async()=>{const id=await createBlankPlan({patient_id:p.id,name:`Plano ${new Date().toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}`});planEditor(id)};
   fpl.onclick=()=>pickTemplate(async t=>{const id=await q(sb.rpc('copy_meal_plan',{p_plan:t.id,p_patient:p.id,p_name:t.name}));planEditor(id)});
   acs.onclick=()=>{ if(!/\d{8,}/.test(String(p.whatsapp||'').replace(/\D/g,''))){toast('Este paciente está sem WhatsApp cadastrado');return} const f=p.full_name.split(' ')[0];
@@ -62,8 +63,16 @@ async function planSection(p){
   box.querySelectorAll('[data-dupl]').forEach(b=>b.onclick=async()=>{const id=await q(sb.rpc('copy_meal_plan',{p_plan:b.dataset.dupl,p_patient:p.id}));toast('Plano duplicado');planEditor(id)});
   gb.querySelectorAll('[data-gdone]').forEach(b=>b.onclick=async()=>{await q(sb.from('patient_goals').update({status:'done'}).eq('id',b.dataset.gdone));planSection(p)});
   gb.querySelectorAll('[data-gdrop]').forEach(b=>b.onclick=async()=>{await q(sb.from('patient_goals').update({status:'dropped'}).eq('id',b.dataset.gdrop));planSection(p)});
+  let manual='';
+  const mark=k=>gform.querySelectorAll('[data-ik]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ik===k));
+  gform.querySelectorAll('[data-ik]').forEach(b=>b.onclick=()=>{manual=b.dataset.ik;gform.elements.icon.value=manual;mark(manual)});
+  gform.elements.title.oninput=()=>{if(!manual) mark(gform.elements.title.value.trim()?MI.auto(gform.elements.title.value):'')};
+  gb.querySelectorAll('[data-gicon]').forEach(b=>b.onclick=()=>{const g=goals.find(x=>x.id===b.dataset.gicon);
+    dlg.innerHTML=`<form method="dialog" class="grid"><h2 style="margin:0">Ícone da meta</h2><p class="meta" style="margin:0">${esc(g.title)}</p><div>${goalPicker(g.icon||MI.auto(g.title))}</div><div class="row" style="justify-content:flex-end"><button class="btn ghost">Fechar</button></div></form>`;
+    dlg.showModal();
+    dlg.querySelectorAll('[data-ik]').forEach(x=>x.onclick=async()=>{await q(sb.from('patient_goals').update({icon:x.dataset.ik}).eq('id',g.id));dlg.close();planSection(p)})});
   gform.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(gform));
-    await q(sb.from('patient_goals').insert({patient_id:p.id,title:f.title.trim(),due_on:f.due||null}));toast('Meta adicionada');planSection(p)};
+    await q(sb.from('patient_goals').insert({patient_id:p.id,title:f.title.trim(),due_on:f.due||null,icon:f.icon||null}));toast('Meta adicionada');planSection(p)};
 }
 
 async function createBlankPlan(row){
