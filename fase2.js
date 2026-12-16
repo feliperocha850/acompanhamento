@@ -230,7 +230,7 @@ function drawEditor(){
      ${shown.map(i=>{const n=nutr(i.foods,i.grams); const ss=subs.filter(s=>s.item_id===i.id);
        const nm=esc(i.display_name||i.foods.name), open=(PE.subsOpen||(PE.subsOpen=new Set())).has(i.id);
        return `<tr data-i="${i.id}"><td>${ss.length?`<details class="psubs" data-subs="${i.id}"${open?' open':''}><summary><span class="fname">${nm}</span> <span class="pmore">+${ss.length} ${ss.length>1?'opções':'opção'}</span></summary>
-         <div class="plist">${ss.map(s=>`<div title="${fmt(nutr(s.foods,s.grams).kcal)} kcal"><span data-rnsub="${s.id}" style="cursor:pointer" title="Clique para editar o nome">ou ${esc(s.display_name||s.foods.name)}</span> · ${qtyLabel(s)} <button type="button" data-rmsub="${s.id}" aria-label="Remover substituição">×</button></div>`).join('')}</div></details>`:`<div class="fname">${nm}</div>`}
+         <div class="plist">${ss.map(s=>`<div title="${fmt(nutr(s.foods,s.grams).kcal)} kcal"><span data-rnsub="${s.id}" style="cursor:pointer" title="Clique para editar a quantidade ou o nome">ou ${esc(s.display_name||s.foods.name)} · <span style="border-bottom:1px dashed var(--gold)">${qtyLabel(s)}</span></span> <button type="button" data-rmsub="${s.id}" aria-label="Remover substituição">×</button></div>`).join('')}</div></details>`:`<div class="fname">${nm}</div>`}
          <div class="subs"><button class="linkbtn" data-addsub="${i.id}">+ substituição</button></div>
          ${i.notes?`<div class="meta">${esc(i.notes)}</div>`:''}</td>
          <td><button class="qtybtn" data-qty="${i.id}">${qtyLabel(i)}</button></td>
@@ -366,7 +366,7 @@ function bindEditor(){
     await q(sb.from('plan_items').update({position:-1}).eq('id',it.id)); await q(sb.from('plan_items').update({position:a2}).eq('id',o.id)); await q(sb.from('plan_items').update({position:b2}).eq('id',it.id)); reload()});
   view().querySelectorAll('[data-lconv]').forEach(b=>b.onclick=()=>convertDialog(PE.meals.find(x=>x.id===b.dataset.lconv)));
   view().querySelectorAll('[data-rmi]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_items').delete().eq('id',b.dataset.rmi));reload()});
-  view().querySelectorAll('[data-rnsub]').forEach(b=>b.onclick=async()=>{const sx=PE.subs.find(x=>x.id===b.dataset.rnsub);const n=prompt('Nome que aparece no plano (deixe vazio para voltar ao nome do cadastro)',sx.display_name||sx.foods.name);if(n===null)return;const t=n.trim();await q(sb.from('plan_item_substitutes').update({display_name:(t&&t!==sx.foods.name)?t:null}).eq('id',sx.id));reload()});
+  view().querySelectorAll('[data-rnsub]').forEach(b=>b.onclick=()=>qtyDialog(PE.subs.find(x=>x.id===b.dataset.rnsub),'plan_item_substitutes'));
   view().querySelectorAll('details[data-subs]').forEach(d=>d.ontoggle=()=>{d.open?PE.subsOpen.add(d.dataset.subs):PE.subsOpen.delete(d.dataset.subs)});
   view().querySelectorAll('[data-rmsub]').forEach(b=>b.onclick=async()=>{await q(sb.from('plan_item_substitutes').delete().eq('id',b.dataset.rmsub));reload()});
   view().querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>qtyDialog(PE.items.find(i=>i.id===b.dataset.qty),'plan_items'));
