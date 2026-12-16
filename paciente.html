@@ -130,7 +130,7 @@ h1,h2,.prompt{letter-spacing:.01em}
 <script src="graficos.js?v=202612111330"></script>
 <script>
 const sb=supabase.createClient('https://pqhhqymvqijwqgdgudvk.supabase.co','sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC',{auth:{persistSession:false}});
-const APP_V='202612132300';
+const APP_V='202612160915';
 (async()=>{try{ if(!navigator.onLine) return;
   document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('input[type=file],label.ot'))window.__pickAt=Date.now()},true);
   const busy=()=>Date.now()-(window.__pickAt||0)<180000||(typeof diPhoto!=='undefined'&&diPhoto)||(document.getElementById('ddesc')&&document.getElementById('ddesc').value);
@@ -308,7 +308,7 @@ function draw(){
          ${i.substitutes.length?`<div class="sub">${i.substitutes.map(s=>`<div><span>ou ${esc(s.food)}</span><span>${s.measure?esc(s.measure):g(s.grams)}</span></div>`).join('')}</div>`:''}</li>`).join('')}</ul>`:(m.notes?textMeal(m.notes):'<p class="empty">Sem alimentos nesta refeição.</p>')}
        ${m.option_notes&&m.option_notes[cur]?`<div class="onote">${noteHtml(m.option_notes[cur])}</div>`:''}
        ${m.notes&&its.length?`<p class="obs" style="margin-top:8px">${esc(m.notes)}</p>`:''}</section>`}).join('')
-      +(p.supplements.length?`<section class="meal"><h2>Suplementos</h2>${p.supplements.map(s=>`<div class="card"><b>${esc(s.name)}</b>${s.dose?` · ${esc(s.dose)}`:''}${s.timing?`<div class="obs">${esc(s.timing)}</div>`:''}${s.notes?`<div class="obs">${esc(s.notes)}</div>`:''}</div>`).join('')}</section>`:'');
+      ;
   }else if(view==='materiais'||view==='aulas'){
     const aulas=view==='aulas', list=MAT.filter(m=>isAula(m)===aulas), gs={}; for(const m of list)(gs[m.category||'Outros'] ||= []).push(m);
     body=Object.keys(gs).length?Object.keys(gs).map(g=>`<section class="meal" style="padding:16px 0"><h2 style="font-size:22px">${esc(g)}</h2>${gs[g].map(m=>{
@@ -333,7 +333,7 @@ function draw(){
      ${TEMAS.map(([k,n,d,bg,fg])=>`<button class="mrow" data-tema="${k}" aria-pressed="${cur===k}" style="${cur===k?'border-color:var(--gold)':''}"><span style="width:44px;height:44px;border-radius:12px;background:${bg};border:1px solid #888;display:grid;place-items:center;flex:none"><b style="color:${fg};font-size:18px;font-family:Barlow Condensed,sans-serif">Aa</b></span><span><b>${n}</b><small>${d}</small></span><span class="go" style="color:var(--gold)">${cur===k?'✓':''}</span></button>`).join('')}</section>`;
   }else if(view==='suplementos'){
     body=SUP.items.length?SUP.items.map(i=>`<div class="card"><b>${esc(i.name)}</b>${(i.dose||i.timing)?`<div style="margin-top:4px;color:var(--gold2)">${[i.dose,i.timing].filter(Boolean).map(esc).join(' · ')}</div>`:''}${i.notes?`<div class="obs" style="white-space:pre-line">${esc(i.notes)}</div>`:''}</div>`).join('')
-      +`<p class="obs" style="margin-top:14px">Prescrito em ${dBR(SUP.items[0].prescribed_on)}. Qualquer dúvida sobre doses ou horários, fale com o Felipe.</p>`:'<p class="empty">Ainda não disponível. Sua prescrição de suplementos aparece aqui assim que o Felipe cadastrar.</p>';
+      +`<p class="obs" style="margin-top:14px">${SUP.items[0].prescribed_on?`Prescrito em ${dBR(SUP.items[0].prescribed_on)}. `:''}Qualquer dúvida sobre doses ou horários, fale com o Felipe.</p>`:'<p class="empty">Ainda não disponível. Sua prescrição de suplementos aparece aqui assim que o Felipe cadastrar.</p>';
   }else if(view==='orientacoes'){
     const gg={};for(const x of GL.items)(gg[x.category||'Geral']||=[]).push(x);
     body=GL.items.length?Object.keys(gg).map(c=>`<section class="meal" style="padding:14px 0"><h2 style="font-size:22px">${esc(c)}</h2>${gg[c].map(x=>`<details class="card"><summary style="cursor:pointer;font-weight:700">${esc(x.title)}</summary><div class="obs" style="white-space:pre-line;margin-top:10px;color:var(--bone)">${esc(x.body)}</div></details>`).join('')}</section>`).join(''):'<p class="empty">Ainda não disponível. As orientações aparecem aqui assim que o Felipe cadastrar.</p>';
