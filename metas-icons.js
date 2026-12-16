@@ -16,8 +16,8 @@
     alvo:['Outra meta','<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".800"/>']
   };
   const RULES=[['alcool',/alcool|cerveja|vinho|bebida alco|drink/],['livre',/refeicao livre|refeicoes livres|dia livre|lanche livre/],['doce',/acucar|doce|refrigerante|sobremesa/],
-    ['agua',/agua|hidrat|litro|\bml\b|\d ?l\b/],['vegetais',/vegeta|salada|legume|verdura|folha/],['fruta',/fruta/],['proteina',/proteina|whey|ovo|frango|carne/],
-    ['passos',/passo|caminh|corr(er|ida)|cardio|aerobic/],['treino',/trein|muscula|academia|exerc|atividade fisica/],['sono',/sono|dormir|descans|tela/],
+    ['agua',/agua|hidrat|litro|\bml\b|\d ?l\b/],['vegetais',/vegeta|salada|legume|verdura|folha/],['fruta',/fruta/],['proteina',/proteina|whey|\bovos?\b|frango|carne/],
+    ['passos',/passo|caminh|\bcorr(er|ida)\b|cardio|aerobic/],['treino',/trein|muscula|academia|exerc|atividade fisica/],['sono',/sono|dormir|descans|\btelas?\b/],
     ['peso',/peso|cintura|medida|gordura|\bkg\b/],['refeicao',/refeic|cafe da manha|almoc|janta|lanche|marmita|comer|mastig/]];
   const auto=t=>{const s=String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();return (RULES.find(r=>r[1].test(s))||['alvo'])[0]};
   const svg=(k,size)=>`<svg viewBox="0 0 24 24" width="${size||22}" height="${size||22}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(I[k]||I.alvo)[1]}</svg>`;
