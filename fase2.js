@@ -386,8 +386,8 @@ function drawEditorWithEmpty(mid,opt){
 function qtyDialog(it,table,swapped){
   const f=it.foods, ms=PE.measures.filter(m=>m.food_id===it.food_id);
   dlg.innerHTML=`<form method="dialog" id="qd" class="grid"><h2 style="margin:0">${esc(f.name)}</h2>
-   <div><button type="button" class="btn ghost sm" id="qswap">Trocar alimento</button><div id="qpick" style="margin-top:8px"></div></div>
-   ${swapped?'<p class="meta" style="margin:0">Alimento trocado. A quantidade já vem equivalente em calorias; ajuste se quiser e salve.</p>':''}
+   <div style="grid-column:1/-1"><button type="button" class="btn ghost sm" id="qswap">Trocar alimento</button><div id="qpick" style="margin-top:8px"></div></div>
+   ${swapped?'<p class="meta" style="margin:0;grid-column:1/-1">Alimento trocado. A quantidade já vem equivalente em calorias; ajuste se quiser e salve.</p>':''}
    <label class="f">Nome que aparece no plano e para o paciente<input name="dname" value="${esc(it.display_name||f.name)}" placeholder="${esc(f.name)}"></label>
    <p class="meta" style="margin:-4px 0 4px">Pode tirar a marca (ex.: "Pão integral") para o paciente escolher a que preferir. Os valores nutricionais continuam os do alimento escolhido.</p>
    <div class="row"><label class="f" style="flex:1">Quantidade<input name="qty" inputmode="decimal" value="${it.measure_id?fmt(it.measure_qty,2):fmt(it.grams)}"></label>
