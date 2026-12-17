@@ -30,3 +30,7 @@ test('repetição compara sessões da mesma pessoa no mesmo dia',()=>{
 test('grupo vazio não vira zero',()=>{const r=M.relatorio([]); assert.strictEqual(r.validacao.cintura,undefined); assert.strictEqual(r.repeticao.cintura,undefined)});
 test('correção é por sexo',()=>{const r=M.relatorio([linha('calibracao','a',80,82,'M'),linha('validacao','b',70,70,'F')]);
   perto(M.corrigir(70,'F','cintura',r.offsets),70); perto(M.corrigir(70,'M','cintura',r.offsets),72)});
+test('linha marcada na foto vale para frente e lado',()=>{
+  const r=M.estimar({mascaraFrente:boneco(y=>y===88?22:30),mascaraLado:boneco(y=>y===88?18:20),pontosFrente:pts,pontosLado:pts,alturaCm:180,niveis:{abdomen:0.8}});
+  assert.strictEqual(r.abdomen.yFrente,88); assert.strictEqual(r.abdomen.yLado,88);
+  assert.strictEqual(r.abdomen.largura,22); assert.strictEqual(r.abdomen.profundidade,18); assert.strictEqual(r.abdomen.f,0.8)});

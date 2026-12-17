@@ -20,15 +20,18 @@ function varrer(m,p,de,ate,melhor){const t=p.quadrilY-p.ombroY;let res=null;
 const naFracao=(m,p,f)=>{const y=Math.round(p.ombroY+f*(p.quadrilY-p.ombroY));const w=largura(m,y,p.centroX);
   if(!w) throw new Error('Não consegui medir o tronco. Refaça a foto.'); return {y,w,f}};
 
-function estimar({mascaraFrente:mf,mascaraLado:ml,pontosFrente:pf,pontosLado:pl,alturaCm}){
+// niveis (opcional): altura de cada linha marcada pelo nutricionista, como fração ombro → quadril
+function estimar({mascaraFrente:mf,mascaraLado:ml,pontosFrente:pf,pontosLado:pl,alturaCm,niveis:marcados}){
   if(!(alturaCm>50&&alturaCm<250)) throw new Error('Informe a altura na antropometria antes de calcular.');
   const ef=preparar(mf,alturaCm), el=preparar(ml,alturaCm);
-  // níveis iniciais, como fração do trecho ombro → quadril (a ajustar no teste)
+  // sugestão inicial; cintura e abdômen precisam ser conferidos na foto (costela e umbigo não são detectados).
+  // quadril: maior projeção do glúteo na foto de lado
   const cf=varrer(mf,pf,0.45,0.85,(a,b)=>a<b), ab=naFracao(mf,pf,0.85), ql=varrer(ml,pl,0.95,1.35,(a,b)=>a>b);
   const niveis={cintura:[cf,naFracao(ml,pl,cf.f)],abdomen:[ab,naFracao(ml,pl,0.85)],quadril:[naFracao(mf,pf,ql.f),ql]};
   const out={};
-  for(const s of SITIOS){const [a,b]=niveis[s];const lc=a.w/ef,pc=b.w/el;
-    out[s]={largura:lc,profundidade:pc,cm:Math.round(perimetroElipse(lc,pc)*10)/10,yFrente:a.y,yLado:b.y}}
+  for(const s of SITIOS){const m=marcados?.[s];const [a,b]=m!=null?[naFracao(mf,pf,m),naFracao(ml,pl,m)]:niveis[s];
+    const f=m??(s==='quadril'?b.f:a.f);const lc=a.w/ef,pc=b.w/el;
+    out[s]={largura:lc,profundidade:pc,cm:Math.round(perimetroElipse(lc,pc)*10)/10,yFrente:a.y,yLado:b.y,f}}
   return out}
 
 const media=v=>v.reduce((a,b)=>a+b,0)/v.length;

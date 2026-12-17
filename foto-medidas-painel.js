@@ -27,15 +27,25 @@ async function fmLer(path,nome){
     return {img,mascara,pontos}
   }finally{r.close?.()}
 }
-// desenha a foto, o contorno detectado e as linhas medidas, para conferir no olho
-function fmDesenhar(cv,{img,mascara:m},linhas){
+// desenha a foto e o contorno uma vez; devolve a função que redesenha as linhas (só o trecho que entra na conta)
+function fmDesenhar(cv,{img,mascara:m,pontos}){
   cv.width=m.width; cv.height=m.height; const c=cv.getContext('2d'); c.drawImage(img,0,0,m.width,m.height);
   const d=c.getImageData(0,0,m.width,m.height);
   for(let i=0;i<m.data.length;i++) if(m.data[i]>0.5){d.data[i*4+1]=Math.min(255,d.data[i*4+1]+60)}
-  c.putImageData(d,0,0); c.strokeStyle='#ff2d55'; c.lineWidth=Math.max(2,m.width/250); c.fillStyle='#fff'; c.font=`bold ${Math.round(m.width/28)}px sans-serif`;
-  for(const [y,nome] of linhas){const r=Math.round(y), linha=m.data.subarray(r*m.width,(r+1)*m.width);
-    const xs=[]; for(let x=0;x<linha.length;x++) if(linha[x]>0.5) xs.push(x); if(!xs.length) continue;
-    c.beginPath(); c.moveTo(xs[0],r); c.lineTo(xs[xs.length-1],r); c.stroke(); c.fillText(nome,xs[xs.length-1]+4,r+4)}
+  return linhas=>{ c.putImageData(d,0,0); c.strokeStyle='#ff2d55'; c.lineWidth=Math.max(2,m.width/300); c.fillStyle='#fff'; c.font=`bold ${Math.round(m.width/28)}px sans-serif`;
+    for(const [y,nome] of linhas){const r=Math.round(y), linha=m.data.subarray(r*m.width,(r+1)*m.width), x0=Math.round(pontos.centroX);
+      if(!(linha[x0]>0.5)) continue; let i=x0,f=x0; while(i>0&&linha[i-1]>0.5)i--; while(f<m.width-1&&linha[f+1]>0.5)f++;
+      c.beginPath(); c.moveTo(i,r); c.lineTo(f,r); c.stroke(); c.fillText(nome,f+4,r+4)}}
+}
+// arrastar (mouse ou dedo): pega a linha mais próxima e move nas duas fotos
+function fmArrastar(cv,foto,ladoY,niveis,mover){
+  let ativo=null; const t=foto.pontos.quadrilY-foto.pontos.ombroY;
+  const y=e=>{const r=cv.getBoundingClientRect();return (e.clientY-r.top)*cv.height/r.height};
+  cv.style.touchAction='none'; cv.style.cursor='ns-resize';
+  cv.onpointerdown=e=>{const py=y(e);ativo=FotoMedidas.SITIOS.reduce((a,b)=>Math.abs(ladoY(b)-py)<Math.abs(ladoY(a)-py)?b:a);
+    if(Math.abs(ladoY(ativo)-py)>cv.height*0.05){ativo=null;return} cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=e=>{if(ativo) mover(ativo,(y(e)-foto.pontos.ombroY)/t)};
+  cv.onpointerup=cv.onpointercancel=()=>{ativo=null};
 }
 
 // envio das duas fotos e da fita direto nesta seção (grava nas mesmas tabelas das fotos e da antropometria)
@@ -100,25 +110,36 @@ async function fotoMedSection(p){
     const b=e.currentTarget, s=prontas.find(x=>x.id===sel.value); b.disabled=true; sel.disabled=true; b.textContent='Calculando…'; saida.innerHTML='';
     try{
       const fr=await fmLer(s.f.frente,'de frente'), la=await fmLer(s.f.lado,'de lado');
-      const r=FotoMedidas.estimar({mascaraFrente:fr.mascara,mascaraLado:la.mascara,pontosFrente:fr.pontos,pontosLado:la.pontos,alturaCm:+altura});
-      const fita=ant.find(a=>a.measured_on===s.taken_on&&a.circumferences&&Object.keys(a.circumferences).length)?.circumferences||{};
       const t=porSessao[s.id];
-      saida.innerHTML=`<table style="margin-top:12px"><thead><tr><th>Medida</th><th>Pela foto</th><th>Fita (${ftDate(s.taken_on)})</th><th>Diferença</th></tr></thead><tbody>
+      const calc=niveis=>FotoMedidas.estimar({mascaraFrente:fr.mascara,mascaraLado:la.mascara,pontosFrente:fr.pontos,pontosLado:la.pontos,alturaCm:+altura,niveis});
+      let r=calc(t?.medidas?.niveis);
+      const niveis=Object.fromEntries(FotoMedidas.SITIOS.map(k=>[k,r[k].f]));
+      const fita=ant.find(a=>a.measured_on===s.taken_on&&a.circumferences&&Object.keys(a.circumferences).length)?.circumferences||{};
+      saida.innerHTML=`<p class="meta" style="margin:12px 0 0">Arraste cada linha até o ponto onde a fita passa: <b>cintura</b> logo abaixo da última costela, <b>abdômen</b> na altura do umbigo, <b>quadril</b> na maior projeção do glúteo (foto de lado). Depois confirme.</p>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,420px));gap:8px;margin-top:10px"><canvas id="fmF" style="width:100%"></canvas><canvas id="fmL" style="width:100%"></canvas></div>
+        <div class="row" style="margin-top:10px"><button class="btn gold" id="fmOk">Confirmar marcações</button></div>
+        <div id="fmT"></div>`;
+      const cvF=saida.querySelector('#fmF'), cvL=saida.querySelector('#fmL'), tab=saida.querySelector('#fmT');
+      const dF=fmDesenhar(cvF,fr), dL=fmDesenhar(cvL,la);
+      const desenhar=()=>{dF(FotoMedidas.SITIOS.map(k=>[r[k].yFrente,FM_NOMES[k]])); dL(FotoMedidas.SITIOS.map(k=>[r[k].yLado,FM_NOMES[k]]))};
+      const mover=(k,f)=>{try{r=calc({...niveis,[k]:f}); niveis[k]=f}catch{return} desenhar(); tab.innerHTML=''};
+      fmArrastar(cvF,fr,k=>r[k].yFrente,niveis,mover); fmArrastar(cvL,la,k=>r[k].yLado,niveis,mover); desenhar();
+      // a comparação com a fita só aparece depois de confirmar, para a marcação não ser guiada pelo número
+      saida.querySelector('#fmOk').onclick=()=>{
+      tab.innerHTML=`<table style="margin-top:12px"><thead><tr><th>Medida</th><th>Pela foto</th><th>Fita (${ftDate(s.taken_on)})</th><th>Diferença</th></tr></thead><tbody>
         ${FotoMedidas.SITIOS.map(k=>`<tr><td>${FM_NOMES[k]}</td><td>${fmN(r[k].cm)} cm</td><td>${fita[k]!=null?fmN(fita[k])+' cm':'—'}</td><td>${fita[k]!=null?fmN(r[k].cm-fita[k])+' cm':'—'}</td></tr>`).join('')}</tbody></table>
         ${Object.keys(fita).length?'':'<p class="meta">Sem fita registrada na mesma data das fotos.</p>'}
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:8px;margin-top:10px"><canvas id="fmF" style="width:100%"></canvas><canvas id="fmL" style="width:100%"></canvas></div>
         <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px;align-items:flex-end">
           <label class="meta">Grupo<br><select id="fmG">${Object.entries(FM_GRUPOS).map(([k,l])=>`<option value="${k}" ${t?.grupo===k?'selected':''}>${l}</option>`).join('')}</select></label>
           <label class="meta">Consentimento assinado em<br><input type="date" id="fmD" value="${esc(t?.consentimento_em||consent)}"></label>
           <button class="btn gold" id="fmSv">${t?'Atualizar no teste':'Incluir no teste'}</button>${t?'<button class="btn" id="fmRm">Retirar do teste</button>':''}</div>`;
-      fmDesenhar(saida.querySelector('#fmF'),fr,FotoMedidas.SITIOS.map(k=>[r[k].yFrente,FM_NOMES[k]]));
-      fmDesenhar(saida.querySelector('#fmL'),la,FotoMedidas.SITIOS.map(k=>[r[k].yLado,FM_NOMES[k]]));
       saida.querySelector('#fmSv').onclick=async()=>{const data=saida.querySelector('#fmD').value;
         if(!data){toast('Preencha a data do consentimento assinado.');return}
         await q(sb.from('photo_estimates').upsert({session_id:s.id,grupo:saida.querySelector('#fmG').value,consentimento_em:data,
-          medidas:Object.fromEntries(FotoMedidas.SITIOS.map(k=>[k,r[k].cm]))}));
+          medidas:{...Object.fromEntries(FotoMedidas.SITIOS.map(k=>[k,r[k].cm])),niveis}}));
         toast('Incluído no teste.'); fotoMedSection(p)};
       const rm=saida.querySelector('#fmRm'); if(rm) rm.onclick=async()=>{await q(sb.from('photo_estimates').delete().eq('session_id',s.id)); toast('Retirado do teste.'); fotoMedSection(p)};
+      };
     }catch(err){saida.innerHTML=`<p class="meta" style="margin-top:10px">${esc(err.message||String(err))}</p>`}
     b.disabled=false; sel.disabled=false; b.textContent='Calcular'};
   }
