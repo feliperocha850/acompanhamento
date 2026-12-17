@@ -38,6 +38,44 @@ function fmDesenhar(cv,{img,mascara:m},linhas){
     c.beginPath(); c.moveTo(xs[0],r); c.lineTo(xs[xs.length-1],r); c.stroke(); c.fillText(nome,xs[xs.length-1]+4,r+4)}
 }
 
+// envio das duas fotos e da fita direto nesta seção (grava nas mesmas tabelas das fotos e da antropometria)
+function fmFormulario(altura,sexo,aberto){
+  const hoje=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
+  const campo=(id,l,extra='')=>`<label class="meta">${l}<br><input id="${id}" inputmode="decimal" style="width:110px" ${extra}></label>`;
+  return `<details ${aberto?'open':''} style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:700">Nova medição (fotos e fita)</summary>
+    <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
+      <label class="meta">Foto de frente<br><input type="file" accept="image/*" id="fmFf"></label>
+      <label class="meta">Foto do lado direito<br><input type="file" accept="image/*" id="fmFl"></label></div>
+    <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
+      <label class="meta">Data<br><input type="date" id="fmData" value="${hoje}"></label>
+      <label class="meta">Sexo<br><select id="fmSexo"><option value="">—</option><option value="F" ${sexo==='F'?'selected':''}>Feminino</option><option value="M" ${sexo==='M'?'selected':''}>Masculino</option></select></label>
+      ${campo('fmAlt','Altura (cm)',`value="${altura??''}"`)}${campo('fmPeso','Peso (kg)')}
+      ${FotoMedidas.SITIOS.map(k=>campo('fm_'+k,FM_NOMES[k]+' na fita (cm)')).join('')}
+      <button class="btn gold" id="fmEnviar">Salvar medição</button></div></details>`;
+}
+async function fmEnviar(p,box,botao){
+  const v=id=>box.querySelector('#'+id), num=id=>{const t=v(id).value.replace(',','.').trim(); return t&&isFinite(+t)?+t:null};
+  const fotos=[['frente',v('fmFf').files[0]],['lado',v('fmFl').files[0]]], data=v('fmData').value, sexo=v('fmSexo').value, alt=num('fmAlt'), peso=num('fmPeso');
+  if(fotos.some(f=>!f[1])){toast('Escolha a foto de frente e a de lado.');return}
+  if(!data||!sexo||!(alt>50&&alt<250)){toast('Preencha data, sexo e altura em centímetros.');return}
+  const fita=Object.fromEntries(FotoMedidas.SITIOS.map(k=>[k,num('fm_'+k)]).filter(x=>x[1]!=null));
+  botao.disabled=true; botao.textContent='Salvando…'; const enviados=[]; let sessao=null;
+  try{const uid=(await sb.auth.getUser()).data.user.id;
+    for(const [pose,arq] of fotos){const blob=await fpShrink(arq), path=`${uid}/${p.id}/${crypto.randomUUID()}.jpg`;
+      const {error}=await sb.storage.from('fotos').upload(path,blob,{contentType:'image/jpeg'}); if(error) throw error; enviados.push({pose,path})}
+    sessao=await q(sb.from('photo_sessions').insert({patient_id:p.id,taken_on:data,source:'coach',weight_kg:peso,seen_at:new Date().toISOString()}).select('id').single());
+    await q(sb.from('photos').insert(enviados.map(f=>({session_id:sessao.id,...f}))));
+    // se já existe antropometria nesse dia, completa sem apagar o que estava lá
+    const [ja]=await q(sb.from('anthropometry').select('id,circumferences').eq('patient_id',p.id).eq('measured_on',data).order('created_at',{ascending:false}).limit(1));
+    const linha={sex:sexo,height_cm:alt,circumferences:{...(ja?.circumferences||{}),...fita},...(peso!=null?{weight_kg:peso}:{})};
+    await q(ja?sb.from('anthropometry').update(linha).eq('id',ja.id):sb.from('anthropometry').insert({patient_id:p.id,measured_on:data,...linha}));
+    toast('Medição salva. Toque em Calcular.'); fotoMedSection(p); photoSection(p); anthroSection(p);
+  }catch(err){
+    if(sessao) await sb.from('photo_sessions').delete().eq('id',sessao.id);
+    if(enviados.length) await sb.storage.from('fotos').remove(enviados.map(f=>f.path));
+    toast('Não foi possível salvar: '+(err.message||err)); botao.disabled=false; botao.textContent='Salvar medição'}
+}
+
 async function fotoMedSection(p){
   const box=document.getElementById('fotoMedSec'); if(!box) return;
   const [ses,ant,testes]=await Promise.all([
@@ -49,7 +87,8 @@ async function fotoMedSection(p){
   const consent=testes[0]?.consentimento_em||'';
   box.innerHTML=`<h2>Medidas por fotos (teste)</h2>
    <div class="box"><p class="meta" style="margin:0 0 10px">Experimental e só seu. Usa as fotos de frente e de lado direito. Os números ainda não servem para o paciente.</p>
-   ${!prontas.length?'<p class="meta">Envie fotos de frente e de lado direito em "Avaliação por fotos".</p>':
+   ${fmFormulario(altura,ant.find(a=>a.sex)?.sex||(p.sex==='masculino'?'M':p.sex==='feminino'?'F':''),!prontas.length)}
+   ${!prontas.length?'':
      !altura?'<p class="meta">Informe a altura numa avaliação antropométrica para calcular.</p>':
      `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="fmS">${prontas.map(s=>`<option value="${s.id}">${ftDate(s.taken_on)}${porSessao[s.id]?' · no teste ('+FM_GRUPOS[porSessao[s.id].grupo]+')':''}</option>`).join('')}</select>
       <button class="btn gold" id="fmC">Calcular</button></div>`}
@@ -83,6 +122,7 @@ async function fotoMedSection(p){
     }catch(err){saida.innerHTML=`<p class="meta" style="margin-top:10px">${esc(err.message||String(err))}</p>`}
     b.disabled=false; sel.disabled=false; b.textContent='Calcular'};
   }
+  box.querySelector('#fmEnviar').onclick=e=>fmEnviar(p,box,e.currentTarget);
   box.querySelector('#fmRel').onclick=()=>fmRelatorio(box.querySelector('#fmRelBox'));
 }
 
