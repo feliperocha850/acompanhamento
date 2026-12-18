@@ -2,7 +2,7 @@
 // Usa globais: sb, q, esc, fmt, CIRCS, CIRC_LEGACY, FOLDS (antropo.js)
 async function comparativoSection(p){
   const box=document.getElementById('cmpSec'); if(!box) return;
-  const all=await q(sb.from('anthropometry').select('*').eq('patient_id',p.id).order('measured_on',{ascending:false}).order('created_at',{ascending:false}));
+  const all=(await q(sb.from('anthropometry').select('*').eq('patient_id',p.id).order('measured_on',{ascending:false}).order('created_at',{ascending:false}))).filter(e=>!SO_PESO(e)); // só avaliações físicas; pesos do relatório semanal ficam de fora
   const dstr=v=>new Date(v+'T12:00').toLocaleDateString('pt-BR');
   // Dois modos: 'dobras' (dobras cutâneas + circunferências) e 'bia' (bioimpedância). A mesma avaliação pode ter os dois.
   let mode=window.CMP_MODE==='bia'?'bia':'dobras';

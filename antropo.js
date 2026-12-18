@@ -2,7 +2,7 @@
 // Usa globais: sb, q, esc, toast, view, patientView, fmt, R, charts, Chart, ageYears
 
 const FOLDS=[['tr','Tríceps'],['bi','Bíceps'],['se','Subescapular'],['pe','Peitoral'],['ax','Axilar média'],['si','Suprailíaca'],['ab','Abdominal'],['cx','Coxa'],['pm','Panturrilha medial']];
-const CIRCS=[['pescoco','Pescoço'],['torax','Tórax'],['braco_rel_d','Braço relaxado direito'],['braco_rel_e','Braço relaxado esquerdo'],['braco_con_d','Braço contraído direito'],['braco_con_e','Braço contraído esquerdo'],['antebraco','Antebraço'],['cintura','Cintura'],['abdomen','Abdômen'],['quadril','Quadril'],['coxa_d','Coxa direita'],['coxa_e','Coxa esquerda'],['panturrilha_d','Panturrilha direita'],['panturrilha_e','Panturrilha esquerda']];
+const CIRCS=[['pescoco','Pescoço'],['ombro','Ombro'],['torax','Tórax'],['braco_rel_d','Braço relaxado direito'],['braco_rel_e','Braço relaxado esquerdo'],['braco_con_d','Braço contraído direito'],['braco_con_e','Braço contraído esquerdo'],['antebraco','Antebraço'],['cintura','Cintura'],['abdomen','Abdômen'],['quadril','Quadril'],['coxa_d','Coxa direita'],['coxa_e','Coxa esquerda'],['panturrilha_d','Panturrilha direita'],['panturrilha_e','Panturrilha esquerda']];
 // medidas antigas (importadas) que não têm lado definido; só aparecem se existirem na avaliação
 const CIRCS_OLD=[['braco_rel','Braço relaxado (registro antigo, sem lado)'],['braco_con','Braço contraído (registro antigo, sem lado)'],['coxa','Coxa (registro antigo, sem lado)'],['panturrilha','Panturrilha (registro antigo, sem lado)']];
 const BIAF=[['bf_pct','% de gordura'],['massa_gorda','Massa de gordura (kg)'],['massa_magra','Massa livre de gordura (kg)'],['massa_muscular','Massa muscular esquelética (kg)'],
@@ -41,24 +41,32 @@ const PROTOCOLS=[
 ];
 const PROTO_NAME=id=>id==='bia'?'Bioimpedância':id==='manual'?'Informado manualmente':(PROTOCOLS.find(p=>p.id===id)?.name||id||'—');
 
+// Registro só com peso (ex.: pesos importados dos relatórios semanais) não é avaliação física:
+// fica fora das comparações e aparece em lista própria.
+const SO_PESO=e=>!e.protocol&&e.body_fat_pct==null&&e.lean_mass_kg==null&&e.fat_mass_kg==null
+  &&![e.circumferences,e.skinfolds,e.bia].some(o=>Object.values(o||{}).some(v=>v!=null&&v!==''));
+
 // ---------- Seção na ficha ----------
 async function anthroSection(p){
   const box=document.getElementById('anthroSec'); if(!box) return;
-  const list=await q(sb.from('anthropometry').select('*').eq('patient_id',p.id).order('measured_on',{ascending:false}).order('created_at',{ascending:false}));
+  const todos=await q(sb.from('anthropometry').select('*').eq('patient_id',p.id).order('measured_on',{ascending:false}).order('created_at',{ascending:false}));
+  const list=todos.filter(e=>!SO_PESO(e)), pesos=todos.filter(SO_PESO); // list = avaliações físicas; pesos = relatório semanal
   const d=(a,b,k,dec=1,inv=false)=>{if(a?.[k]==null||b?.[k]==null)return '';const v=a[k]-b[k];if(Math.abs(v)<10**-dec/2)return '';
     return ` <span class="${(v<0)!==inv?'up':'down'}">${v>0?'+':''}${fmt(v,dec)}</span>`};
   box.innerHTML=`<h2>Antropometria</h2>
    <div class="row" style="margin-bottom:12px;gap:8px;flex-wrap:wrap"><button class="btn gold" id="nan">Nova avaliação</button><span class="spacer"></span>${list.length>1?'<button class="btn" data-cmpgo="dobras">Comparar dobras e circunferências</button>':''}${list.filter(e=>e.bia&&(e.bia.bf_pct!=null||e.bia.massa_magra!=null||e.bia.agua_l!=null)).length>1?'<button class="btn" data-cmpgo="bia">Comparar bioimpedância</button>':''}</div>
-   ${list.length>1?'<details class="fold sub"><summary><h2>Gráficos de evolução</h2></summary><div class="charts" id="anCh"></div></details>':''}
+   ${todos.length>1?'<details class="fold sub"><summary><h2>Gráficos de evolução</h2></summary><div class="charts" id="anCh"></div></details>':''}
    <details class="fold sub"><summary><h2>Avaliações registradas (${list.length})</h2></summary><div class="list">${list.length?list.map((e,k)=>{const prev=list[k+1];const c=e.circumferences||{},pc=prev?.circumferences||{};
      return `<div class="item"><div><div class="name" data-an="${e.id}">${new Date(e.measured_on+'T12:00').toLocaleDateString('pt-BR')}${k===0?' <span class="pill answered">última</span>':''}</div>
-     <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${e.protocol==='bia'?' (bioimpedância)':e.protocol&&e.protocol!=='manual'?' (dobras)':''}`:''}${e.protocol!=='bia'&&e.bia?.bf_pct!=null?` · ${fmt(e.bia.bf_pct,1)}% gordura (bioimpedância)`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}${e.protocol!=='bia'&&e.bia&&Object.keys(e.bia).length?' + Bioimpedância':''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div></details><div id="anBia"></div><div id="anCirc"></div><div id="cmpSec"></div>`;
-  const hKnown=list.find(e=>e.height_cm!=null)?.height_cm;
+     <div class="meta">${e.weight_kg!=null?`${fmt(e.weight_kg,1)} kg${d(e,prev,'weight_kg')}`:''}${e.body_fat_pct!=null?` · ${fmt(e.body_fat_pct,1)}% gordura${e.protocol==='bia'?' (bioimpedância)':e.protocol&&e.protocol!=='manual'?' (dobras)':''}`:''}${e.protocol!=='bia'&&e.bia?.bf_pct!=null?` · ${fmt(e.bia.bf_pct,1)}% gordura (bioimpedância)`:''}${e.lean_mass_kg!=null?` · massa magra ${fmt(e.lean_mass_kg,1)} kg${d(e,prev,'lean_mass_kg',1,true)}`:''}${c.cintura!=null?` · cintura ${fmt(c.cintura,1)} cm${d(c,pc,'cintura')}`:''}${e.protocol?` · ${esc(PROTO_NAME(e.protocol))}`:''}${e.protocol!=='bia'&&e.bia&&Object.keys(e.bia).length?' + Bioimpedância':''}</div></div></div>`}).join(''):'<div class="empty">Nenhuma avaliação ainda.</div>'}</div></details>
+   ${pesos.length?`<details class="fold sub"><summary><h2>Pesos do relatório semanal (${pesos.length})</h2></summary><div class="list">${pesos.map((e,k)=>`<div class="item"><div><div class="name" data-an="${e.id}">${new Date(e.measured_on+'T12:00').toLocaleDateString('pt-BR')}</div><div class="meta">${fmt(e.weight_kg,1)} kg${d(e,pesos[k+1],'weight_kg')}</div></div></div>`).join('')}</div></details>`:''}
+   <div id="anBia"></div><div id="anCirc"></div><div id="cmpSec"></div>`;
+  const hKnown=todos.find(e=>e.height_cm!=null)?.height_cm;
   biaDetail(list,p); circCompare(list); if(typeof comparativoSection==='function') comparativoSection(p);
   nan.onclick=()=>anthroForm(p,null,{...list[0],height_cm:hKnown});
   box.querySelectorAll('[data-cmpgo]').forEach(b=>b.onclick=()=>document.getElementById('cmpSec')?._setMode?.(b.dataset.cmpgo,true));
-  box.querySelectorAll('[data-an]').forEach(n=>n.onclick=()=>anthroForm(p,list.find(e=>e.id===n.dataset.an),{height_cm:hKnown}));
-  if(list.length>1&&typeof eliteEvolution==='function'){const asc=[...list].reverse(), T=e=>new Date(e.measured_on+'T12:00').getTime();
+  box.querySelectorAll('[data-an]').forEach(n=>n.onclick=()=>anthroForm(p,todos.find(e=>e.id===n.dataset.an),{height_cm:hKnown}));
+  if(todos.length>1&&typeof eliteEvolution==='function'){const asc=[...todos].reverse(), T=e=>new Date(e.measured_on+'T12:00').getTime();
     const mk=(title,unit,dec,get)=>({title,unit,dec,pts:asc.map(e=>({t:T(e),y:get(e)})).filter(x=>x.y!=null&&!isNaN(x.y))});
     eliteEvolution(document.getElementById('anCh'),[mk('Peso','kg',1,e=>e.weight_kg!=null?+e.weight_kg:null),mk('% de gordura','%',1,e=>e.body_fat_pct!=null?+e.body_fat_pct:null),
       mk('Massa magra','kg',1,e=>e.lean_mass_kg!=null?+e.lean_mass_kg:null),mk('Cintura','cm',1,e=>e.circumferences?.cintura!=null?+e.circumferences.cintura:null)].filter(sp=>sp.pts.length))}
