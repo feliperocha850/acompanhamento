@@ -68,7 +68,7 @@ async function planSection(p){
   gform.querySelectorAll('[data-ik]').forEach(b=>b.onclick=()=>{manual=b.dataset.ik;gform.elements.icon.value=manual;mark(manual)});
   gform.elements.title.oninput=()=>{if(!manual) mark(gform.elements.title.value.trim()?MI.auto(gform.elements.title.value):'')};
   gb.querySelectorAll('[data-gicon]').forEach(b=>b.onclick=()=>{const g=goals.find(x=>x.id===b.dataset.gicon);
-    dlg.innerHTML=`<form method="dialog" class="grid"><h2 style="margin:0">Ícone da meta</h2><p class="meta" style="margin:0">${esc(g.title)}</p><div>${goalPicker(g.icon||MI.auto(g.title))}</div><div class="row" style="justify-content:flex-end"><button class="btn ghost">Fechar</button></div></form>`;
+    dlg.innerHTML=`<form method="dialog" class="grid"><h2 style="margin:0">Ícone da meta</h2><p class="meta" style="margin:0">${esc(g.title)}</p><div>${goalPicker(g.icon||MI.auto(g.title))}</div><div class="row" style="justify-content:flex-end"><button type="button" class="btn gold" id="shsv">Salvar</button><button class="btn ghost">Fechar</button></div></form>`;
     dlg.showModal();
     dlg.querySelectorAll('[data-ik]').forEach(x=>x.onclick=async()=>{await q(sb.from('patient_goals').update({icon:x.dataset.ik}).eq('id',g.id));dlg.close();planSection(p)})});
   gform.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(gform));
@@ -636,6 +636,7 @@ async function shoppingDialog(days=7){
     wire();
     shab.onclick=()=>{const n=shan.value.trim(); if(!n){shan.focus();return} ED.extra.push({food:n,qty:shaq.value.trim()}); shan.value='';shaq.value=''; saveED(); shl.innerHTML=rows(); wire(); shl.scrollTop=shl.scrollHeight};
     shan.onkeydown=shaq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();shab.click()}};
+    if(window.shsv) shsv.onclick=()=>saveED();
     shreset.onclick=()=>{ED.ren={};ED.del={};ED.qty={};ED.extra=[]; saveED(); shl.innerHTML=rows(); wire()};
     shc.onclick=()=>{navigator.clipboard.writeText(text());toast('Lista copiada')};
     if(pat) shw.onclick=e=>{shw.href=waLink(pat,text())};
