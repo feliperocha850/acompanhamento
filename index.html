@@ -259,6 +259,19 @@ dialog.dlg-auto{width:fit-content;min-width:min(520px,92vw);max-width:94vw;max-h
 .dlg-auto label{font-weight:600}
 .dlg-auto input,.dlg-auto select,.dlg-auto textarea{border-radius:12px}
 .dlg-auto>form>.row:last-child:not(:first-child){border-top:1px solid var(--line);margin:18px -28px -24px;padding:16px 28px;display:flex;gap:10px;justify-content:flex-end;background:color-mix(in srgb,var(--panel2) 60%,transparent)}
+/* Lista de compras editável */
+#shf{max-height:96vh}#shf .pronta-head{padding:22px 28px 14px}#shf .pronta-head h2{font-size:28px}
+.shop-per{margin-top:12px;gap:8px;flex-wrap:wrap}
+.shop-list{flex:1;min-height:0;max-height:48vh;padding:6px 22px 10px;display:block}
+.shop-sec{color:var(--gold2);font:700 12px Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;margin:16px 0 6px}
+.shop-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(110px,170px) 32px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.shop-row input{background:transparent;border:1px solid transparent;border-radius:10px;padding:7px 10px;font-size:14px;width:100%}
+.shop-row input:hover{border-color:var(--line)}.shop-row input:focus{background:var(--panel);border-color:var(--gold);outline:none}
+.shop-row .shop-q{text-align:right;font-weight:700}
+.shop-tag{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+.shop-x{all:unset;cursor:pointer;width:28px;height:28px;border-radius:8px;text-align:center;line-height:26px;font-size:18px;color:var(--mute)}.shop-x:hover{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+.shop-add{display:grid;grid-template-columns:1fr 170px auto;gap:8px;padding:12px 22px;border-top:1px solid var(--line)}
+@media(max-width:700px){.shop-row{grid-template-columns:minmax(0,1fr) 110px 32px}.shop-tag{display:none}.shop-add{grid-template-columns:1fr 100px auto}}
 .tbar .track{height:6px;background:var(--line);border-radius:6px;margin-top:6px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--gold)}.tbar i.over{background:var(--red)}
 .tg{width:80px;padding:5px 8px}
 .fxlist{border:1px solid var(--line);border-radius:16px;overflow:hidden}.fxg{padding:12px 16px 6px;color:var(--gold);font-weight:700;font-size:13px;background:var(--panel)}
@@ -773,7 +786,7 @@ function questionForm(qq,qn){
 </script>
 <script src="metas-icons.js?v=2"></script>
 <script src="compras.js?v=202612082330"></script>
-<script src="fase2.js?v=202612191400"></script>
+<script src="fase2.js?v=202612191540"></script>
 <script src="gasto.js?v=202612121120"></script>
 <script src="antropo.js?v=202612151900"></script>
 <script src="comparativo.js?v=202612111340"></script>

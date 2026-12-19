@@ -604,12 +604,33 @@ async function shoppingDialog(days=7){
   const data=meals.map(m=>({items:items.filter(i=>i.meal_id===m.id).map(i=>({option_no:i.option_no,food_id:i.food_id,food:i.display_name||i.foods.name,category:i.foods.category,grams:i.grams,unit_g:unitG(i.food_id),recipe:rec[i.food_id]||null}))}));
   const list=shoppingList(data,days);
   const pat=plan.patients;
-  dlg.innerHTML=`<form method="dialog" class="grid"><div class="row"><h2 style="margin:0">Lista de compras</h2><span class="spacer"></span>
-     ${[7,15,30].map(d=>`<button type="button" class="otab" data-d="${d}" aria-current="${d===days}">${d} dias</button>`).join('')}</div>
-   <p class="meta" style="margin:0">Soma as opções de cada refeição em partes iguais (sem as substituições). Itens "pronto" estão em peso preparado. O paciente também vê esta lista na área dele.</p>
-   <div style="max-height:55vh;overflow:auto">${list.length?list.map(sec=>`<h3 style="color:var(--gold);margin:14px 0 4px">${esc(sec.section)}</h3>${sec.items.map(i=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(i.food)}${shopCooked(i.food)?' <span class="meta">(pronto)</span>':''}</span><span class="spacer"></span><b>${esc(shopQty(i))}</b></div>`).join('')}`).join(''):'<div class="empty">O plano ainda não tem alimentos.</div>'}</div>
-   <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="shc">Copiar texto</button>${pat?`<a class="btn" target="_blank" rel="noopener" href="${waLink(pat,shoppingText(list,days,'Sua lista de compras'))}">Enviar no WhatsApp</a>`:''}<button class="btn ghost">Fechar</button></div></form>`;
+  dlg.classList.add('dlg-pronta','dlg-plano'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta','dlg-plano');
+  const ED=PE._shopEd&&PE._shopEd.plan===plan.id?PE._shopEd:(PE._shopEd={plan:plan.id,ren:{},del:{},qty:{},extra:[]});
+  const cur=()=>{const secs=list.map(sec=>({section:sec.section,items:sec.items.filter(i=>!ED.del[i.food]).map(i=>({k:i.food,food:ED.ren[i.food]??i.food,qty:ED.qty[days+'|'+i.food]??shopQty(i),cooked:shopCooked(i.food)}))})).filter(x=>x.items.length);
+    if(ED.extra.length) secs.push({section:'Itens adicionados',items:ED.extra.map((x,n)=>({x:n,food:x.food,qty:x.qty}))});
+    return secs};
+  const text=()=>`${plan.name||'Lista de compras'} (${days} dias)\n`+cur().map(s=>`\n*${s.section}*\n`+s.items.map(i=>`• ${i.food}${i.qty?' — '+i.qty:''}`).join('\n')).join('\n');
+  const rows=()=>{const c=cur(); return c.length?c.map(sec=>`<h3 class="shop-sec">${esc(sec.section)}</h3>${sec.items.map(i=>`<div class="shop-row" ${i.x!=null?`data-x="${i.x}"`:`data-k="${esc(i.k)}"`}><input class="shop-n" value="${esc(i.food)}" aria-label="Item">${i.cooked?'<span class="shop-tag">pronto</span>':'<span></span>'}<input class="shop-q" value="${esc(i.qty)}" aria-label="Quantidade"><button type="button" class="shop-x" title="Remover da lista" aria-label="Remover">×</button></div>`).join('')}`).join(''):'<div class="pronta-empty">A lista está vazia.</div>'};
+  const draw=()=>{
+    dlg.innerHTML=`<form method="dialog" id="shf" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Plano alimentar</div><h2>Lista de compras</h2><p>Soma as opções de cada refeição em partes iguais, sem as substituições. Itens "pronto" estão em peso preparado. <b>Você pode editar nomes e quantidades, remover ou adicionar itens:</b> as alterações valem para copiar e enviar no WhatsApp, e a lista que o paciente vê na área dele continua automática.</p>
+     <div class="row shop-per">${[7,15,30].map(d=>`<button type="button" class="otab" data-d="${d}" aria-current="${d===days}">${d} dias</button>`).join('')}<span class="spacer"></span><button type="button" class="otab" id="shreset">Restaurar lista original</button></div></div>
+     <div class="pronta-list shop-list" id="shl">${rows()}</div>
+     <div class="shop-add"><input id="shan" placeholder="Adicionar item (ex.: papel toalha)"><input id="shaq" placeholder="Quantidade"><button type="button" class="btn ghost" id="shab">Adicionar</button></div>
+     <div class="pronta-foot" style="gap:8px"><button type="button" class="btn" id="shc">Copiar texto</button>${pat?`<a class="btn" id="shw" target="_blank" rel="noopener" href="#">Enviar no WhatsApp</a>`:''}<button class="btn ghost">Fechar</button></div></form>`;
+    dlg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>shoppingDialog(+b.dataset.d));
+    const wire=()=>{
+      shl.querySelectorAll('.shop-row').forEach(r=>{const k=r.dataset.k, x=r.dataset.x;
+        r.querySelector('.shop-n').onchange=e=>{const v=e.target.value.trim(); if(x!=null) ED.extra[+x].food=v||ED.extra[+x].food; else if(v&&v!==k) ED.ren[k]=v; else delete ED.ren[k]};
+        r.querySelector('.shop-q').onchange=e=>{const v=e.target.value.trim(); if(x!=null) ED.extra[+x].qty=v; else ED.qty[days+'|'+k]=v};
+        r.querySelector('.shop-x').onclick=()=>{if(x!=null) ED.extra.splice(+x,1); else ED.del[k]=true; shl.innerHTML=rows(); wire()}});
+    };
+    wire();
+    shab.onclick=()=>{const n=shan.value.trim(); if(!n){shan.focus();return} ED.extra.push({food:n,qty:shaq.value.trim()}); shan.value='';shaq.value=''; shl.innerHTML=rows(); wire(); shl.scrollTop=shl.scrollHeight};
+    shan.onkeydown=shaq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();shab.click()}};
+    shreset.onclick=()=>{ED.ren={};ED.del={};ED.qty={};ED.extra=[]; shl.innerHTML=rows(); wire(); toast('Lista restaurada')};
+    shc.onclick=()=>{navigator.clipboard.writeText(text());toast('Lista copiada')};
+    if(pat) shw.onclick=e=>{shw.href=waLink(pat,text())};
+  };
+  draw();
   if(!dlg.open) dlg.showModal();
-  dlg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>shoppingDialog(+b.dataset.d));
-  shc.onclick=()=>{navigator.clipboard.writeText(shoppingText(list,days,plan.name));toast('Lista copiada')};
 }
