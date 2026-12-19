@@ -244,7 +244,7 @@ function drawEditor(){
          ${i.notes?`<div class="meta">${esc(i.notes)}</div>`:''}</td>
          <td><button class="qtybtn" data-qty="${i.id}">${qtyLabel(i)}</button></td>
          <td class="num">${fmt(n.kcal)}</td><td class="num">${fmt(n.p,1)}</td><td class="num">${fmt(n.c,1)}</td><td class="num">${fmt(n.g,1)}</td>
-         <td style="white-space:nowrap"><button class="linkbtn" data-mv="${i.id}:-1" title="Subir" aria-label="Mover para cima" ${shown[0]===i?'disabled style="opacity:.3"':''}>↑</button> <button class="linkbtn" data-mv="${i.id}:1" title="Descer" aria-label="Mover para baixo" ${shown[shown.length-1]===i?'disabled style="opacity:.3"':''}>↓</button> <button class="linkbtn" data-note="${i.id}">obs.</button> <button class="linkbtn danger" data-rmi="${i.id}" aria-label="Remover alimento">remover</button></td></tr>`}).join('')}
+         <td style="white-space:nowrap"><span class="drag" title="Arraste para cima ou para baixo para reordenar" aria-label="Arrastar para reordenar" style="cursor:grab;user-select:none;font-size:18px;padding:0 8px;opacity:.7">⠿</span> <button class="linkbtn" data-note="${i.id}">obs.</button> <button class="linkbtn danger" data-rmi="${i.id}" aria-label="Remover alimento">remover</button></td></tr>`}).join('')}
      <tr style="border-top:2px solid var(--line);font-weight:700"><td>Total desta opção</td><td>${fmt(shown.reduce((x,i)=>x+(+i.grams||0),0))} g</td><td class="num">${fmt(st.kcal)} kcal</td><td class="num" style="color:#e0453a">${fmt(st.p,1)} g</td><td class="num" style="color:#7a5af8">${fmt(st.c,1)} g</td><td class="num" style="color:#e8920c">${fmt(st.g,1)} g</td><td></td></tr>
      ${cur!==opts[0]?`<tr style="font-weight:700;background:var(--panel2)"><td>🍽 Refeição principal (Opção ${opts[0]})</td><td>${fmt(its.filter(i=>i.option_no===opts[0]).reduce((x,i)=>x+(+i.grams||0),0))} g</td><td class="num">${fmt(mt.kcal)} kcal</td><td class="num" style="color:#e0453a">${fmt(mt.p,1)} g</td><td class="num" style="color:#7a5af8">${fmt(mt.c,1)} g</td><td class="num" style="color:#e8920c">${fmt(mt.g,1)} g</td><td></td></tr>`:''}
      </tbody></table>`}<div class="addfood" data-add="${m.id}" data-o="${cur}"></div>
@@ -367,6 +367,20 @@ function bindEditor(){
       const on={...(m.option_notes||{})}; if(empty) delete on[o]; else on[o]=h;
       await q(sb.from('plan_meals').update({option_notes:on}).eq('id',mid));dlg.close();toast('Observações salvas');reload()}});
   view().querySelectorAll('[data-nclr]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir o texto desta refeição? Os alimentos e as observações das opções não são afetados.'))return;await q(sb.from('plan_meals').update({notes:null}).eq('id',b.dataset.nclr));toast('Texto excluído');reload()});
+  // arrastar alimento para reordenar dentro da refeição/opção
+  {let DR=null; const clr=()=>view().querySelectorAll('tr[data-i]').forEach(r=>{r.style.boxShadow='';r.style.opacity=''});
+   view().querySelectorAll('tr[data-i]').forEach(tr=>{const h=tr.querySelector('.drag'); if(!h) return;
+    h.onmousedown=()=>{tr.draggable=true}; h.onmouseup=()=>{tr.draggable=false};
+    tr.ondragstart=e=>{DR=tr; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',tr.dataset.i); setTimeout(()=>{tr.style.opacity='.4'},0)};
+    tr.ondragend=()=>{DR=null; tr.draggable=false; clr()};
+    tr.ondragover=e=>{ if(!DR||DR===tr||DR.closest('tbody')!==tr.closest('tbody')) return; e.preventDefault(); clr(); DR.style.opacity='.4';
+      const r=tr.getBoundingClientRect(), below=e.clientY>r.top+r.height/2; tr.style.boxShadow=below?'inset 0 -3px 0 var(--gold)':'inset 0 3px 0 var(--gold)'; tr._below=below};
+    tr.ondrop=async e=>{ if(!DR||DR===tr||DR.closest('tbody')!==tr.closest('tbody')) return; e.preventDefault();
+      const dr=DR; tr._below?tr.after(dr):tr.before(dr); clr();
+      const ids=[...tr.closest('tbody').querySelectorAll('tr[data-i]')].map(r=>r.dataset.i).filter(x=>x!=='__new');
+      await Promise.all(ids.map((id,k)=>q(sb.from('plan_items').update({position:-(k+1)}).eq('id',id))));
+      await Promise.all(ids.map((id,k)=>q(sb.from('plan_items').update({position:k+1}).eq('id',id))));
+      reload()}})}
   view().querySelectorAll('[data-mv]').forEach(b=>b.onclick=async()=>{const [id,d]=b.dataset.mv.split(':'),it=PE.items.find(x=>x.id===id);
     const row=PE.items.filter(x=>x.meal_id===it.meal_id&&x.option_no===it.option_no).sort((a,c)=>a.position-c.position),k=row.findIndex(x=>x.id===id),o=row[k+ +d]; if(!o) return;
     const pa=it.position,pb=o.position;
