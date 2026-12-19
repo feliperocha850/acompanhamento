@@ -307,7 +307,7 @@ function draw(){
        ${its.length?`<ul>${its.map(i=>`<li><div class="food"><b>${esc(i.food)}</b><span class="qty">${i.measure?esc(i.measure):g(i.grams)}</span></div>
          ${i.measure?`<div class="obs">${g(i.grams)}</div>`:''}${i.notes?`<div class="obs">${esc(i.notes)}</div>`:''}
          ${i.recipe?recipeBox(i):''}
-         ${i.substitutes.length?`<details class="alt"><summary><span class="more">+${i.substitutes.length} ${i.substitutes.length>1?'opções':'opção'}</span></summary><div class="sub">${i.substitutes.map(s=>`<div><span>ou ${esc(s.food)}</span><span>${s.measure?esc(s.measure):g(s.grams)}</span></div>`).join('')}</div></details>`:''}</li>`).join('')}</ul>`:(m.notes?textMeal(m.notes):'<p class="empty">Sem alimentos nesta refeição.</p>')}
+         ${i.substitutes.length?`<details class="alt"><summary><span class="more">+${i.substitutes.length} ${i.substitutes.length>1?'opções':'opção'}</span></summary><div class="sub">${i.substitutes.map(s=>`<div><span>ou ${esc(s.food)}${s.measure?`<span class="obs" style="display:block">${g(s.grams)}</span>`:''}</span><span>${s.measure?esc(s.measure):g(s.grams)}</span></div>`).join('')}</div></details>`:''}</li>`).join('')}</ul>`:(m.notes?textMeal(m.notes):'<p class="empty">Sem alimentos nesta refeição.</p>')}
        ${m.option_notes&&m.option_notes[cur]?`<div class="onote">${noteHtml(m.option_notes[cur])}</div>`:''}
        ${m.notes&&its.length?`<p class="obs" style="margin-top:8px">${esc(m.notes)}</p>`:''}</section>`}).join('')
       ;
