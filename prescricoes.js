@@ -56,8 +56,10 @@ async function supPickPatient(by,models){
 async function supEditor(pid,pname,items,models,after=suplementos){
   let list=items.map(i=>({name:i.name,dose:i.dose||'',timing:i.timing||'',notes:i.notes||''}));
   if(!list.length) list=[{name:'',dose:'',timing:'',notes:''}];
+  dlg.classList.add('dlg-pronta','dlg-plano'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta','dlg-plano');
   const draw=()=>{
-    dlg.innerHTML=`<form method="dialog" id="sf" class="grid" style="max-width:720px"><h2 style="margin:0">Suplementos de ${esc(pname)}</h2>
+    dlg.innerHTML=`<form method="dialog" id="sf" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Suplementos</div><h2>${esc(pname)}</h2><p>Prescreva os suplementos com dose e horário. O paciente vê em "Mais".</p></div>
+     <div class="pronta-list" style="padding:18px 28px">
      <datalist id="sugs">${[...new Set([...models.map(m=>m.name),...SUP_SUGGEST])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
      <div id="srows">${list.map((it,k)=>`<div class="card" style="padding:12px;display:grid;gap:8px">
        <div class="row" style="gap:8px"><input data-f="name" data-k="${k}" list="sugs" placeholder="Suplemento (ex.: Creatina monohidratada)" value="${esc(it.name)}" style="flex:1"><button type="button" class="btn ghost danger" data-rm="${k}" aria-label="Remover">Remover</button></div>
@@ -65,8 +67,8 @@ async function supEditor(pid,pname,items,models,after=suplementos){
        <textarea data-f="notes" data-k="${k}" rows="2" placeholder="Observações (opcional)">${esc(it.notes)}</textarea></div>`).join('')}</div>
      <div class="row" style="gap:8px"><button type="button" class="btn ghost" id="sadd">Adicionar suplemento</button>
       ${models.length?`<select id="smod" style="max-width:260px"><option value="">Adicionar de um modelo…</option>${models.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>`:''}</div>
-     <p class="meta" id="sfm"></p>
-     <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" id="sprint">Imprimir</button><span class="spacer"></span><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok" id="sok">Salvar</button></div></form>`;
+     <p class="meta" id="sfm"></p></div>
+     <div class="pronta-foot pm-foot"><button type="button" class="btn ghost" id="sprint">Imprimir</button><span class="spacer"></span><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok" id="sok">Salvar</button></div></form>`;
     dlg.querySelectorAll('[data-f]').forEach(i=>i.oninput=()=>{list[+i.dataset.k][i.dataset.f]=i.value});
     dlg.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{list.splice(+b.dataset.rm,1);if(!list.length)list.push({name:'',dose:'',timing:'',notes:''});draw()});
     sadd.onclick=()=>{list.push({name:'',dose:'',timing:'',notes:''});draw()};
