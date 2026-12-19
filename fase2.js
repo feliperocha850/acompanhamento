@@ -209,7 +209,7 @@ async function planEditor(planId){
   const sups=await q(sb.from('plan_supplements').select('*').eq('plan_id',planId).order('position'));
   navSave({pid:plan.patient_id||null,plan:planId});
   const prev=(PE&&PE.plan&&PE.plan.id===planId)?PE:null, sy=prev?window.scrollY:0;
-  PE={plan,meals,items,subs,measures,sups,opt:prev?{...prev.opt}:{},tab:prev?.tab,pnOpen:prev?.pnOpen,wkg:(prev&&prev.wkgSet)?prev.wkg:wkg,wkgSet:prev?.wkgSet};
+  PE={plan,meals,items,subs,measures,sups,opt:prev?{...prev.opt}:{},tab:prev?.tab,pnOpen:prev?.pnOpen,tgMode:prev?.tgMode,wkg:(prev&&prev.wkgSet)?prev.wkg:wkg,wkgSet:prev?.wkgSet};
   drawEditor(); if(sy) requestAnimationFrame(()=>window.scrollTo(0,sy));
 }
 
@@ -261,6 +261,7 @@ function drawEditor(){
     return `<div class="tp-donut"><svg viewBox="0 0 140 140" role="img" aria-label="Distribuição de macronutrientes"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--line)" stroke-width="15" opacity=".6"/>${seg}<text x="70" y="68" text-anchor="middle" class="tp-n">${fmt(total.kcal)}</text><text x="70" y="86" text-anchor="middle" class="tp-u">${pc!=null?pc+'% da meta':'kcal'}</text></svg>
      <div class="tp-leg">${parts.map(([n,k,g,col])=>`<div><i style="background:${col}"></i><span>${n}</span><b>${sum?Math.round(k/sum*100):0}%</b><small>${fmt(g)} g</small></div>`).join('')}</div></div>`})();
   const wkg=null;
+  const KG=PE.tgMode==='kg'&&PE.wkg>0, tgv=f=>tg[f]==null?'':(KG?String(Math.round(tg[f]/PE.wkg*100)/100).replace('.',','):tg[f]);
   view().innerHTML=`<span class="back" id="bk">← ${isT?'Cardápios':esc(pat.full_name)}</span>
   <div class="row"><input id="pname" class="title-input" value="${esc(plan.name)}" aria-label="Nome do plano"><span class="spacer"></span>
    <span class="pill ${plan.status==='published'?'answered':''}">${isT?'Cardápio pronto':({draft:'Inativo (paciente não vê)',published:'Publicado (ativo)',archived:'Arquivado'})[plan.status]}</span></div>
@@ -271,7 +272,8 @@ function drawEditor(){
   <div id="efm"></div>
   <div class="totals box tp"><div class="tp-main">${donut}<div class="tp-bars">
    ${bar('Energia',total.kcal,tg.target_kcal,'kcal','var(--gold)')}${bar('Proteína',total.p,tg.target_protein,'g','#e0453a')}${bar('Carboidrato',total.c,tg.target_carbs,'g','#7a5af8')}${bar('Gordura',total.g,tg.target_fat,'g','#e8920c')}</div></div>
-   <div class="row meta" style="margin-top:10px">Metas: <input class="tg" data-t="target_kcal" value="${tg.target_kcal??''}" placeholder="kcal"><input class="tg" data-t="target_protein" value="${tg.target_protein??''}" placeholder="P g"><input class="tg" data-t="target_carbs" value="${tg.target_carbs??''}" placeholder="C g"><input class="tg" data-t="target_fat" value="${tg.target_fat??''}" placeholder="G g">
+   <div class="row meta" style="margin-top:10px">Metas: <input class="tg" data-t="target_kcal" value="${tg.target_kcal??''}" placeholder="kcal">${[['target_protein','P'],['target_carbs','C'],['target_fat','G']].map(([f,l])=>`<input class="tg" data-t="${f}" data-m="1" value="${tgv(f)}" placeholder="${l} ${KG?'g/kg':'g'}">`).join('')}
+   <span class="tg-seg" title="Unidade das metas de proteína, carboidrato e gordura"><button type="button" class="${KG?'':'on'}" data-tgm="g">g</button><button type="button" class="${KG?'on':''}" data-tgm="kg">g/kg</button></span>${KG?`<span class="meta">${['target_protein','target_carbs','target_fat'].map(f=>tg[f]!=null?fmt(+tg[f]):'–').join(' · ')} g/dia</span>`:''}${(PE.wkg>0&&['target_protein','target_carbs','target_fat'].some(f=>tg[f]!=null&&+tg[f]>0&&+tg[f]<10))?`<button type="button" class="btn ghost sm" id="tgfix" title="Os valores parecem estar em g/kg. Converte para gramas totais usando o peso informado." style="width:auto;padding:4px 12px">Valores parecem estar em g/kg: converter para gramas</button>`:''}
    <div class="row meta" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap"><span>Por kg de peso:</span><input id="wkg" inputmode="decimal" value="${PE.wkg??''}" placeholder="peso kg" style="width:84px" title="Peso usado no cálculo (último peso da avaliação; você pode alterar aqui)"><span>kg</span>
     ${PE.wkg>0?`<b style="color:#e0453a">PTN ${fmt(total.p/PE.wkg,2)} g/kg</b><b style="color:#7a5af8">CHO ${fmt(total.c/PE.wkg,2)} g/kg</b><b style="color:#e8920c">LIP ${fmt(total.g/PE.wkg,2)} g/kg</b><span>${fmt(total.kcal/PE.wkg,1)} kcal/kg</span>`:'<span>informe o peso para ver g/kg</span>'}</div>
    <span>· Total conta a Opção 1 de cada refeição</span></div></div>
@@ -301,7 +303,9 @@ function bindEditor(){
     pned2.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
     pnf.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();const h=notaClean(pned2.innerHTML),empty=!pned2.innerText.trim();
       await q(sb.from('meal_plans').update({notes:empty?null:h}).eq('id',pid));dlg.close();toast('Orientações salvas');reload()}};
-  view().querySelectorAll('.tg').forEach(i=>i.onchange=async()=>{const v=i.value.replace(',','.');await q(sb.from('meal_plans').update({[i.dataset.t]:v?+v:null}).eq('id',pid));reload()});
+  view().querySelectorAll('.tg').forEach(i=>i.onchange=async()=>{let v=i.value.replace(',','.'); if(v&&i.dataset.m&&KG) v=String(Math.round(+v*PE.wkg*10)/10); await q(sb.from('meal_plans').update({[i.dataset.t]:v?+v:null}).eq('id',pid));reload()});
+  view().querySelectorAll('[data-tgm]').forEach(b=>b.onclick=()=>{ if(b.dataset.tgm==='kg'&&!(PE.wkg>0)){toast('Informe o peso em "Por kg de peso" primeiro');return} PE.tgMode=b.dataset.tgm; drawEditor()});
+  if(window.tgfix) tgfix.onclick=async()=>{const u={}; for(const f of ['target_protein','target_carbs','target_fat']){const v=+PE.plan[f]; if(v>0&&v<10) u[f]=Math.round(v*PE.wkg*10)/10} await q(sb.from('meal_plans').update(u).eq('id',pid)); toast('Convertido para gramas'); reload()};
   if(window.pub) pub.onclick=async()=>{await q(sb.rpc('publish_meal_plan',{p_plan:pid}));toast('Plano publicado');
     const pat=plan.patients; if(confirmSend(pat)) window.open(waLink(pat,`Oi, ${pat.full_name.split(' ')[0]}! Seu plano alimentar ${plan.status==='published'?'foi atualizado':'está pronto'}: ${patientUrl(pat.access_token)}`),'_blank','noopener'); reload()};
   if(window.inat) inat.onclick=async()=>{await q(sb.from('meal_plans').update({status:'draft'}).eq('id',pid));toast('Cardápio inativado: o paciente não vê mais');reload()};
