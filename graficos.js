@@ -2,15 +2,15 @@
 // linha suave com área, média de referência, dica ao passar o mouse/teclado, filtro de período e tabela de dados.
 // Uso: eliteEvolution(host, specs) | specs = [{title, unit, dec, min, max, wide, goodUp, pts:[{t:ms, y:number}]}]
 
-const EG_RANGES=[['all','Tudo',null],['90','90 dias',90],['30','30 dias',30]];
-let EG_RANGE='all';
+const EG_RANGES=[['all','Tudo',null],['120','120 dias',120],['90','90 dias',90],['60','60 dias',60],['30','30 dias',30],['custom','Data específica',null]];
+let EG_RANGE='all', EG_FROM='', EG_TO='';
 const EG_NS='http://www.w3.org/2000/svg';
 const egNum=(v,d=1)=>v==null||isNaN(v)?'—':(+v).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:d});
 const egDate=(t,long)=>new Date(t).toLocaleDateString('pt-BR',long?{day:'2-digit',month:'2-digit',year:'numeric'}:{day:'2-digit',month:'2-digit'});
 
 (()=>{const s=document.createElement('style');s.textContent=`
 :root{--eg-line:var(--gold2)}
-.eg-filters{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-bottom:2px}
+.eg-filters{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:2px}.eg-dates{display:inline-flex;align-items:center;gap:8px;font:600 12.5px Manrope,sans-serif;color:var(--mute)}.eg-dates input{width:auto;height:30px;padding:0 10px;border-radius:10px;font:600 13px Manrope,sans-serif}
 .eg-chip{all:unset;cursor:pointer;box-sizing:border-box;height:30px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font:700 13px Manrope,sans-serif;color:var(--soft);display:inline-flex;align-items:center;transition:background .12s,border-color .12s}
 .eg-chip:hover{border-color:var(--gold2);color:var(--gold2)}.eg-chip[aria-pressed=true]{background:var(--eg-line);border-color:var(--eg-line);color:var(--onacc,#fff)}
 .eg-chip:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
@@ -130,9 +130,15 @@ function eliteEvolution(host,specs,opts){
   host.replaceChildren(); host._cols=opts?.cols;
   const bar=document.createElement('div'); bar.className='eg-filters'; host.appendChild(bar);
   const draw=()=>{[...host.querySelectorAll('.eg')].forEach(x=>x.remove());
-    const days=EG_RANGES.find(r=>r[0]===EG_RANGE)[2], from=days?Date.now()-days*864e5:-Infinity;
-    specs.forEach(sp=>egCard(host,sp,sp.pts.filter(p=>p.t>=from).sort((a,b)=>a.t-b.t)));
+    const days=EG_RANGES.find(r=>r[0]===EG_RANGE)[2]; let from=days?Date.now()-days*864e5:-Infinity, to=Infinity;
+    if(EG_RANGE==='custom'){ if(EG_FROM) from=new Date(EG_FROM+'T00:00:00').getTime(); if(EG_TO) to=new Date(EG_TO+'T23:59:59').getTime() }
+    dates.hidden=EG_RANGE!=='custom';
+    specs.forEach(sp=>egCard(host,sp,sp.pts.filter(p=>p.t>=from&&p.t<=to).sort((a,b)=>a.t-b.t)));
     bar.querySelectorAll('.eg-chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.r===EG_RANGE))};
-  EG_RANGES.forEach(([k,label])=>{const b=document.createElement('button'); b.type='button'; b.className='eg-chip'; b.dataset.r=k; b.textContent=label; b.onclick=()=>{EG_RANGE=k; draw()}; bar.appendChild(b)});
+  EG_RANGES.forEach(([k,label])=>{const b=document.createElement('button'); b.type='button'; b.className='eg-chip'; b.dataset.r=k; b.textContent=label; b.onclick=()=>{EG_RANGE=k; if(k==='custom'&&!EG_FROM){EG_FROM=new Date(Date.now()-30*864e5).toISOString().slice(0,10); dates.querySelector('[data-df]').value=EG_FROM} draw()}; bar.appendChild(b)});
+  const dates=document.createElement('span'); dates.className='eg-dates'; dates.hidden=true;
+  dates.innerHTML='<label>De <input type="date" data-df></label><label>até <input type="date" data-dt></label>';
+  const fi=dates.querySelector('[data-df]'), ti=dates.querySelector('[data-dt]'); fi.value=EG_FROM; ti.value=EG_TO;
+  fi.onchange=()=>{EG_FROM=fi.value; draw()}; ti.onchange=()=>{EG_TO=ti.value; draw()}; bar.appendChild(dates);
   draw();
 }

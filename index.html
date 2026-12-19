@@ -230,14 +230,13 @@ table.items td{font-size:14px}.fname{font-weight:700}.subs{display:flex;flex-wra
 .fx.open{background:var(--panel2)}.fx.open .fxh{box-shadow:inset 3px 0 0 var(--gold)}.fxb{padding:4px 16px 16px 19px}.fxres{margin-top:14px;font-size:15px}.fxres b{color:var(--gold2);font-size:20px;margin-left:6px}
 @media (max-width:820px){.layout{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:12px;border-right:0;border-bottom:1px solid var(--line)}aside .brand{display:none}aside .out{margin:0}main{padding:24px 18px 60px}.item{grid-template-columns:1fr}}
 
-/* Abas da ficha do paciente (lado a lado, com ícones) */
-.ptabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin:6px 0 18px}
-.ptab{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:14px 8px 12px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--mute);font:700 12.5px/1.15 Manrope,sans-serif;text-align:center;transition:transform .15s,border-color .15s,box-shadow .15s,color .15s}
-.ptab svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;padding:9px;box-sizing:content-box;border-radius:14px;border:1px solid var(--line);background:var(--panel);transition:border-color .15s,background .15s}
-.ptab:hover,.ptab:focus-visible{color:var(--bone);border-color:var(--gold);transform:translateY(-2px);box-shadow:0 12px 26px -14px color-mix(in srgb,var(--gold) 70%,transparent)}
-.ptab[aria-pressed="true"]{color:var(--gold2);border-color:var(--gold);background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 20%,var(--panel2)),var(--panel));box-shadow:0 14px 30px -16px color-mix(in srgb,var(--gold) 80%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--gold) 35%,transparent)}
+/* Abas da ficha do paciente (lado a lado, numa linha, com ícones) */
+.ptabs{display:flex;flex-wrap:nowrap;gap:6px;margin:6px 0 16px;overflow-x:auto;scrollbar-width:thin}
+.ptab{all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 0;min-width:74px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:9px 4px 8px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--mute);font:700 11px/1.15 Manrope,sans-serif;text-align:center;transition:transform .15s,border-color .15s,box-shadow .15s,color .15s}
+.ptab svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;padding:5px;box-sizing:content-box;border-radius:11px;border:1px solid var(--line);background:var(--panel);transition:border-color .15s,background .15s}
+.ptab:hover,.ptab:focus-visible{color:var(--bone);border-color:var(--gold);transform:translateY(-1px);box-shadow:0 10px 22px -14px color-mix(in srgb,var(--gold) 70%,transparent)}
+.ptab[aria-pressed="true"]{color:var(--gold2);border-color:var(--gold);background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 20%,var(--panel2)),var(--panel));box-shadow:0 12px 26px -16px color-mix(in srgb,var(--gold) 80%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--gold) 35%,transparent)}
 .ptab[aria-pressed="true"] svg{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--panel))}
-@media(max-width:640px){.ptabs{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}}
 .fold{border-top:1px solid var(--line);margin-top:22px}
 .fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;user-select:none}
 .fold>summary::-webkit-details-marker{display:none}
@@ -753,7 +752,7 @@ function questionForm(qq,qn){
 <script src="tema-painel.js?v=202612151915"></script>
 <script src="notas.js?v=202612131030"></script>
 <script src="relatorio.js?v=202612131100"></script>
-<script src="graficos.js?v=202612102140"></script>
+<script src="graficos.js?v=202612191145"></script>
 <script src="carinhas.js?v=202612102200"></script>
 <script src="receitas.js?v=202612082330"></script>
 <script>start();</script>
@@ -786,6 +785,7 @@ function questionForm(qq,qn){
   {id:'diario',label:'Diário',keys:['diário e água','diário alimentar'],svg:S('<path d="M12 3s6 6.2 6 11a6 6 0 0 1-12 0c0-4.8 6-11 6-11z"/>')}];
  let ACT=null, AUTO=true;
  function tabs(){const root=document.getElementById('view'), anchor=root&&root.querySelector('#notasSec'); if(!anchor) return;
+  const df=root.querySelector('#diaFold'); if(df&&!df.dataset.key) df.dataset.key='diário e água';
   const folds=[...root.querySelectorAll('details.fold[data-key]')], gOf=k=>GR.find(g=>g.keys.includes(k));
   const have=GR.filter(g=>folds.some(d=>gOf(d.dataset.key)===g)); if(!have.length) return;
   if(AUTO||!ACT||!have.some(g=>g.id===ACT)) ACT=(have.find(g=>g.id==='plano')||have[0]).id;
