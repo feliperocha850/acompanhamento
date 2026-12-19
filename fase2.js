@@ -613,14 +613,15 @@ async function shoppingDialog(days=7){
   const list=shoppingList(data,days);
   const pat=plan.patients;
   dlg.classList.add('dlg-pronta','dlg-plano'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta','dlg-plano');
-  const ED=PE._shopEd&&PE._shopEd.plan===plan.id?PE._shopEd:(PE._shopEd={plan:plan.id,ren:{},del:{},qty:{},extra:[]});
+  const ED=PE._shopEd&&PE._shopEd.plan===plan.id?PE._shopEd:(PE._shopEd={plan:plan.id,ren:{},del:{},qty:{},extra:[],...(plan.shop_edits||{})});
+  const saveED=async()=>{const {error}=await sb.from('meal_plans').update({shop_edits:{ren:ED.ren,del:ED.del,qty:ED.qty,extra:ED.extra}}).eq('id',plan.id); if(error) toast('Não consegui salvar as edições da lista'); else {plan.shop_edits={ren:ED.ren,del:ED.del,qty:ED.qty,extra:ED.extra}; toast('Lista salva')}};
   const cur=()=>{const secs=list.map(sec=>({section:sec.section,items:sec.items.filter(i=>!ED.del[i.food]).map(i=>({k:i.food,food:ED.ren[i.food]??shopClean(i.food),qty:ED.qty[days+'|'+i.food]??shopQty(i),cooked:false}))})).filter(x=>x.items.length);
     if(ED.extra.length) secs.push({section:'Itens adicionados',items:ED.extra.map((x,n)=>({x:n,food:x.food,qty:x.qty}))});
     return secs};
   const text=()=>`${plan.name||'Lista de compras'} (${days} dias)\n`+cur().map(s=>`\n*${s.section}*\n`+s.items.map(i=>`• ${i.food}${i.qty?' — '+i.qty:''}`).join('\n')).join('\n');
   const rows=()=>{const c=cur(); return c.length?c.map(sec=>`<h3 class="shop-sec">${esc(sec.section)}</h3>${sec.items.map(i=>`<div class="shop-row" ${i.x!=null?`data-x="${i.x}"`:`data-k="${esc(i.k)}"`}><input class="shop-n" value="${esc(i.food)}" aria-label="Item">${i.cooked?'<span class="shop-tag">pronto</span>':'<span></span>'}<input class="shop-q" value="${esc(i.qty)}" aria-label="Quantidade"><button type="button" class="shop-x" title="Remover da lista" aria-label="Remover">×</button></div>`).join('')}`).join(''):'<div class="pronta-empty">A lista está vazia.</div>'};
   const draw=()=>{
-    dlg.innerHTML=`<form method="dialog" id="shf" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Plano alimentar</div><h2>Lista de compras</h2><p>Soma as opções de cada refeição e os alimentos substitutos, divididos em partes iguais. <b>Você pode editar nomes e quantidades, remover ou adicionar itens:</b> as alterações valem para copiar e enviar no WhatsApp, e a lista que o paciente vê na área dele continua automática.</p>
+    dlg.innerHTML=`<form method="dialog" id="shf" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Plano alimentar</div><h2>Lista de compras</h2><p>Soma as opções de cada refeição e os alimentos substitutos, divididos em partes iguais. <b>Você pode editar nomes e quantidades, remover ou adicionar itens:</b> as alterações ficam salvas neste plano e valem para copiar e enviar no WhatsApp; a lista que o paciente vê na área dele continua automática.</p>
      <div class="row shop-per">${[7,15,30].map(d=>`<button type="button" class="otab" data-d="${d}" aria-current="${d===days}">${d} dias</button>`).join('')}<span class="spacer"></span><button type="button" class="otab" id="shreset">Restaurar lista original</button></div></div>
      <div class="pronta-list shop-list" id="shl">${rows()}</div>
      <div class="shop-add"><input id="shan" placeholder="Adicionar item (ex.: papel toalha)"><input id="shaq" placeholder="Quantidade"><button type="button" class="btn ghost" id="shab">Adicionar</button></div>
@@ -628,14 +629,14 @@ async function shoppingDialog(days=7){
     dlg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>shoppingDialog(+b.dataset.d));
     const wire=()=>{
       shl.querySelectorAll('.shop-row').forEach(r=>{const k=r.dataset.k, x=r.dataset.x;
-        r.querySelector('.shop-n').onchange=e=>{const v=e.target.value.trim(); if(x!=null) ED.extra[+x].food=v||ED.extra[+x].food; else if(v&&v!==k) ED.ren[k]=v; else delete ED.ren[k]};
-        r.querySelector('.shop-q').onchange=e=>{const v=e.target.value.trim(); if(x!=null) ED.extra[+x].qty=v; else ED.qty[days+'|'+k]=v};
-        r.querySelector('.shop-x').onclick=()=>{if(x!=null) ED.extra.splice(+x,1); else ED.del[k]=true; shl.innerHTML=rows(); wire()}});
+        r.querySelector('.shop-n').onchange=e=>{const v=e.target.value.trim(); if(x!=null) ED.extra[+x].food=v||ED.extra[+x].food; else if(v&&v!==k) ED.ren[k]=v; else delete ED.ren[k]; saveED()};
+        r.querySelector('.shop-q').onchange=e=>{const v=e.target.value.trim(); if(x!=null) ED.extra[+x].qty=v; else ED.qty[days+'|'+k]=v; saveED()};
+        r.querySelector('.shop-x').onclick=()=>{if(x!=null) ED.extra.splice(+x,1); else ED.del[k]=true; saveED(); shl.innerHTML=rows(); wire()}});
     };
     wire();
-    shab.onclick=()=>{const n=shan.value.trim(); if(!n){shan.focus();return} ED.extra.push({food:n,qty:shaq.value.trim()}); shan.value='';shaq.value=''; shl.innerHTML=rows(); wire(); shl.scrollTop=shl.scrollHeight};
+    shab.onclick=()=>{const n=shan.value.trim(); if(!n){shan.focus();return} ED.extra.push({food:n,qty:shaq.value.trim()}); shan.value='';shaq.value=''; saveED(); shl.innerHTML=rows(); wire(); shl.scrollTop=shl.scrollHeight};
     shan.onkeydown=shaq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();shab.click()}};
-    shreset.onclick=()=>{ED.ren={};ED.del={};ED.qty={};ED.extra=[]; shl.innerHTML=rows(); wire(); toast('Lista restaurada')};
+    shreset.onclick=()=>{ED.ren={};ED.del={};ED.qty={};ED.extra=[]; saveED(); shl.innerHTML=rows(); wire()};
     shc.onclick=()=>{navigator.clipboard.writeText(text());toast('Lista copiada')};
     if(pat) shw.onclick=e=>{shw.href=waLink(pat,text())};
   };
