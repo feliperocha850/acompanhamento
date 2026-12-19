@@ -249,6 +249,14 @@ table.items td{font-size:14px}.fname{font-weight:700}.subs{display:flex;flex-wra
 .meal .meal-h .mn{font:italic 800 24px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--gold2);text-shadow:0 0 22px color-mix(in srgb,var(--gold) 45%,transparent);margin-left:4px;flex:0 1 340px}
 .meal .meal-h .mt{background:color-mix(in srgb,var(--gold) 14%,var(--panel));border-color:color-mix(in srgb,var(--gold) 45%,var(--line));color:var(--bone)}
 @media(max-width:700px){.meal .meal-h{margin:-18px -14px 12px;padding:12px 14px}.meal .meal-h .mn{font-size:20px}}
+/* Diálogos antigos (automático) */
+dialog.dlg-auto{width:fit-content;min-width:min(520px,92vw);max-width:94vw;max-height:94vh}
+.dlg-auto>form,.dlg-auto>div{padding:0 28px 24px;max-height:92vh;overflow:auto;box-sizing:border-box;max-width:none!important}
+.dlg-auto h2:first-of-type{position:relative;font:italic 700 28px/1.05 "Barlow Condensed",sans-serif!important;letter-spacing:.02em;margin:0 -28px 18px!important;padding:26px 28px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 10%,transparent),transparent)}
+.dlg-auto h2:first-of-type::before{content:"";position:absolute;left:28px;top:0;width:46px;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.dlg-auto label{font-weight:600}
+.dlg-auto input,.dlg-auto select,.dlg-auto textarea{border-radius:12px}
+.dlg-auto>form>.row:last-child:not(:first-child){border-top:1px solid var(--line);margin:18px -28px -24px;padding:16px 28px;display:flex;gap:10px;justify-content:flex-end;background:color-mix(in srgb,var(--panel2) 60%,transparent)}
 .tbar .track{height:6px;background:var(--line);border-radius:6px;margin-top:6px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--gold)}.tbar i.over{background:var(--red)}
 .tg{width:80px;padding:5px 8px}
 .fxlist{border:1px solid var(--line);border-radius:16px;overflow:hidden}.fxg{padding:12px 16px 6px;color:var(--gold);font-weight:700;font-size:13px;background:var(--panel)}
@@ -304,6 +312,8 @@ aside .tab{padding:7px 12px}aside .tl{gap:10px}details.grp{margin-top:2px}detail
 <script>
 const sb=supabase.createClient('https://pqhhqymvqijwqgdgudvk.supabase.co','sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC');
 const root=document.getElementById('root'), dlg=document.getElementById('dlg');
+/* Diálogos antigos ganham o visual premium automaticamente */
+{const _sm=dlg.showModal.bind(dlg); dlg.showModal=function(){ if(!dlg.open && !dlg.classList.contains('dlg-pronta')){dlg.classList.add('dlg-pronta','dlg-auto'); dlg.addEventListener('close',()=>dlg.classList.remove('dlg-pronta','dlg-auto'),{once:true})} return _sm()}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=t=>{const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2600)};
 const dt=d=>d?new Date(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'—';
