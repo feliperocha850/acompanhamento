@@ -230,6 +230,14 @@ table.items td{font-size:14px}.fname{font-weight:700}.subs{display:flex;flex-wra
 .fx.open{background:var(--panel2)}.fx.open .fxh{box-shadow:inset 3px 0 0 var(--gold)}.fxb{padding:4px 16px 16px 19px}.fxres{margin-top:14px;font-size:15px}.fxres b{color:var(--gold2);font-size:20px;margin-left:6px}
 @media (max-width:820px){.layout{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:12px;border-right:0;border-bottom:1px solid var(--line)}aside .brand{display:none}aside .out{margin:0}main{padding:24px 18px 60px}.item{grid-template-columns:1fr}}
 
+/* Abas da ficha do paciente (lado a lado, com ícones) */
+.ptabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin:6px 0 18px}
+.ptab{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:14px 8px 12px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--mute);font:700 12.5px/1.15 Manrope,sans-serif;text-align:center;transition:transform .15s,border-color .15s,box-shadow .15s,color .15s}
+.ptab svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;padding:9px;box-sizing:content-box;border-radius:14px;border:1px solid var(--line);background:var(--panel);transition:border-color .15s,background .15s}
+.ptab:hover,.ptab:focus-visible{color:var(--bone);border-color:var(--gold);transform:translateY(-2px);box-shadow:0 12px 26px -14px color-mix(in srgb,var(--gold) 70%,transparent)}
+.ptab[aria-pressed="true"]{color:var(--gold2);border-color:var(--gold);background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 20%,var(--panel2)),var(--panel));box-shadow:0 14px 30px -16px color-mix(in srgb,var(--gold) 80%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--gold) 35%,transparent)}
+.ptab[aria-pressed="true"] svg{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--panel))}
+@media(max-width:640px){.ptabs{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}}
 .fold{border-top:1px solid var(--line);margin-top:22px}
 .fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;user-select:none}
 .fold>summary::-webkit-details-marker{display:none}
@@ -757,12 +765,38 @@ function questionForm(qq,qn){
   root.querySelectorAll('h2').forEach(h=>{ if(h.closest('details.fold')) return;
    const key=FOLD.find(k=>h.textContent.trim().toLowerCase().startsWith(k)); if(!key) return;
    const head=h.parentElement.classList.contains('row')&&h.parentElement.firstElementChild===h?h.parentElement:h;
-   const d=document.createElement('details'); d.className='fold'; if(OPEN.has(key)) d.open=true;
+   const d=document.createElement('details'); d.className='fold'; d.dataset.key=key; if(OPEN.has(key)) d.open=true;
    const s=document.createElement('summary'); head.parentNode.insertBefore(d,head); s.appendChild(head); d.appendChild(s);
    let n=d.nextSibling; while(n&&!isHead(n)){const nx=n.nextSibling; d.appendChild(n); n=nx}
    d.addEventListener('toggle',()=>{d.open?OPEN.add(key):OPEN.delete(key)});
    s.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,textarea'))e.preventDefault()}); }) }
- let t; new MutationObserver(()=>{clearTimeout(t);t=setTimeout(fold,60)}).observe(document.body,{childList:true,subtree:true});
+
+ // Abas lado a lado na ficha do paciente (cada aba mostra suas seções)
+ const S=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+ const GR=[
+  {id:'anot',label:'Anotações',keys:['anotações de consultas'],svg:S('<path d="M6 3h8a2 2 0 0 1 2 2v3"/><path d="M6 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M8 8h5M8 12h3"/><path d="m20.4 7.6-6.5 6.5-3 .6.6-3 6.5-6.5a1.6 1.6 0 0 1 2.3 0l.1.1a1.6 1.6 0 0 1 0 2.3z"/>')},
+  {id:'plano',label:'Plano alimentar',keys:['plano alimentar'],svg:S('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2.5 1.5-3.5 4-3.5 7 0 1.5 1 2.5 3.5 2.5"/>')},
+  {id:'sup',label:'Suplementos',keys:['suplementos'],svg:S('<g transform="rotate(-45 12 12)"><rect x="2.5" y="8" width="19" height="8" rx="4"/><path d="M12 8v8"/></g>')},
+  {id:'gasto',label:'Gasto energético',keys:['gasto energético'],svg:S('<path d="M12 2.5s5.5 4.6 5.5 10a5.5 5.5 0 0 1-11 0c0-2 .9-3.4 2-4.5.2 1.7 1 2.5 2 2.5 0-3-.5-5 1.5-8z"/>')},
+  {id:'metas',label:'Metas',keys:['metas'],svg:S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>')},
+  {id:'aval',label:'Avaliação',keys:['antropometria','avaliação por fotos','medidas por fotos','analisar comparativo','fotos novas'],svg:S('<rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>')},
+  {id:'matriz',label:'Flexibilidade',keys:['matriz de flexibilidade'],svg:S('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>')},
+  {id:'exames',label:'Exames',keys:['pedidos de exames','resultados de exames'],svg:S('<path d="M9 3h6M10 3v6L5 19a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 19l-5-10V3"/><path d="M7.5 15h9"/>')},
+  {id:'evol',label:'Evolução',keys:['evolução','análise de'],svg:S('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>')},
+  {id:'diario',label:'Diário',keys:['diário e água','diário alimentar'],svg:S('<path d="M12 3s6 6.2 6 11a6 6 0 0 1-12 0c0-4.8 6-11 6-11z"/>')}];
+ let ACT=null;
+ function tabs(){const root=document.getElementById('view'), anchor=root&&root.querySelector('#notasSec'); if(!anchor) return;
+  const folds=[...root.querySelectorAll('details.fold[data-key]')], gOf=k=>GR.find(g=>g.keys.includes(k));
+  const have=GR.filter(g=>folds.some(d=>gOf(d.dataset.key)===g)); if(!have.length) return;
+  if(!ACT||!have.some(g=>g.id===ACT)) ACT=(have.find(g=>g.id==='plano')||have[0]).id;
+  let bar=document.getElementById('ptabs'); if(!bar){bar=document.createElement('nav');bar.id='ptabs';bar.className='ptabs';bar.setAttribute('aria-label','Seções do paciente');anchor.parentNode.insertBefore(bar,anchor)}
+  const sig=have.map(g=>g.id).join()+'|'+ACT;
+  if(bar.dataset.sig!==sig){bar.dataset.sig=sig;
+   bar.innerHTML=have.map(g=>`<button type="button" class="ptab" data-g="${g.id}" aria-pressed="${g.id===ACT}">${g.svg}<span>${g.label}</span></button>`).join('');
+   bar.querySelectorAll('.ptab').forEach(b=>b.onclick=()=>{ACT=b.dataset.g;tabs()})}
+  folds.forEach(d=>{const g=gOf(d.dataset.key), on=!g||g.id===ACT; d.style.display=on?'':'none';
+   if(g&&on&&d.dataset.tab!==ACT){d.open=true;d.dataset.tab=ACT} else if(!on) d.dataset.tab=''}) }
+ let t; new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{fold();tabs()},60)}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body>
