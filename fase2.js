@@ -214,7 +214,7 @@ async function planEditor(planId){
 }
 
 function measureOf(id){return PE.measures.find(m=>m.id===id)}
-function qtyLabel(x){const m=measureOf(x.measure_id); return m?`${fmt(x.measure_qty,2)} ${esc(m.name)} (${fmt(x.grams)} g)`:`${fmt(x.grams)} g`}
+function qtyLabel(x){const m=measureOf(x.measure_id); if(m&&m.name==='ml') return `${fmt(x.measure_qty,2)} ml`; return m?`${fmt(x.measure_qty,2)} ${esc(m.name)} (${fmt(x.grams)} g)`:`${fmt(x.grams)} g`}
 
 function planNotesHtml(n){return /<(p|div|ul|ol|li|h3|b|i|strong|em|u|br)\b/i.test(n||'')?notaClean(n):esc(n||'').replace(/\n/g,'<br>')}
 function drawEditor(){
@@ -393,14 +393,14 @@ function drawEditorWithEmpty(mid,opt){
 
 // Quantidade: gramas ou medida caseira (cria medida nova se precisar)
 function qtyDialog(it,table,swapped){
-  const f=it.foods, ms=PE.measures.filter(m=>m.food_id===it.food_id);
+  const f=it.foods, ms=PE.measures.filter(m=>m.food_id===it.food_id), isMl0=measureOf(it.measure_id)?.name==='ml';
   dlg.innerHTML=`<form method="dialog" id="qd" class="grid"><h2 style="margin:0">${esc(f.name)}</h2>
    <div style="grid-column:1/-1"><button type="button" class="btn ghost sm" id="qswap">Trocar alimento</button><div id="qpick" style="margin-top:8px"></div></div>
    ${swapped?'<p class="meta" style="margin:0;grid-column:1/-1">Alimento trocado. A quantidade já vem equivalente em calorias; ajuste se quiser e salve.</p>':''}
    <label class="f">Nome que aparece no plano e para o paciente<input name="dname" value="${esc(it.display_name||f.name)}" placeholder="${esc(f.name)}"></label>
    <p class="meta" style="margin:-4px 0 4px">Pode tirar a marca (ex.: "Pão integral") para o paciente escolher a que preferir. Os valores nutricionais continuam os do alimento escolhido.</p>
    <div class="row"><label class="f" style="flex:1">Quantidade<input name="qty" inputmode="decimal" value="${it.measure_id?fmt(it.measure_qty,2):fmt(it.grams)}"></label>
-   <label class="f" style="flex:2">Unidade<select name="unit"><option value="">gramas (g)</option>${ms.map(m=>`<option value="${m.id}" ${m.id===it.measure_id?'selected':''}>${esc(m.name)} (${fmt(m.grams,1)} g)</option>`).join('')}<option value="__new">+ nova medida caseira…</option></select></label></div>
+   <label class="f" style="flex:2">Unidade<select name="unit"><option value="">gramas (g)</option><option value="__ml" ${isMl0?'selected':''}>mililitros (ml)</option>${ms.filter(m=>m.name!=='ml').map(m=>`<option value="${m.id}" ${m.id===it.measure_id?'selected':''}>${esc(m.name)} (${fmt(m.grams,1)} g)</option>`).join('')}<option value="__new">+ nova medida caseira…</option></select></label></div>
    <div class="row" id="nm" hidden><input name="mname" placeholder="Nome (ex.: colher de sopa cheia)" style="flex:2"><input name="mgrams" inputmode="decimal" placeholder="g por unidade" style="flex:1"></div>
    <div id="sugg"></div>
    <p class="meta" id="qprev"></p>
@@ -415,11 +415,11 @@ function qtyDialog(it,table,swapped){
     qtyDialog({...it,food_id:nf.id,foods:nf,grams,measure_id:null,measure_qty:null,display_name:null},table,true);
   },'Buscar o novo alimento')); qpick.querySelector('input').focus()};
   const fm=qd, sel=fm.unit, prev=()=>{const qn=+fm.qty.value.replace(',','.')||0; let g=qn;
-    if(sel.value==='__new') g=qn*(+fm.mgrams.value.replace(',','.')||0); else if(sel.value) g=qn*measureOf(sel.value).grams;
-    const n=nutr(f,g); qprev.textContent=`${fmt(g)} g · ${fmt(n.kcal)} kcal · P ${fmt(n.p,1)} · C ${fmt(n.c,1)} · G ${fmt(n.g,1)}`; return g};
+    if(sel.value==='__new') g=qn*(+fm.mgrams.value.replace(',','.')||0); else if(sel.value==='__ml') g=qn; else if(sel.value) g=qn*measureOf(sel.value).grams;
+    const n=nutr(f,g); qprev.textContent=`${fmt(g)} ${sel.value==='__ml'?'ml':'g'} · ${fmt(n.kcal)} kcal · P ${fmt(n.p,1)} · C ${fmt(n.c,1)} · G ${fmt(n.g,1)}`; return g};
   let lastG=it.grams;
   sel.onchange=()=>{nm.hidden=sel.value!=='__new';
-    if(sel.value==='') fm.qty.value=fmt(lastG); else if(sel.value!=='__new'){const mg=measureOf(sel.value).grams; fm.qty.value=String(Math.max(0.5,Math.round(lastG/mg*2)/2)).replace('.',',')} else fm.qty.value='1';
+    if(sel.value===''||sel.value==='__ml') fm.qty.value=fmt(lastG); else if(sel.value!=='__new'){const mg=measureOf(sel.value).grams; fm.qty.value=String(Math.max(0.5,Math.round(lastG/mg*2)/2)).replace('.',',')} else fm.qty.value='1';
     prev()};
   fm.qty.oninput=()=>{lastG=prev()}; fm.mgrams.oninput=prev; prev();
   if(!ms.length) sb.rpc('suggest_measures',{p_food:it.food_id}).then(({data})=>{ if(!data?.length||!dlg.open) return;
@@ -429,6 +429,7 @@ function qtyDialog(it,table,swapped){
   fm.onsubmit=async e=>{if(e.submitter?.value!=='ok')return;e.preventDefault();
     const qn=+fm.qty.value.replace(',','.'); if(!(qn>0)){toast('Informe uma quantidade');return}
     let mid=sel.value||null;
+    if(mid==='__ml'){const m=await q(sb.from('food_measures').upsert({food_id:it.food_id,name:'ml',grams:1},{onConflict:'owner_id,food_id,name'}).select().single()); mid=m.id; if(!measureOf(mid)) PE.measures.push(m)}
     if(mid==='__new'){const g=+fm.mgrams.value.replace(',','.');if(!fm.mname.value.trim()||!(g>0)){toast('Preencha nome e gramas da medida');return}
       const m=await q(sb.from('food_measures').upsert({food_id:it.food_id,name:fm.mname.value.trim(),grams:g},{onConflict:'owner_id,food_id,name'}).select().single()); mid=m.id; PE.measures.push(m)}
     const grams=R(mid?qn*measureOf(mid).grams:qn,1);
@@ -451,14 +452,15 @@ function subDialog(it){
     sres.innerHTML=`<div class="box" style="margin-top:8px"><b>${esc(picked.name)}</b> <span class="meta">equivalente: ${fmt(gEq)} g</span>
       <label class="f" style="margin-top:8px">Nome que aparece (pode tirar a marca)<input id="sdn" value="${esc(picked.name)}"></label>
       <div class="row" style="margin-top:8px"><label class="f" style="flex:1">Quantidade<input id="sq" inputmode="decimal" value="${g}"></label>
-      <label class="f" style="flex:2">Unidade<select id="su"><option value="">gramas (g)</option>${pms.map(m=>`<option value="${m.id}">${esc(m.name)} (${fmt(m.grams,1)} g)</option>`).join('')}</select></label></div>
+      <label class="f" style="flex:2">Unidade<select id="su"><option value="">gramas (g)</option><option value="__ml">mililitros (ml)</option>${pms.filter(m=>m.name!=='ml').map(m=>`<option value="${m.id}">${esc(m.name)} (${fmt(m.grams,1)} g)</option>`).join('')}</select></label></div>
       <p class="meta" id="sn"></p>
      <div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" class="btn gold" id="sok">Adicionar substituição</button></div></div>`;
     const grams=()=>{const qn=+sq.value.replace(',','.')||0; const m=pms.find(x=>x.id===su.value); return m?qn*m.grams:qn};
     const upd=()=>{const gg=grams(), x=nutr(picked,gg);sn.textContent=`${fmt(gg)} g · ${fmt(x.kcal)} kcal · P ${fmt(x.p,1)} · C ${fmt(x.c,1)} · G ${fmt(x.g,1)}`};
-    su.onchange=()=>{const m=pms.find(x=>x.id===su.value); sq.value=m?String(Math.max(0.5,Math.round(gEq/m.grams*2)/2)).replace('.',','):String(g); upd()};
+    su.onchange=()=>{const m=pms.find(x=>x.id===su.value); if(su.value==='__ml'){sq.value=String(g);upd();return} sq.value=m?String(Math.max(0.5,Math.round(gEq/m.grams*2)/2)).replace('.',','):String(g); upd()};
     sq.oninput=upd; upd();
-    sok.onclick=async()=>{const gg=R(grams(),1);if(!(gg>0))return; const m=pms.find(x=>x.id===su.value);
+    sok.onclick=async()=>{const gg=R(grams(),1);if(!(gg>0))return; let m=pms.find(x=>x.id===su.value);
+      if(su.value==='__ml'){m=await q(sb.from('food_measures').upsert({food_id:picked.id,name:'ml',grams:1},{onConflict:'owner_id,food_id,name'}).select().single()); PE.measures.push(m)}
       await q(sb.from('plan_item_substitutes').insert({item_id:it.id,position:PE.subs.filter(s=>s.item_id===it.id).length+1,food_id:picked.id,grams:gg,measure_id:m?.id||null,measure_qty:m?+sq.value.replace(',','.'):null,display_name:(sdn.value.trim()&&sdn.value.trim()!==picked.name)?sdn.value.trim():null}));
       toast('Substituição adicionada'); dlg.close(); planEditor(PE.plan.id)}};
   sd.by.onchange=calc;
