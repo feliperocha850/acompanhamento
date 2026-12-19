@@ -784,16 +784,16 @@ function questionForm(qq,qn){
   {id:'exames',label:'Exames',keys:['pedidos de exames','resultados de exames'],svg:S('<path d="M9 3h6M10 3v6L5 19a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 19l-5-10V3"/><path d="M7.5 15h9"/>')},
   {id:'evol',label:'Evolução',keys:['evolução','análise de'],svg:S('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>')},
   {id:'diario',label:'Diário',keys:['diário e água','diário alimentar'],svg:S('<path d="M12 3s6 6.2 6 11a6 6 0 0 1-12 0c0-4.8 6-11 6-11z"/>')}];
- let ACT=null;
+ let ACT=null, AUTO=true;
  function tabs(){const root=document.getElementById('view'), anchor=root&&root.querySelector('#notasSec'); if(!anchor) return;
   const folds=[...root.querySelectorAll('details.fold[data-key]')], gOf=k=>GR.find(g=>g.keys.includes(k));
   const have=GR.filter(g=>folds.some(d=>gOf(d.dataset.key)===g)); if(!have.length) return;
-  if(!ACT||!have.some(g=>g.id===ACT)) ACT=(have.find(g=>g.id==='plano')||have[0]).id;
+  if(AUTO||!ACT||!have.some(g=>g.id===ACT)) ACT=(have.find(g=>g.id==='plano')||have[0]).id;
   let bar=document.getElementById('ptabs'); if(!bar){bar=document.createElement('nav');bar.id='ptabs';bar.className='ptabs';bar.setAttribute('aria-label','Seções do paciente');anchor.parentNode.insertBefore(bar,anchor)}
   const sig=have.map(g=>g.id).join()+'|'+ACT;
   if(bar.dataset.sig!==sig){bar.dataset.sig=sig;
    bar.innerHTML=have.map(g=>`<button type="button" class="ptab" data-g="${g.id}" aria-pressed="${g.id===ACT}">${g.svg}<span>${g.label}</span></button>`).join('');
-   bar.querySelectorAll('.ptab').forEach(b=>b.onclick=()=>{ACT=b.dataset.g;tabs()})}
+   bar.querySelectorAll('.ptab').forEach(b=>b.onclick=()=>{AUTO=false;ACT=b.dataset.g;tabs()})}
   folds.forEach(d=>{const g=gOf(d.dataset.key), on=!g||g.id===ACT; d.style.display=on?'':'none';
    if(g&&on&&d.dataset.tab!==ACT){d.open=true;d.dataset.tab=ACT} else if(!on) d.dataset.tab=''}) }
  let t; new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{fold();tabs()},60)}).observe(document.body,{childList:true,subtree:true});
