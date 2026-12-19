@@ -605,7 +605,10 @@ async function shoppingDialog(days=7){
   const {plan,meals,items,measures}=PE;
   const rec=PE._rec||(PE._rec=await recipeIngredientsFor([...new Set(items.filter(i=>i.foods?.category==='Receitas').map(i=>i.food_id))]));
   const unitG=fid=>{const m=measures.filter(x=>x.food_id===fid&&/^unidade/i.test(x.name)).sort((a,b)=>(b.name==='Unidade')-(a.name==='Unidade'))[0];return m?+m.grams:null};
-  const data=meals.map(m=>({items:items.filter(i=>i.meal_id===m.id).map(i=>({option_no:i.option_no,food_id:i.food_id,food:i.display_name||i.foods.name,category:i.foods.category,grams:i.grams,unit_g:unitG(i.food_id),recipe:rec[i.food_id]||null}))}));
+  const data=meals.map(m=>({items:items.filter(i=>i.meal_id===m.id).flatMap(i=>{
+    const ss=(PE.subs||[]).filter(x=>x.item_id===i.id&&x.foods), k=1+ss.length;
+    return [{option_no:i.option_no,food_id:i.food_id,food:i.display_name||i.foods.name,category:i.foods.category,grams:(+i.grams||0)/k,unit_g:unitG(i.food_id),recipe:k===1?(rec[i.food_id]||null):null},
+      ...ss.map(x=>({option_no:i.option_no,food_id:x.food_id,food:x.display_name||x.foods.name,category:x.foods.category,grams:(+x.grams||0)/k,unit_g:unitG(x.food_id),recipe:null}))]})}));
   const list=shoppingList(data,days);
   const pat=plan.patients;
   dlg.classList.add('dlg-pronta','dlg-plano'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta','dlg-plano');
