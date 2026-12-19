@@ -408,9 +408,11 @@ function drawEditorWithEmpty(mid,opt){
 // Quantidade: gramas ou medida caseira (cria medida nova se precisar)
 function qtyDialog(it,table,swapped){
   const f=it.foods, ms=PE.measures.filter(m=>m.food_id===it.food_id), isMl0=measureOf(it.measure_id)?.name==='ml';
-  dlg.innerHTML=`<form method="dialog" id="qd" class="grid"><h2 style="margin:0">${esc(f.name)}</h2>
-   <div style="grid-column:1/-1"><button type="button" class="btn ghost sm" id="qswap">Trocar alimento</button><div id="qpick" style="margin-top:8px"></div></div>
-   ${swapped?'<p class="meta" style="margin:0;grid-column:1/-1">Alimento trocado. A quantidade já vem equivalente em calorias; ajuste se quiser e salve.</p>':''}
+dlg.classList.add('dlg-pronta','dlg-plano'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta','dlg-plano');
+  dlg.innerHTML=`<form method="dialog" id="qd" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Quantidade</div><h2>${esc(f.name)}</h2><p>Defina a quantidade em gramas, ml ou medida caseira.</p></div>
+   <div class="pronta-list" style="padding:18px 28px">
+   <div><button type="button" class="btn ghost sm" id="qswap">Trocar alimento</button><div id="qpick" style="margin-top:8px"></div></div>
+   ${swapped?'<p class="meta" style="margin:0">Alimento trocado. A quantidade já vem equivalente em calorias; ajuste se quiser e salve.</p>':''}
    <label class="f">Nome que aparece no plano e para o paciente<input name="dname" value="${esc(it.display_name||f.name)}" placeholder="${esc(f.name)}"></label>
    <p class="meta" style="margin:-4px 0 4px">Pode tirar a marca (ex.: "Pão integral") para o paciente escolher a que preferir. Os valores nutricionais continuam os do alimento escolhido.</p>
    <div class="row"><label class="f" style="flex:1">Quantidade<input name="qty" inputmode="decimal" value="${it.measure_id?fmt(it.measure_qty,2):fmt(it.grams)}"></label>
@@ -418,7 +420,8 @@ function qtyDialog(it,table,swapped){
    <div class="row" id="nm" hidden><input name="mname" placeholder="Nome (ex.: colher de sopa cheia)" style="flex:2"><input name="mgrams" inputmode="decimal" placeholder="g por unidade" style="flex:1"></div>
    <div id="sugg"></div>
    <p class="meta" id="qprev"></p>
-   <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar</button></div></form>`;
+   </div>
+   <div class="pronta-foot"><div class="row" style="justify-content:flex-end;gap:10px"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar</button></div></div></form>`;
   if(!dlg.open) dlg.showModal();
   qswap.onclick=()=>{qswap.hidden=true; qpick.append(foodPicker(async nf=>{
     const ref=table==='plan_item_substitutes'?PE.items.find(i=>i.id===it.item_id):it;
@@ -454,11 +457,12 @@ function qtyDialog(it,table,swapped){
 // Substituição: escolhe alimento, calcula gramas equivalentes
 function subDialog(it){
   const base=nutr(it.foods,it.grams);
-  dlg.innerHTML=`<form method="dialog" id="sd" class="grid"><h2 style="margin:0">Substituir ${esc(it.foods.name)}</h2>
-   <p class="meta">${qtyLabel(it)} · ${fmt(base.kcal)} kcal · P ${fmt(base.p,1)} · C ${fmt(base.c,1)} · G ${fmt(base.g,1)}</p>
+dlg.classList.add('dlg-pronta','dlg-plano'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta','dlg-plano');
+  dlg.innerHTML=`<form method="dialog" id="sd" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Substituição</div><h2>${esc(it.foods.name)}</h2><p>${qtyLabel(it)} · ${fmt(base.kcal)} kcal · P ${fmt(base.p,1)} · C ${fmt(base.c,1)} · G ${fmt(base.g,1)}</p></div>
+   <div class="pronta-list" style="padding:18px 28px">
    <label class="f">Equivalência por<select name="by"><option value="kcal">Calorias</option><option value="c">Carboidrato</option><option value="p">Proteína</option><option value="g">Gordura</option></select></label>
-   <div id="sp"></div><div id="sres"></div>
-   <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Fechar</button></div></form>`;
+   <div id="sp"></div><div id="sres"></div></div>
+   <div class="pronta-foot"><button class="btn ghost" value="cancel" formnovalidate>Fechar</button></div></form>`;
   dlg.showModal();
   let picked=null, pms=[];
   const calc=()=>{if(!picked) return; const by=sd.by.value; const per=nutr(picked,100)[by];
