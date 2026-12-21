@@ -551,7 +551,6 @@ async function patientView(id,focusDispatch){
   <div id="goalsSec"></div>
   <div id="anthroSec"></div>
   <div id="photoSec"></div>
-  <div id="fotoMedSec"></div>
   <div id="matSec"></div>
   <div id="examSec"></div>
   <h2>Evolução</h2>${answered.length?'<div class="charts" id="ch"></div>':'<p class="meta">Os gráficos aparecem depois da primeira análise respondida.</p>'}
@@ -567,7 +566,7 @@ async function patientView(id,focusDispatch){
 
   preSection(p,pre,qById,focusDispatch);
   sb.from('patient_avatars').select('data_url').eq('patient_id',p.id).maybeSingle().then(({data})=>{const h=document.getElementById('pAvt');if(h&&data?.data_url)h.innerHTML=`<img src="${data.data_url}" alt="Foto do paciente" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold2);display:block">`});
-  notasSection(p); diarySection(p); anthroSection(p); photoSection(p); fotoMedSection(p); matrizSection(p); energySection(p); planSection(p); supSection(p); examSection(p);
+  notasSection(p); diarySection(p); anthroSection(p); photoSection(p); matrizSection(p); energySection(p); planSection(p); supSection(p); examSection(p);
   spre.onclick=async()=>{const qq=(await q(sb.from('questionnaires').select('id,default_window_hours').eq('kind','pre_consulta').eq('active',true).order('created_at').limit(1)))[0];
     if(!qq){toast('Crie um questionário de pré-consulta primeiro');return}
     const open=pre.find(d=>['open','partial'].includes(d.status)&&new Date(d.due_at)>new Date());
@@ -794,8 +793,6 @@ function questionForm(qq,qn){
 <script src="diario-painel.js?v=202612151210"></script>
 <script src="fotos-comparar.js?v=202612121700"></script>
 <script src="fotos-painel.js?v=202612121740"></script>
-<script src="foto-medidas.js?v=202612171050"></script>
-<script src="foto-medidas-painel.js?v=202612171050"></script>
 <script src="exames.js?v=202612092100"></script>
 <script src="matriz.js?v=202612092200"></script>
 <script src="exames-painel.js?v=202612181410"></script>
@@ -811,7 +808,7 @@ function questionForm(qq,qn){
 <script>start();</script>
 <script>
 // Seções da ficha do paciente que abrem e fecham ao clicar no título
-(()=>{const FOLD=['medidas por fotos','anotações de consultas','análise de','evolução','diário e água','avaliação por fotos','antropometria','analisar comparativo','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico - análise de elite','análises para enviar','para revisar','diário alimentar','fotos novas','planos vencendo','risco de abandono'],OPEN=new Set(['análise de','anotações de consultas','analisar comparativo']);
+(()=>{const FOLD=['anotações de consultas','análise de','evolução','diário e água','avaliação por fotos','antropometria','analisar comparativo','gasto energético','plano alimentar','suplementos','metas','matriz de flexibilidade','pedidos de exames','resultados de exames','histórico - análise de elite','análises para enviar','para revisar','diário alimentar','fotos novas','planos vencendo','risco de abandono'],OPEN=new Set(['análise de','anotações de consultas','analisar comparativo']);
  const isHead=n=>n.nodeType===1&&(n.tagName==='H2'||(n.classList.contains('row')&&n.querySelector(':scope > h2')));
  function fold(){const root=document.getElementById('view'); if(!root) return;
   root.querySelectorAll('h2').forEach(h=>{ if(h.closest('details.fold')) return;
@@ -831,7 +828,7 @@ function questionForm(qq,qn){
   {id:'sup',label:'Suplementos',keys:['suplementos'],svg:S('<g transform="rotate(-45 12 12)"><rect x="2.5" y="8" width="19" height="8" rx="4"/><path d="M12 8v8"/></g>')},
   {id:'gasto',label:'Gasto energético',keys:['gasto energético'],svg:S('<path d="M12 2.5s5.5 4.6 5.5 10a5.5 5.5 0 0 1-11 0c0-2 .9-3.4 2-4.5.2 1.7 1 2.5 2 2.5 0-3-.5-5 1.5-8z"/>')},
   {id:'metas',label:'Metas',keys:['metas'],svg:S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>')},
-  {id:'aval',label:'Avaliação',keys:['antropometria','avaliação por fotos','medidas por fotos','analisar comparativo','fotos novas'],svg:S('<rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>')},
+  {id:'aval',label:'Avaliação',keys:['antropometria','avaliação por fotos','analisar comparativo','fotos novas'],svg:S('<rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>')},
   {id:'matriz',label:'Flexibilidade',keys:['matriz de flexibilidade'],svg:S('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>')},
   {id:'exames',label:'Exames',keys:['pedidos de exames','resultados de exames'],svg:S('<path d="M9 3h6M10 3v6L5 19a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 19l-5-10V3"/><path d="M7.5 15h9"/>')},
   {id:'evol',label:'Evolução',keys:['evolução','análise de'],svg:S('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>')},
