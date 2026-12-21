@@ -435,8 +435,9 @@ async function hoje(){
 function bindNames(){view().querySelectorAll('.name[data-p]').forEach(n=>n.onclick=()=>patientView(n.dataset.p,n.dataset.d))}
 
 // ---------- Pacientes ----------
-let pFilter='active', pSearch='';
+let pFilter='active', pSearch='', pView='lista';
 async function pacientes(){
+  if(pView==='niver') return aniversariantes();
   const list=await q(sb.from('patients').select('*, patient_questionnaires(frequency_days,next_send_at,active)').eq('status',pFilter).order('full_name'));
   const eng=Object.fromEntries((await q(sb.from('v_engagement').select('*'))).map(e=>[e.patient_id,e]));
   const draw=()=>{const s=pSearch.toLowerCase(); const f=list.filter(p=>p.full_name.toLowerCase().includes(s));
@@ -445,10 +446,10 @@ async function pacientes(){
       <div class="meta">${pq?`${FREQ[pq.frequency_days]||`A cada ${pq.frequency_days} dias`}${pq.active&&pq.next_send_at?` · próximo ${dt(pq.next_send_at)}`:' · pausado'}`:'Sem Análise de Evolução configurada'}${e.closed_total?` · respondeu ${e.answered_pct}%`:''}</div></div>
       <span class="score">${e.avg_score_last4??''}</span></div>`}).join(''):`<div class="empty">${pSearch?'Ninguém com esse nome.':pFilter==='active'?'Nenhum paciente ativo. Cadastre o primeiro.':'Nenhum paciente inativo.'}</div>`;
     bindNames()};
-  view().innerHTML=`<h1>Pacientes</h1><p class="sub">${list.length} ${pFilter==='active'?'ativos':'inativos'}</p>
+  view().innerHTML=`<h1>Pacientes</h1><p class="sub">${list.length} ${pFilter==='active'?'ativos':'inativos'}</p>${pacientesAbas('lista')}
    <div class="row" style="margin-bottom:16px"><select id="pf" style="width:auto"><option value="active">Ativos</option><option value="inactive" ${pFilter==='inactive'?'selected':''}>Inativos</option></select>
    <input id="ps" placeholder="Buscar pelo nome" style="max-width:280px" value="${esc(pSearch)}"><span class="spacer"></span><button class="btn gold" id="np">Cadastrar paciente</button></div><div class="list" id="pl"></div>`;
-  draw();
+  draw(); pacientesAbasBind();
   pf.onchange=()=>{pFilter=pf.value;pacientes()}; ps.oninput=()=>{pSearch=ps.value;draw()};
   np.onclick=()=>patientForm();
 }
@@ -805,6 +806,7 @@ function questionForm(qq,qn){
 <script src="graficos.js?v=202612191145"></script>
 <script src="carinhas.js?v=202612102200"></script>
 <script src="receitas.js?v=202612082330"></script>
+<script src="aniversariantes.js?v=202612212000"></script>
 <script>start();</script>
 <script>
 // Seções da ficha do paciente que abrem e fecham ao clicar no título
