@@ -34,6 +34,7 @@ p.lead{color:var(--soft);margin-bottom:14px}
 .opts{display:grid;gap:10px;margin-top:22px}
 .opt{all:unset;cursor:pointer;display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:16px;line-height:1.35;transition:border-color .15s,background .15s}
 .opt:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.opt.multi{display:flex;gap:12px;align-items:center}.opt.multi input{width:20px;height:20px;accent-color:var(--gold);flex:none}.opt.multi:has(input:checked){border-color:var(--gold);background:var(--sel)}
 .opt[aria-pressed=true]{border-color:var(--gold);background:var(--sel);color:var(--gold2)}
 .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:26px}
 .scale .opt{text-align:center;padding:18px 0;font-size:20px;font-weight:700}
@@ -150,6 +151,10 @@ function question(){
     input=`<label class="field"><input id="num" inputmode="decimal" placeholder="0" value="${a.value_number??''}" aria-label="${esc(q.title)}">${q.unit?`<span>${esc(q.unit)}</span>`:''}</label>`;
   }else if(q.type==='info'){
     input='';
+  }else if(q.type==='text'&&q.options?.length){
+    // Texto com opções = caixas de marcar (pode escolher várias)
+    const marc=(a.value_text||'').split(', ');
+    input=`<div class="opts" role="group">${q.options.map(o=>`<label class="opt multi"><input type="checkbox" value="${esc(o)}" ${marc.includes(o)?'checked':''}> ${esc(o)}</label>`).join('')}</div>`;
   }else{
     input=`<textarea id="txt" placeholder="${q.required?'Escreva aqui':'Opcional. Se não tiver nada, é só avançar.'}">${esc(a.value_text??'')}</textarea>`;
   }
@@ -167,7 +172,7 @@ function question(){
     answers[q.id]={...answers[q.id],value_number:params.p_value_number??null,value_text:params.p_value_text??null,option_index:params.p_option_index??null};
     return true;
   };
-  app.querySelectorAll('.opt').forEach(b=>b.onclick=async()=>{
+  app.querySelectorAll('button.opt').forEach(b=>b.onclick=async()=>{
     app.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed','false'));
     b.setAttribute('aria-pressed','true'); err.textContent='';
     const ok=await save(b.dataset.k!=null?{p_option_index:+b.dataset.k}:{p_value_number:+b.dataset.v});
@@ -187,6 +192,10 @@ function question(){
       if(v===''){ if(q.required){err.textContent='Preencha um número para continuar.';return} }
       else { if(isNaN(+v)){err.textContent='Use apenas números, por exemplo 72,5.';return}
         if(!(await save({p_value_number:+v}))) return; }
+    }else if(q.type==='text'&&q.options?.length){
+      const v=[...app.querySelectorAll('.multi input:checked')].map(c=>c.value).join(', ');
+      if(!v&&q.required){err.textContent='Marque pelo menos uma opção para continuar.';return}
+      if((v||answers[q.id])&&!(await save({p_value_text:v}))) return;
     }else if(q.type==='text'){
       const v=document.getElementById('txt').value.trim();
       if(!v&&q.required){err.textContent='Escreva sua resposta para continuar.';return}

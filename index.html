@@ -568,11 +568,20 @@ async function patientView(id,focusDispatch){
   preSection(p,pre,qById,focusDispatch);
   sb.from('patient_avatars').select('data_url').eq('patient_id',p.id).maybeSingle().then(({data})=>{const h=document.getElementById('pAvt');if(h&&data?.data_url)h.innerHTML=`<img src="${data.data_url}" alt="Foto do paciente" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold2);display:block">`});
   notasSection(p); diarySection(p); anthroSection(p); photoSection(p); matrizSection(p); energySection(p); planSection(p); supSection(p); examSection(p);
-  spre.onclick=async()=>{const qq=(await q(sb.from('questionnaires').select('id,default_window_hours').eq('kind','pre_consulta').eq('active',true).order('created_at').limit(1)))[0];
-    if(!qq){toast('Crie um questionário de pré-consulta primeiro');return}
-    const open=pre.find(d=>['open','partial'].includes(d.status)&&new Date(d.due_at)>new Date());
+  const enviarPre=async qq=>{
+    const open=pre.find(d=>d.questionnaire_id===qq.id&&['open','partial'].includes(d.status)&&new Date(d.due_at)>new Date());
     const d=open||await q(sb.from('questionnaire_dispatches').insert({patient_id:id,questionnaire_id:qq.id,due_at:new Date(Date.now()+(qq.default_window_hours||168)*36e5).toISOString(),whatsapp_status:'sent'}).select().single());
     window.open(waLink(p,preMsg(p,d)),'_blank','noopener'); patientView(id)};
+  spre.onclick=async()=>{const ms=await q(sb.from('questionnaires').select('id,name,default_window_hours').eq('kind','pre_consulta').eq('active',true).order('created_at'));
+    if(!ms.length){toast('Crie um questionário de pré-consulta primeiro');return}
+    if(ms.length===1) return enviarPre(ms[0]);
+    dlg.classList.add('dlg-pronta','dlg-mid'); dlg.onclose=()=>dlg.classList.remove('dlg-pronta','dlg-mid');
+    dlg.innerHTML=`<form method="dialog" class="pronta"><div class="pronta-head"><div class="pronta-eyebrow">Pré-consulta</div><h2>Qual questionário enviar?</h2></div>
+      <div class="pronta-list pf-body">${ms.map(m=>`<button type="button" class="btn" data-pre="${m.id}" style="display:block;width:100%;margin-bottom:10px;padding:12px 16px;white-space:normal">${esc(m.name)}</button>`).join('')}</div>
+      <div class="pronta-foot"><button class="btn ghost" value="cancel">Cancelar</button></div></form>`;
+    dlg.showModal();
+    dlg.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const m=ms.find(x=>x.id===b.dataset.pre);dlg.close();
+      enviarPre(m)})};
   bk.onclick=()=>{tab='pacientes';render()};
   ed.onclick=()=>patientForm(p);
   st.onclick=async()=>{await q(sb.from('patients').update({status:p.status==='active'?'inactive':'active'}).eq('id',id)); if(a&&p.status==='active') await q(sb.from('patient_questionnaires').update({active:false}).eq('id',a.id)); toast(p.status==='active'?'Paciente marcado como inativo':'Paciente reativado'); patientView(id)};
@@ -609,7 +618,7 @@ function preSection(p,pre,qById,focus){
   const d=pre.find(x=>x.id===focus)||pre.find(x=>x.status==='answered')||pre[0];
   const qs=Object.values(qById).filter(x=>x.questionnaire_id===d.questionnaire_id).sort((a,b)=>a.position-b.position);
   const ans=qq=>{const x=d.questionnaire_answers.find(y=>y.question_id===qq.id); if(!x) return null;
-    if(qq.type==='single_choice') return qq.options[x.option_index]?.label; if(qq.type==='text') return x.value_text;
+    if(qq.type==='single_choice') return qq.options[x.option_index]?.label; if(qq.type==='text') return x.value_text||null;
     return `${(+x.value_number).toLocaleString('pt-BR')}${qq.unit?' '+qq.unit:''}`};
   const answered=d.status==='answered', rv=d.reviews?.[0];
   let body='';
@@ -728,7 +737,7 @@ async function questionarios(){
       <label class="row meta"><input type="checkbox" data-score="${x.id}" ${x.show_score?'checked':''} style="width:auto"> Mostrar pontuação ao paciente no final</label><span class="spacer"></span>
       ${isCheckin?`<button class="btn ghost" data-ren="${x.id}">Renomear</button><button class="btn ghost" data-dupm="${x.id}">Duplicar modelo</button>`:''}
       <button class="btn gold" data-add="${x.id}">Adicionar pergunta ou bloco</button></div>
-    <div class="list">${list.map(qq=>`<div class="item"><div><div class="name" data-q="${qq.id}">${qq.position}. ${esc(qq.title)}</div><div class="meta">${esc(qq.prompt.length>110?qq.prompt.slice(0,110)+'…':qq.prompt)}${qq.type==='single_choice'?` · ${qq.options.length} alternativas`:''}</div></div><span class="meta">${TYPES[qq.type]}</span></div>`).join('')||'<div class="empty">Nenhuma pergunta ainda. Use “Adicionar pergunta ou bloco”.</div>'}</div></details>`};
+    <div class="list">${list.map(qq=>`<div class="item"><div><div class="name" data-q="${qq.id}">${qq.position}. ${esc(qq.title)}</div><div class="meta">${esc(qq.prompt.length>110?qq.prompt.slice(0,110)+'…':qq.prompt)}${qq.type==='single_choice'?` · ${qq.options.length} alternativas`:''}</div></div><span class="meta">${qq.type==='text'&&qq.options?.length?'Caixas de marcar':TYPES[qq.type]}</span></div>`).join('')||'<div class="empty">Nenhuma pergunta ainda. Use “Adicionar pergunta ou bloco”.</div>'}</div></details>`};
   view().innerHTML=`<h1>Questionários</h1><p class="sub">Clique no modelo para ver as perguntas. Toque numa pergunta para editar. A pontuação de cada alternativa vai de 0 (pior) a 100 (melhor).</p>
   <div class="row" style="margin:30px 0 12px"><h2 style="margin:0">Modelos de análise</h2><span class="spacer"></span><button class="btn gold" id="newm">Novo modelo de análise</button></div>
   <div class="qmodels">${checkins.map(x=>model(x,true)).join('')||'<div class="empty">Nenhum modelo de análise.</div>'}</div>
