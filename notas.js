@@ -28,6 +28,9 @@ function notaClean(html){
   .nota-ed ul{list-style:disc;padding-left:26px;margin:6px 0}.nota-ed ol{list-style:decimal;padding-left:26px;margin:6px 0}
   .nota-ed li{padding:1px 0}.nota-ed h3{font:700 18px 'Barlow Condensed',sans-serif;margin:12px 0 4px;letter-spacing:.01em}
   .nota-ed p,.nota-ed div{margin:0 0 4px}.nota-ed a{color:#1a5fb4}
+  /* texto longo: caixa com altura de uma folha e rolagem interna */
+  #nlist .nota-ed,#pnd .nota-view{max-height:min(70vh,820px);overflow-y:auto}
+  #pnd .nota-view{padding-right:10px}
   details.nota>summary{list-style:none}details.nota>summary::-webkit-details-marker{display:none}`;
   document.head.appendChild(s);
 })();
