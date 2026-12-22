@@ -106,8 +106,11 @@ function egCard(host,sp,pts){
       egEl('stop',{offset:'0%','stop-color':cor,'stop-opacity':.5},gz); egEl('stop',{offset:'100%','stop-color':cor,'stop-opacity':.06},gz)});
     egEl('path',{d:area},egEl('clipPath',{id:id+'c'},defs));
     const faixas=egEl('g',{'clip-path':`url(#${id}c)`},svg);
-    P.forEach((p,i)=>{const a=i?(P[i-1][0]+p[0])/2:p[0], b=i<P.length-1?(P[i+1][0]+p[0])/2:p[0];
-      egEl('rect',{x:a,y:0,width:b-a+.6,height:H-m.b,fill:`url(#${id}z${zona(pts[i].y)})`},faixas)});
+    // registros seguidos da mesma cor viram um bloco só (sem emendas visíveis)
+    let ini=P[0][0];
+    P.forEach((p,i)=>{const z=zona(pts[i].y), prox=i<P.length-1?zona(pts[i+1].y):-1; if(z===prox) return;
+      const fim=prox<0?p[0]:(P[i+1][0]+p[0])/2;
+      egEl('rect',{x:ini,y:0,width:fim-ini,height:H-m.b,fill:`url(#${id}z${z})`},faixas); ini=fim});
   } else egEl('path',{d:area,style:`fill:url(#${id}g)`},svg);
   const line=egEl('path',{d,fill:'none',style:'stroke:var(--eg-line)','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round',class:'eg-line'},svg);
   try{line.style.setProperty('--len',Math.ceil(line.getTotalLength()))}catch{}
