@@ -56,6 +56,8 @@ function egTicks(lo,hi,n=4){
 }
 const egEl=(tag,attrs={},parent)=>{const e=document.createElementNS(EG_NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e};
 
+const EG_ZONAS=[['#22c55e','80 ou mais: muito bom'],['#eab308','60 a 79: quase bom'],['#ef4444','abaixo de 60: precisa melhorar']];
+
 function egCard(host,sp,pts){
   const card=document.createElement('div'); card.className='eg'+(sp.wide?' wide':'');
   const dec=sp.dec??1, unit=sp.unit||'';
@@ -96,11 +98,21 @@ function egCard(host,sp,pts){
   const ym=Y(mean); egEl('line',{x1:m.l,x2:W-m.r,y1:ym,y2:ym,style:'stroke:var(--mute)','stroke-width':1.5,'stroke-dasharray':'6 4'},svg);
   const mt=egEl('text',{x:m.l+4,y:ym-5,'font-size':11,style:'fill:var(--mute)','font-family':'Manrope,sans-serif','font-weight':700},svg); mt.textContent='média '+egNum(mean,dec);
   const P=pts.map(p=>[X(p.t),Y(p.y)]), d=egCurve(P);
-  egEl('path',{d:`${d}L${P.at(-1)[0]},${H-m.b}L${P[0][0]},${H-m.b}Z`,style:`fill:url(#${id}g)`},svg);
+  const area=`${d}L${P.at(-1)[0]},${H-m.b}L${P[0][0]},${H-m.b}Z`;
+  // notas (pts): a sombra muda de cor conforme o resultado de cada registro
+  const zoned=unit==='pts'&&!!window.EG_SOMBRAS, zona=y=>y>=80?0:y>=60?1:2;
+  if(zoned){
+    EG_ZONAS.forEach(([cor],z)=>{const gz=egEl('linearGradient',{id:id+'z'+z,x1:0,y1:m.t,x2:0,y2:H-m.b,gradientUnits:'userSpaceOnUse'},defs);
+      egEl('stop',{offset:'0%','stop-color':cor,'stop-opacity':.5},gz); egEl('stop',{offset:'100%','stop-color':cor,'stop-opacity':.06},gz)});
+    egEl('path',{d:area},egEl('clipPath',{id:id+'c'},defs));
+    const faixas=egEl('g',{'clip-path':`url(#${id}c)`},svg);
+    P.forEach((p,i)=>{const a=i?(P[i-1][0]+p[0])/2:p[0], b=i<P.length-1?(P[i+1][0]+p[0])/2:p[0];
+      egEl('rect',{x:a,y:0,width:b-a+.6,height:H-m.b,fill:`url(#${id}z${zona(pts[i].y)})`},faixas)});
+  } else egEl('path',{d:area,style:`fill:url(#${id}g)`},svg);
   const line=egEl('path',{d,fill:'none',style:'stroke:var(--eg-line)','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round',class:'eg-line'},svg);
   try{line.style.setProperty('--len',Math.ceil(line.getTotalLength()))}catch{}
   // marcadores com anel na cor da superfície; o último em destaque
-  P.forEach((p,i)=>{const lastOne=i===P.length-1; egEl('circle',{cx:p[0],cy:p[1],r:lastOne?6:4,style:'fill:var(--eg-line);stroke:var(--panel)','stroke-width':2},svg)});
+  P.forEach((p,i)=>{const lastOne=i===P.length-1; egEl('circle',{cx:p[0],cy:p[1],r:lastOne?6:4,style:`fill:${zoned?EG_ZONAS[zona(pts[i].y)][0]:'var(--eg-line)'};stroke:var(--panel)`,'stroke-width':2},svg)});
   const lv=egEl('text',{x:Math.min(P.at(-1)[0],W-m.r-2),y:P.at(-1)[1]-13,'text-anchor':P.at(-1)[0]>W-52?'end':'middle','font-size':12,'font-weight':700,style:'fill:var(--bone)','font-family':'Manrope,sans-serif'},svg); lv.textContent=egNum(last.y,dec);
   // mira (crosshair) + destaque do ponto sob o cursor
   const cross=egEl('line',{y1:m.t,y2:H-m.b,style:'stroke:var(--mute)','stroke-width':1,opacity:0},svg), hot=egEl('circle',{r:7,style:'fill:var(--eg-line);stroke:var(--panel)','stroke-width':2,opacity:0},svg);
@@ -115,6 +127,9 @@ function egCard(host,sp,pts){
   svg.addEventListener('pointermove',ev=>show(near(ev))); svg.addEventListener('pointerleave',hide);
   svg.addEventListener('focus',()=>show(svg._i??pts.length-1)); svg.addEventListener('blur',hide);
   svg.addEventListener('keydown',ev=>{if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault(); const i=Math.min(pts.length-1,Math.max(0,(svg._i??pts.length-1)+(ev.key==='ArrowLeft'?-1:1))); show(i)}});
+
+  if(zoned){const lg=document.createElement('div'); lg.style.cssText='display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font:600 11px Manrope,sans-serif;color:var(--mute)';
+    EG_ZONAS.forEach(([cor,nome])=>{const x=document.createElement('span'), dot=document.createElement('i'); dot.style.cssText=`display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:${cor}`; x.append(dot,nome); lg.appendChild(x)}); card.appendChild(lg)}
 
   // resumo e tabela de dados (o que a dica mostra também está aqui)
   const st=document.createElement('div'); st.className='eg-stats';
