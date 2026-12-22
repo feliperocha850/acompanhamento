@@ -1,7 +1,7 @@
 // Tela de apresentação da evolução (para mostrar ao paciente): semanas lado a lado + gráficos.
 // Não exibe telefone, valores pagos nem anotações de revisão. Usa: esc, carinha, eliteEvolution
 (()=>{const s=document.createElement('style');s.textContent=`
-#apr{position:fixed;inset:0;z-index:1000;overflow:auto;background:var(--bg,#0d0b06);color:var(--bone);padding:22px 28px 40px;box-sizing:border-box}
+#apr{position:fixed;inset:0;z-index:1000;overflow-x:hidden;overflow-y:auto;background:var(--bg,#0d0b06);color:var(--bone);padding:22px 28px 40px;box-sizing:border-box}
 #apr .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center}#apr h1{margin:0}#apr .sp{flex:1}
 #apr .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
 #apr .cd{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--panel)}
@@ -33,6 +33,7 @@ function apresentarEvolucao({name,answered,questions,val,specs}){
     const score=qq.type==='text'||an?.score==null?null:+an.score;
     return {txt:v.txt,score,n:qq.type==='number'?v.n:null,coment:c?.comment}} return null};
   const ult=answered.at(-1), ant=answered.at(-2);
+  const nota=d=>d?.score==null?null:Math.round(+d.score);
   const notas=answered.filter(d=>d.score!=null).map(d=>+d.score);
   const media=notas.length?notas.reduce((a,b)=>a+b,0)/notas.length:null;
   const card=(rot,v,sub,cl='')=>`<div class="cd ${cl}"><span>${rot}</span><b>${v}</b><span>${sub}</span></div>`;
@@ -44,17 +45,17 @@ function apresentarEvolucao({name,answered,questions,val,specs}){
   const el=document.createElement('div'); el.id='apr';
   el.innerHTML=`<div class="top"><div><h1>${esc(name)}</h1><div class="meta">Evolução · ${answered.length} análises · de ${dia(answered[0])} a ${dia(ult)}</div></div><span class="sp"></span>
      <button class="btn" data-full>Tela cheia</button><button class="btn gold" data-x>Fechar</button></div>
-   <div class="cards">${card('Última análise',ult.score??'—',dia(ult))}${card('Comparado à anterior',dif(ult.score,ant?.score),ant?'desde '+dia(ant):'sem anterior')}${card('Média do período',media==null?'—':num(Math.round(media)),'pontos')}${card('Desde o início',dif(ult.score,answered[0].score),'desde '+dia(answered[0]))}</div>
+   <div class="cards">${card('Última análise',nota(ult)??'—',dia(ult))}${card('Comparado à anterior',dif(nota(ult),nota(ant)),ant?'desde '+dia(ant):'sem anterior')}${card('Média do período',media==null?'—':num(Math.round(media)),'pontos')}${card('Desde o início',dif(nota(ult),nota(answered[0])),'desde '+dia(answered[0]))}</div>
    ${ant?`<div class="two"><div class="cd g"><b style="font-size:22px">O que melhorou</b>${melhor.length?`<ul>${melhor.join('')}</ul>`:'<span>Nada mudou para melhor nesta semana.</span>'}</div>
      <div class="cd ${atencao.length?'y':''}"><b style="font-size:22px">Pontos de atenção</b>${atencao.length?`<ul>${atencao.join('')}</ul>`:'<span>Nenhum ponto de atenção nesta semana.</span>'}</div></div>`:''}
    <div class="bar"><button class="btn gold" data-v="gr">Gráficos</button><button class="btn ghost" data-v="sem">Semana a semana</button><span class="sp"></span>
      <span data-n-box>${[4,8,12,0].map(n=>`<button class="btn ghost sm" data-n="${n}">${n?'Últimas '+n:'Todas'}</button>`).join(' ')}</span></div>
    <div data-body></div>`;
-  document.body.appendChild(el);
+  document.body.appendChild(el); document.documentElement.style.overflow='hidden';
   const body=el.querySelector('[data-body]'); let vista='gr', qtd=4;
   const semanas=()=>{const ds=qtd?answered.slice(-qtd):answered;
     body.innerHTML=`<div class="wrap"><table><thead><tr><th>Pergunta</th>${ds.map(d=>`<th>${dia(d)}</th>`).join('')}</tr></thead><tbody>
-     <tr><td>Pontuação da análise</td>${ds.map(d=>`<td class="${cor(d.score)}"><b style="font-size:22px">${d.score??'—'}</b></td>`).join('')}</tr>
+     <tr><td>Pontuação da análise</td>${ds.map(d=>`<td class="${cor(nota(d))}"><b style="font-size:22px">${nota(d)??'—'}</b></td>`).join('')}</tr>
      ${[...linhas.keys()].map(t=>{const cs=ds.map(d=>cel(d,t)); if(!cs.some(Boolean)) return '';
        return `<tr><td>${esc(t)}</td>${cs.map((c,i)=>{if(!c) return '<td>—</td>';
          const p=i?cs[i-1]:null, delta=c.n!=null&&p?.n!=null&&c.n!==p.n?`<span class="dl">${dif(c.n,p.n)} que a anterior</span>`:'';
@@ -68,7 +69,7 @@ function apresentarEvolucao({name,answered,questions,val,specs}){
     vista==='sem'?semanas():graficos()};
   el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vista=b.dataset.v;desenhar()});
   el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{qtd=+b.dataset.n;desenhar()});
-  const fechar=()=>{el.remove();document.removeEventListener('keydown',esq);if(document.fullscreenElement)document.exitFullscreen()};
+  const fechar=()=>{el.remove();document.documentElement.style.overflow='';document.removeEventListener('keydown',esq);if(document.fullscreenElement)document.exitFullscreen()};
   const esq=e=>{if(e.key==='Escape')fechar()}; document.addEventListener('keydown',esq);
   el.querySelector('[data-x]').onclick=fechar;
   el.querySelector('[data-full]').onclick=()=>document.fullscreenElement?document.exitFullscreen():el.requestFullscreen?.();
