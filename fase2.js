@@ -322,7 +322,13 @@ function bindEditor(){
     sec.querySelectorAll('[data-o]:not(.addfood)').forEach(b=>b.onclick=()=>{PE.opt[mid]=+b.dataset.o;drawEditor()});
     sec.querySelector('[data-newopt]').onclick=e=>{PE.opt[mid]=+e.target.dataset.newopt;PE._emptyOpt=mid;drawEditorWithEmpty(mid,+e.target.dataset.newopt)};
     const rmo=sec.querySelector('[data-rmopt]'); if(rmo) rmo.onclick=async()=>{if(!confirm(`Remover a Opção ${rmo.dataset.rmopt} desta refeição?`))return;
-      await q(sb.from('plan_items').delete().eq('meal_id',mid).eq('option_no',+rmo.dataset.rmopt));PE.opt[mid]=1;reload()};
+      const n=+rmo.dataset.rmopt; await q(sb.from('plan_items').delete().eq('meal_id',mid).eq('option_no',n));
+      // as opções restantes voltam a ser 1, 2, 3..., levando junto suas observações
+      const rest=[...new Set(PE.items.filter(i=>i.meal_id===mid&&i.option_no!==n).map(i=>i.option_no))].sort((a,b)=>a-b);
+      const old=PE.meals.find(m=>m.id===mid).option_notes||{}, on={};
+      for(const [k,o] of rest.entries()){ if(old[o]) on[k+1]=old[o]; if(o!==k+1) await q(sb.from('plan_items').update({option_no:k+1}).eq('meal_id',mid).eq('option_no',o)) }
+      await q(sb.from('plan_meals').update({option_notes:on}).eq('id',mid));
+      PE.opt[mid]=1;reload()};
     sec.querySelector('[data-mmenu]').onclick=()=>mealMenu(PE.meals.find(m=>m.id===mid));
     const add=sec.querySelector('.addfood');
     add.append(foodPicker(async f=>{const opt=+add.dataset.o;const pos=PE.items.filter(i=>i.meal_id===mid&&i.option_no===opt).length+1;
