@@ -3,7 +3,7 @@ let crmCarregando=null;
 function crmCarregar(){
   if(window.crmMontar) return Promise.resolve();
   if(!crmCarregando) crmCarregando=new Promise((ok,erro)=>{
-    const s=document.createElement('script'); s.src='crm.js?v=202612231800';
+    const s=document.createElement('script'); s.src='crm.js?v=202612231900';
     s.onload=ok; s.onerror=()=>{crmCarregando=null;erro(new Error('Não consegui carregar o CRM.'))};
     document.head.append(s)});
   return crmCarregando;
