@@ -131,12 +131,14 @@ h1,h2,.prompt{letter-spacing:.01em}
 <script src="fotos.js?v=202612121700"></script>
 <script>window.EG_SOMBRAS=true</script>
 <script src="graficos.js?v=202612221340"></script>
+<script src="missoes-comum.js?v=202612281600"></script>
+<script src="missoes.js?v=202612281600"></script>
 <script>
 const sb=supabase.createClient('https://pqhhqymvqijwqgdgudvk.supabase.co','sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC',{auth:{persistSession:false}});
-const APP_V='202612160915';
+const APP_V='202612281600';
 (async()=>{try{ if(!navigator.onLine) return;
   document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('input[type=file],label.ot'))window.__pickAt=Date.now()},true);
-  const busy=()=>Date.now()-(window.__pickAt||0)<180000||(typeof diPhoto!=='undefined'&&diPhoto)||(document.getElementById('ddesc')&&document.getElementById('ddesc').value);
+  const busy=()=>(typeof msDraft!=='undefined'&&Object.values(msDraft).some(x=>x.dirty))||Date.now()-(window.__pickAt||0)<180000||(typeof diPhoto!=='undefined'&&diPhoto)||(document.getElementById('ddesc')&&document.getElementById('ddesc').value);
   const chk=async()=>{if(busy())return;const t=await (await fetch('paciente.html?chk='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_V='(\d+)'/);
     if(m&&m[1]!==APP_V){const k='apv_try';if(sessionStorage.getItem(k)===m[1])return;sessionStorage.setItem(k,m[1]);const u=new URL(location.href);u.searchParams.set('_v',m[1]);location.replace(u.toString())}};
   await chk(); document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk().catch(()=>{})});
@@ -152,7 +154,7 @@ function noteHtml(html){const ok=new Set(['B','STRONG','I','EM','U','P','BR','DI
   w(d.body);return d.body.innerHTML}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const g=n=>`${(+n).toLocaleString('pt-BR',{maximumFractionDigits:0})} g`;
-let EX=null, ER=[], MAT=[], D, view=({exames:'exames',fotos:'avaliacao'})[new URLSearchParams(location.search).get('v')]||'plano', opt={}, days=7, checked={};
+let EX=null, ER=[], MAT=[], D, view=({exames:'exames',fotos:'avaliacao',missoes:'missoes'})[new URLSearchParams(location.search).get('v')]||'plano', opt={}, days=7, checked={};
 const ckKey=()=>'compras:'+token;
 try{checked=JSON.parse(localStorage.getItem(ckKey())||'{}')}catch{}
 
@@ -166,6 +168,7 @@ async function load(){
   if(error) return fail();
   EX=ex.data||null; if(view==='exames'&&!EX?.requests?.length&&!ER.length) view='plano';
   try{AVT=(await sb.rpc('patient_avatar_get',{p_token:token})).data||null}catch{}
+  try{await msLoad()}catch{msErr=true}
   D=data; draw();
 }
 function recipeBox(i){const r=i.recipe, k=(+i.grams||0)/(+r.yield_g||1), por=(+r.yield_g||0)/(+r.servings||1);
@@ -199,7 +202,7 @@ const IC={plano:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.
  config:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
  aulas:'<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',bonus:'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M4 13h16M12 9c-2.5 0-4-1-4-2.5S9.5 4 12 9c2.5-5 4-3.5 4-2.5S14.5 9 12 9z"/>'};
 const ico=k=>`<svg class="ti" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const MORE=['mais','checkins','compras','exames','materiais','aulas','suplementos','orientacoes','config'];
+const MORE=['mais','missoes','checkins','compras','exames','materiais','aulas','suplementos','orientacoes','config'];
 const isAula=m=>/aula|curso|v[ií]deo/i.test(m.category||'')||(m.kind==='link'&&/youtu\.?be|vimeo|panda|vturb|wistia/i.test(m.url||''))||/^video/i.test(m.mime||'');
 let SUP={items:[]}, GL={items:[]};
 let avFotosOpen=new URLSearchParams(location.search).get('v')==='fotos', AV=null, matCat=null, CK=null, AVT=null;
@@ -270,7 +273,7 @@ function maisHtml(){
   const gs={};for(const m of MAT)(gs[m.category||'Outros']||=[]).push(m);
   const row=(go,cat,k,t,sub)=>`<button class="mrow" data-go="${go}"${cat!=null?` data-cat="${esc(cat)}"`:''}>${ico(k)}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="go" aria-hidden="true">›</span></button>`;
   const ck=n=>/aula|curso|v[ií]deo/i.test(n)?'aulas':/b[oô]nus/i.test(n)?'bonus':'materiais';
-  return row('checkins',null,'checkins','Histórico - Análise de Elite','Veja sua evolução semana a semana')+row('compras',null,'compras','Lista de compras','Do seu plano alimentar')
+  return row('missoes',null,'metas','Minhas Missões Elite',msOpen()?msOpen().name:(MS&&MS.length?'Histórico de missões':'Intervenções do seu acompanhamento'))+row('checkins',null,'checkins','Histórico - Análise de Elite','Veja sua evolução semana a semana')+row('compras',null,'compras','Lista de compras','Do seu plano alimentar')
    +row('suplementos',null,'suplementos','Suplementos',SUP.items.length?SUP.items.length+(SUP.items.length>1?' itens prescritos':' item prescrito'):'Sua prescrição de suplementos')+row('orientacoes',null,'orientacoes','Orientações',GL.items.length?GL.items.length+(GL.items.length>1?' orientações':' orientação'):'Orientações gerais do Felipe')
    +((EX?.requests?.length||ER.length)?row('exames',null,'exames','Exames',ER.length?'Seus resultados e pedidos':'Pedidos de exames'):'')
    +row('materiais',null,'materiais','Materiais',(()=>{const n=MAT.filter(m=>!isAula(m)).length;return n?n+(n>1?' itens':' item'):'E-books, guias e bônus'})())
@@ -312,6 +315,9 @@ function draw(){
        ${m.option_notes&&m.option_notes[cur]?`<div class="onote">${noteHtml(m.option_notes[cur])}</div>`:''}
        ${m.notes&&its.length?`<p class="obs" style="margin-top:8px">${esc(m.notes)}</p>`:''}</section>`}).join('')
       ;
+    body=msHomeCard()+body;
+  }else if(view==='missoes'){
+    body=msHtml();
   }else if(view==='materiais'||view==='aulas'){
     const aulas=view==='aulas', list=MAT.filter(m=>isAula(m)===aulas), gs={}; for(const m of list)(gs[m.category||'Outros'] ||= []).push(m);
     body=Object.keys(gs).length?Object.keys(gs).map(g=>`<section class="meal" style="padding:16px 0"><h2 style="font-size:22px">${esc(g)}</h2>${gs[g].map(m=>{
@@ -362,9 +368,10 @@ function draw(){
   if(MORE.includes(view)&&view!=='mais') body=`<p style="margin:0 0 10px"><button class="ot" id="backmais">‹ Mais</button></p>`+body;
   app.innerHTML=`<header><span class="brand">${EI.row()}<span class="brandimg" role="img" aria-label="Método ELITE"></span></span></header>
    <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px">${AVT?avatarImg(48):''}<h1 style="margin:0">Olá, ${esc(D.patient_first_name)}.</h1></div><p class="muted">${p?`${esc(p.name)}${p.starts_on?` · desde ${new Date(p.starts_on+'T12:00').toLocaleDateString('pt-BR')}`:''}`:''}</p>
-   <nav class="tabs">${[['plano','Plano'],['diario','Diário'],['avaliacao','Avaliação'],['metas','Metas'+(goalsN?` (${goalsN})`:'')],['mais','Mais']].map(([k,l])=>`<button class="tab" data-v="${k}" aria-current="${k==='mais'?MORE.includes(view):view===k}">${ico(k)}${l}</button>`).join('')}</nav>
+   <nav class="tabs">${[['plano','Plano'],['diario','Diário'],['avaliacao','Avaliação'],['metas','Metas'+(goalsN?` (${goalsN})`:'')],['mais','Mais']].map(([k,l])=>`<button class="tab${k==='mais'&&msAlert()?' ms-flag':''}" data-v="${k}" aria-current="${k==='mais'?MORE.includes(view):view===k}">${ico(k)}${l}</button>`).join('')}</nav>
    ${body}<p class="foot">Dúvidas sobre o plano? Fale com o Felipe pelo WhatsApp.</p>`;
   app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.v;matCat=null;draw();window.scrollTo(0,0)});
+  msBind();
   if(view==='avaliacao'&&AV===null) avMount();
   const avp=document.getElementById('avpick'); if(avp){const af=document.getElementById('avfile'),am=document.getElementById('avmsg');
     avp.onclick=()=>af.click();
