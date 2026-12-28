@@ -84,6 +84,8 @@ h1,h2,.prompt{letter-spacing:.01em}
 <body>
 <main id="app"><p class="muted">Carregando…</p></main>
 <script src="carinhas.js?v=202612102200"></script>
+<script src="missoes-comum.js?v=202612281550"></script>
+<script src="comemoracao.js?v=202612281550"></script>
 <script>
 const SUPABASE_URL='https://pqhhqymvqijwqgdgudvk.supabase.co';
 const SUPABASE_KEY='sb_publishable_RIfo5kZ8ALjCOnBbjR83xg_FDp_p-NC';
@@ -204,12 +206,14 @@ function question(){
     if(!(await saveCm(q.id,cmq,q.id))) return;
     if(last&&!(await saveCm(null,document.getElementById('cmf'),'final'))) return;
     if(!last){i++;question();return}
+    if(!PRE()) msAudio(); // libera o som ainda dentro do toque
     btn.disabled=true; btn.textContent='Enviando…';
     const {error}=await sb.rpc('patient_submit',{p_token:token,p_dispatch:dispatch});
     if(error){err.textContent=msg(error);btn.disabled=false;btn.textContent=SEND();
       const miss=data.questions.findIndex(x=>x.required&&!answers[x.id]); if(miss>-1&&miss!==i){i=miss;question();document.getElementById('err').textContent='Esta pergunta ficou sem resposta.'}
       return}
-    finished(false);
+    await finished(false);
+    if(!PRE()) msCelebrate('Análise enviada!','Mais uma semana registrada. Parabéns pela constância.',true);
   };
 }
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox')document.getElementById('next')?.click()});
@@ -221,11 +225,14 @@ async function finished(already){
   const planLink=`<p style="margin-top:18px"><a href="paciente.html?t=${encodeURIComponent(token)}" style="color:var(--gold2);font-weight:700">Ver meu plano alimentar e metas</a></p>`;
   const top=`<div class="mark" aria-hidden="true">✓</div><h1>${PRE()?(already?'Este questionário já foi enviado.':`Respostas enviadas, ${esc(data.patient_first_name)}.`):(already?'Esta análise já foi enviada.':`Análise enviada, ${esc(data.patient_first_name)}.`)}</h1>
    <p class="lead">${PRE()?'Obrigado. Vou ler tudo com atenção para montar o seu planejamento. Se tiver exames recentes, me mande pelo WhatsApp.':already?'O próximo chega pelo WhatsApp.':'Obrigado. O Felipe vai analisar suas respostas e, se precisar de algum ajuste no plano, ele te chama.'}</p>`;
-  if(!res?.show_score||res.score==null){app.innerHTML=head+`<div class="done">${top}${planLink}</div>`;return}
+  const som=already||PRE()?'':`<p style="margin-top:18px"><button id="msSom" style="all:unset;cursor:pointer;color:var(--mute);text-decoration:underline;font-size:14px">Som da conquista: ${msSoundOn()?'ligado':'desligado'}</button></p>`;
+  const ligaSom=()=>{const b=document.getElementById('msSom');if(b)b.onclick=()=>{try{localStorage.setItem('ms_som',msSoundOn()?'0':'1')}catch{};msAudio();if(msSoundOn())msSound(false);b.textContent='Som da conquista: '+(msSoundOn()?'ligado':'desligado')}};
+  if(!res?.show_score||res.score==null){app.innerHTML=head+`<div class="done">${top}${planLink}${som}</div>`;ligaSom();return}
   app.innerHTML=head+`<div class="done">${top}
    <div class="result"><span class="big">${Math.round(res.score)}</span><span>de 100 pontos nesta semana</span></div>
    <ul class="items">${res.items.map(x=>`<li><div class="it-h"><span style="display:flex;gap:10px;align-items:center">${carinha(x.score)}${esc(x.title)}</span><b class="r-${x.rating.normalize('NFD').replace(/[^a-z]/gi,'').toLowerCase()}">${esc(x.rating)}</b></div>
-     <div class="muted">${esc(x.answer??'')}</div>${x.explanation?`<p class="expl">${esc(x.explanation)}</p>`:''}</li>`).join('')}</ul>${planLink}</div>`;
+     <div class="muted">${esc(x.answer??'')}</div>${x.explanation?`<p class="expl">${esc(x.explanation)}</p>`:''}</li>`).join('')}</ul>${planLink}${som}</div>`;
+  ligaSom();
 }
 load();
 </script>
