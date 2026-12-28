@@ -96,7 +96,8 @@ function msHtml(){
      <button class="ms-btn ms-metal" id="msSave" ${msBusy?'disabled':''}>${msBusy?'Salvando…':dr.out==='nao_consegui'?'Salvar registro':a.done?'Salvar alterações':'Marcar como concluída'}</button>
      ${a.done?'<p style="text-align:center;margin-top:10px"><button class="dlink" id="msUndo">Desmarcar como concluída</button></p>':''}`
     :(a.done||a.outcome||a.note)?`<p class="obs" style="margin-top:10px">${a.outcome?MS_OUT[a.outcome]:a.done?'Concluída':''}</p>${a.note?`<p style="white-space:pre-line">${esc(a.note)}</p>`:''}`:''}
-   <p class="obs" id="msMsg" role="status" style="margin-top:8px">${esc(msMsg)}</p></section>
+   <p class="obs" id="msMsg" role="status" style="margin-top:8px">${esc(msMsg)}</p>
+   ${a.open?`<p style="text-align:center"><button class="dlink" id="msSom" aria-pressed="${msSoundOn()}">Som da conquista: ${msSoundOn()?'ligado':'desligado'}</button></p>`:''}</section>
   ${done.length?`<details class="card"><summary style="cursor:pointer;font-weight:700">Seus registros (${done.length})</summary><ul class="ms-done">${done.map(x=>`<li><b>Dia ${x.day} · ${esc(x.title)}</b><div class="obs">${[x.done?'Concluída':'Não concluída',x.outcome&&MS_OUT[x.outcome]].filter(Boolean).join(' · ')}</div>${x.note?`<div style="white-space:pre-line">${esc(x.note)}</div>`:''}</li>`).join('')}</ul></details>`:''}
   ${others.length?`<h2 style="font-size:22px;margin-top:22px">Outras missões</h2>${others.map(o=>`<button class="mrow" data-ms="${o.id}">${msMedal(o.code,40)}<span><b>${esc(o.name)}</b><small>${MS_STATUS[o.status]} · ${o.activities.filter(x=>x.done).length} de 7 · ${msDate(o.start_date)}</small></span><span class="go">›</span></button>`).join('')}`:''}`;
 }
@@ -104,6 +105,26 @@ function msSeen(){
   const m=(MS||[]).find(x=>x.id===msSel); if(!m||(m.seen&&!msNewFb(m))) return;
   m.seen=true; // o selo "novo" some na próxima abertura
   sb.rpc('patient_mission_seen',{p_token:token,p_mission:m.id}).then(({error})=>{if(!error) setTimeout(()=>(m.feedback||[]).forEach(f=>f.new=false),4000)});
+}
+// som de conquista, gerado no próprio aparelho (sem arquivo de áudio)
+let msAC=null;
+const msSoundOn=()=>{try{return localStorage.getItem('ms_som')!=='0'}catch{return true}};
+// precisa ser chamado dentro do toque, senão o celular bloqueia o áudio
+function msAudio(){if(!msSoundOn())return;try{msAC||=new (window.AudioContext||window.webkitAudioContext)();if(msAC.state!=='running')msAC.resume().catch(()=>{})}catch{}}
+function msSound(big,ctx=msAC){
+  if(!ctx) return;
+  const t0=ctx.currentTime+.02,out=ctx.createGain(); out.gain.value=.5; out.connect(ctx.destination);
+  const nota=(f,quando,dur,vol,tipo='sine')=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=t0+quando;o.type=tipo;o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05)};
+  const sino=(f,quando,dur,vol)=>{nota(f,quando,dur,vol,'triangle');nota(f*2,quando,dur*.6,vol*.35);nota(f*3,quando,dur*.3,vol*.12)};
+  // estouro grave + brilho
+  const estouro=quando=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=t0+quando;o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(45,t+.22);
+    g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(out);o.start(t);o.stop(t+.35)};
+  estouro(0);
+  if(!big){sino(659.25,0,.35,.35);sino(987.77,.09,.4,.35);sino(1318.5,.18,.8,.4);return}
+  [523.25,659.25,783.99].forEach((f,i)=>sino(f,i*.11,.4,.34));
+  [1046.5,1318.5,1567.98].forEach(f=>sino(f,.36,1.5,.2));
+  estouro(.36);[2093,2637,3136,2637,3136,4186].forEach((f,i)=>nota(f,.7+i*.09,.3,.07));
 }
 // comemoração ao concluir uma tarefa (big = missão inteira)
 function msCelebrate(title,sub,big){
@@ -114,6 +135,7 @@ function msCelebrate(title,sub,big){
   document.body.appendChild(o);
   let raf=0; const close=()=>{cancelAnimationFrame(raf);clearTimeout(t);o.classList.add('out');setTimeout(()=>o.remove(),260)};
   const t=setTimeout(close,big?4600:2500); o.onclick=close;
+  if(msSoundOn()) try{msSound(big)}catch{}
   if(calm) return;
   try{navigator.vibrate?.(big?[40,60,40,60,120]:[35,50,70])}catch{}
   const c=o.querySelector('canvas'),x=c.getContext('2d'),k=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
@@ -154,7 +176,8 @@ function msBind(){
       if(data==='completed') msCelebrate('Missão completa!','Os 7 dias foram concluídos. Parabéns pela constância.',true);
       else msCelebrate('Tarefa concluída!',`Dia ${a.day} feito · ${n} de 7`)}
   };
-  const sv=document.getElementById('msSave'); if(sv) sv.onclick=()=>save(dr.out!=='nao_consegui');
+  const sv=document.getElementById('msSave'); if(sv) sv.onclick=()=>{msAudio();save(dr.out!=='nao_consegui')};
+  const som=document.getElementById('msSom'); if(som) som.onclick=()=>{try{localStorage.setItem('ms_som',msSoundOn()?'0':'1')}catch{};msAudio();if(msSoundOn())msSound(false);draw()};
   const un=document.getElementById('msUndo'); if(un) un.onclick=()=>{if(dr.out!=='nao_consegui'&&confirm('Desmarcar esta atividade como concluída?'))save(false)};
 }
 // recarrega ao voltar para o app (libera o dia novo e mostra retorno)
