@@ -10,10 +10,10 @@ let msTab='andamento', msCat='';
 .ms-tabs .btn{padding:9px 18px}
 .ms-nav{display:inline-flex;gap:4px;padding:5px;border:1px solid var(--line);border-radius:999px;background:var(--panel);margin:20px 0 6px;flex-wrap:wrap}
 .ms-nav .btn{border-color:transparent;background:transparent;padding:9px 20px}
-.ms-tabs .btn[aria-pressed=true],.ms-nav .btn[aria-pressed=true]{background:var(--mmetal);border-color:#ffe9a6;color:#1d1400;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 18px -10px rgba(226,184,79,.9)}
+.ms-tabs .btn[aria-pressed=true],.ms-nav .btn[aria-pressed=true]{background:var(--mmetal);border-color:var(--mg2);color:var(--onacc);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 18px -10px color-mix(in srgb,var(--mg) 90%,transparent)}
 .ms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
 .ms-card{padding:22px 20px 18px;display:flex;flex-direction:column;gap:12px;transition:transform .18s,box-shadow .18s}
-.ms-card:hover{transform:translateY(-4px);box-shadow:0 28px 46px -24px #000,0 0 44px -18px rgba(255,201,51,.8)}
+.ms-card:hover{transform:translateY(-4px);box-shadow:0 28px 46px -24px #000,0 0 44px -18px color-mix(in srgb,var(--mg) 80%,transparent)}
 .ms-card h3{margin:4px 0 0;font:italic 700 25px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.02em}.ms-card p{margin:0;font-size:13.5px;position:relative}
 .ms-card .ms-for{padding-top:10px;border-top:1px solid color-mix(in srgb,var(--mg) 20%,transparent);color:var(--mute)}
 .ms-card .row{margin-top:auto;position:relative}.ms-h{display:flex;gap:14px;align-items:center}
@@ -21,7 +21,7 @@ let msTab='andamento', msCat='';
 .list.ms-list .item{padding:14px 18px;border:1px solid color-mix(in srgb,var(--mg) 24%,var(--line));border-radius:18px;background:var(--mcard);box-shadow:0 14px 26px -22px #000}
 .ms-list .item .btn{border-color:color-mix(in srgb,var(--mg) 55%,transparent)}
 .ms-list .ms-seg{max-width:260px;margin:8px 0 0}
-dialog.dlg-pronta.dlg-missao{width:min(700px,94vw);max-height:92vh;overflow:auto;padding:30px 28px 24px;border-color:color-mix(in srgb,var(--mg) 50%,var(--line));box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px -22px rgba(255,201,51,.6)}
+dialog.dlg-pronta.dlg-missao{width:min(700px,94vw);max-height:92vh;overflow:auto;padding:30px 28px 24px;border-color:color-mix(in srgb,var(--mg) 50%,var(--line));box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px -22px color-mix(in srgb,var(--mg) 60%,transparent)}
 .dlg-missao::before{content:"";position:absolute;left:28px;top:0;width:46px;height:3px;border-radius:0 0 3px 3px;background:var(--mmetal)}
 .dlg-missao h2{margin:4px 0 8px;font:italic 700 32px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
 .dlg-missao h4{margin:18px 0 5px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mg2)}
