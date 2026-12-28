@@ -2,25 +2,29 @@
 let MS=null, msErr=false, msSel=null, msDay=null, msBusy=false, msMsg='';
 const msDraft={};
 (()=>{const s=document.createElement('style');s.textContent=`
-.ms-hero{margin-top:14px;padding:18px;border-radius:20px;border:1px solid color-mix(in srgb,var(--mg) 55%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--mg) 13%,var(--panel)),var(--panel) 68%)}
-.ms-hero h2{font-size:28px}.ms-head{display:flex;gap:14px;align-items:center}
-.ms-home{display:block;width:100%;box-sizing:border-box;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.ms-hero{margin-top:14px;padding:20px 18px 18px}
+.ms-hero h2{font-size:29px;margin-top:3px}.ms-head{display:flex;gap:14px;align-items:center}
+.ms-home{display:block;width:100%;box-sizing:border-box;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:transform .15s}
+.ms-home:active{transform:scale(.985)}
 .ms-home:focus-visible,.ms-dot:focus-visible,.ms-pick button:focus-visible{outline:2px solid var(--mg2);outline-offset:2px}
-.ms-note{margin-top:10px;font-weight:700;font-size:14px;color:var(--mg2)}
-.ms-quote{margin-top:14px;padding:12px 14px;border-left:3px solid var(--mg);border-radius:0 12px 12px 0;background:var(--panel);white-space:pre-line}
-.ms-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:18px 0 4px}
-.ms-dot{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;height:46px;border-radius:12px;border:1px solid var(--line);font:700 20px/44px "Barlow Condensed",sans-serif}
-.ms-dot.done{background:var(--mg);border-color:var(--mg);color:#1a1200}
-.ms-dot.lock{opacity:.4}.ms-dot[aria-current=true]{box-shadow:0 0 0 2px var(--mg2)}
-.ms-act h3{font:700 26px/1.15 "Barlow Condensed",sans-serif;margin:4px 0 6px}
+.ms-note{margin-top:12px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--mg) 22%,transparent);display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:14px;color:var(--mg2)}
+.ms-stats{display:flex;align-items:center;gap:16px;margin-top:16px}.ms-stats b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif}
+.ms-quote{margin-top:14px;padding:16px 18px;border-radius:18px;border:1px solid var(--line);border-color:color-mix(in srgb,var(--mg) 26%,transparent);background:var(--mcard);white-space:pre-line}
+.ms-quote .ms-k{margin-bottom:8px}
+.ms-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:20px 0 6px}
+.ms-dot{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;height:50px;border-radius:14px;border:1px solid color-mix(in srgb,var(--mg) 40%,transparent);background:var(--mtile);font:700 21px/48px "Barlow Condensed",sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 14px -10px #000;transition:transform .15s}
+.ms-dot.done{background:var(--mmetal);border-color:#ffe9a6;color:#1d1400;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 14px -4px rgba(255,201,51,.8)}
+.ms-dot.lock{opacity:.38}.ms-dot[aria-current=true]{transform:translateY(-3px);outline:2px solid var(--mg2);outline-offset:1px}
+.ms-act{padding:22px 18px 18px;margin-top:14px}.ms-act h3{font:italic 700 29px/1.1 "Barlow Condensed",sans-serif;margin:8px 0 8px}
 .ms-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
-.ms-pick button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:9px 4px;border:1px solid var(--line);border-radius:12px;font-size:13px;font-weight:700;line-height:1.3}
-.ms-pick button[aria-pressed=true]{border-color:var(--mg);background:color-mix(in srgb,var(--mg) 18%,transparent);color:var(--mg2)}
-.ms-act textarea{width:100%;box-sizing:border-box;min-height:96px;font:inherit;font-size:16px;color:var(--bone);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px}
-.ms-btn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;background:linear-gradient(180deg,var(--mg2),var(--mg));color:#1a1200;font-weight:800;padding:14px;border-radius:12px;margin-top:10px}
+.ms-pick button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;text-align:center;min-height:54px;padding:8px 4px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:13px;font-weight:700;line-height:1.25}
+.ms-pick button[aria-pressed=true]{border-color:var(--mg2);background:var(--mtile);color:var(--mg2);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 18px -8px rgba(255,201,51,.9)}
+.ms-act textarea{width:100%;box-sizing:border-box;min-height:100px;font:inherit;font-size:16px;color:var(--bone);background:var(--field);border:1px solid var(--line);border-radius:14px;padding:13px}
+.ms-act textarea:focus{outline:none;border-color:var(--mg);box-shadow:0 0 0 3px color-mix(in srgb,var(--mg) 22%,transparent)}
+.ms-btn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;padding:15px;border-radius:14px;margin-top:10px;letter-spacing:.02em}
 .ms-btn:disabled{opacity:.6}.ms-btn:focus-visible{outline:2px solid var(--bone);outline-offset:2px}
 .ms-done li{padding:10px 0;border-bottom:1px solid var(--line)}
-.ms-flag{position:relative}.tab.ms-flag::after{content:"";position:absolute;top:5px;right:calc(50% - 17px);width:9px;height:9px;border-radius:50%;background:var(--mg2)}
+.ms-flag{position:relative}.tab.ms-flag::after{content:"";position:absolute;top:5px;right:calc(50% - 21px);width:10px;height:10px;border-radius:50%;background:var(--mmetal);box-shadow:0 0 8px #ffc933}
 `;document.head.appendChild(s)})();
 
 async function msLoad(){
@@ -48,12 +52,12 @@ function msNotice(m){
 function msHomeCard(){
   const m=msOpen()||(MS||[]).find(x=>x.status==='completed'&&msNewFb(x)); if(!m) return '';
   const n=m.activities.filter(a=>a.done).length;
-  return `<button class="ms-hero ms-home" data-ms="${m.id}"><div class="ms-head">${msMedal(m.code)}<div style="flex:1"><div class="ms-k">Missão Elite</div><h2>${esc(m.name)}</h2></div></div>
-    ${msBar(m.activities)}<div class="obs">${n} de 7 concluídas · ${msPct(n)}%</div><div class="ms-note">${esc(msNotice(m))} ›</div></button>`;
+  return `<button class="ms-hero ms-lux ms-home" data-ms="${m.id}"><span class="ms-mark" aria-hidden="true">${msIcon(m.code)}</span><div class="ms-head">${msMedal(m.code,58)}<div style="flex:1"><div class="ms-k">Missão Elite</div><h2>${esc(m.name)}</h2></div></div>
+    ${msBar(m.activities)}<div class="obs">${n} de 7 concluídas · ${msPct(n)}%</div><div class="ms-note"><span>${esc(msNotice(m))}</span><span aria-hidden="true">›</span></div></button>`;
 }
 function msHtml(){
   if(MS===null) return msErr?'<p class="empty">Não consegui carregar suas missões. Verifique a internet e tente de novo.</p>':'<p class="empty">Carregando…</p>';
-  const title='<div class="ms-k">Método Elite</div><h2>Minhas Missões Elite</h2>';
+  const title='<div class="ms-k">Método Elite</div><h2 class="ms-title">Minhas Missões Elite</h2>';
   if(!MS.length) return title+'<p class="empty">Nenhuma missão por enquanto. Quando seu Nutri ativar uma, ela aparece aqui.</p>';
   const m=MS.find(x=>x.id===msSel)||msOpen()||MS[0]; msSel=m.id;
   const n=m.activities.filter(a=>a.done).length;
@@ -62,21 +66,21 @@ function msHtml(){
   const dr=msDraft[a.id]||(msDraft[a.id]={note:a.note||'',out:a.outcome||null});
   const done=m.activities.filter(x=>x.done||x.outcome||x.note), others=MS.filter(x=>x.id!==m.id);
   return title+`
-  <section class="ms-hero"><div class="ms-head">${msMedal(m.code,60)}<div><div class="ms-k">${esc(m.category)} · ${MS_STATUS[m.status]}</div><h2>${esc(m.name)}</h2></div></div>
-    ${msBar(m.activities)}<div class="obs">${n} de 7 atividades · ${msPct(n)}% · ${msDate(m.start_date)} a ${msDate(m.end_date)}</div></section>
+  <section class="ms-hero ms-lux"><span class="ms-mark" aria-hidden="true">${msIcon(m.code)}</span><div class="ms-head">${msMedal(m.code,64)}<div><div class="ms-k">${esc(m.category)}</div><h2>${esc(m.name)}</h2></div></div>
+    <div class="ms-stats">${msRing(n)}<div><b>${n} de 7 atividades</b><div class="obs">${MS_STATUS[m.status]} · ${msDate(m.start_date)} a ${msDate(m.end_date)}</div></div></div>${msBar(m.activities)}</section>
   <div class="ms-quote"><div class="ms-k">Mensagem do seu Nutri</div>${esc(m.intro)}</div>
   <p class="obs" style="margin-top:12px"><b>Objetivo:</b> ${esc(m.objective)}</p>
   ${(m.feedback||[]).map(f=>`<div class="ms-quote"><div class="ms-k">Retorno do Nutri · ${new Date(f.created_at).toLocaleDateString('pt-BR')}${f.new?' · novo':''}</div>${esc(f.body)}</div>`).join('')}
-  ${m.closing?`<div class="ms-hero"><div class="ms-k">Encerramento</div><p style="margin-top:6px">${esc(m.closing)}</p></div>`:''}
+  ${m.closing?`<div class="ms-hero ms-lux"><div class="ms-k">Encerramento</div><p style="margin-top:6px">${esc(m.closing)}</p></div>`:''}
   <div class="ms-days" role="tablist" aria-label="Dias da missão">${m.activities.map(x=>`<button class="ms-dot ${x.done?'done':''} ${x.instruction?'':'lock'}" role="tab" data-msd="${x.day}" aria-current="${x.day===msDay.d}" aria-label="Dia ${x.day}${x.done?', concluído':''}">${x.day}</button>`).join('')}</div>
-  <section class="card ms-act"><div class="ms-k">Dia ${a.day}${started&&m.status==='active'&&a.day===msCurDay(m)&&msDiff(msToday(),m.start_date)<7?' · hoje':''}</div><h3>${esc(a.title)}</h3>
+  <section class="ms-lux ms-act"><div class="ms-k">Dia ${a.day}${started&&m.status==='active'&&a.day===msCurDay(m)&&msDiff(msToday(),m.start_date)<7?' · hoje':''}</div><h3>${esc(a.title)}</h3>
    ${a.instruction?`<p>${esc(a.instruction)}</p>`:`<p class="obs">${m.status==='paused'?'A missão está pausada.':`Libera em ${msDate(msAddDays(m.start_date,a.day-1))}.`}</p>`}
    ${a.open?`<p style="margin-top:16px;font-weight:700">${esc(m.question)}</p>
      <textarea id="msNote" maxlength="2000" placeholder="Escreva o que aconteceu (opcional)">${esc(dr.note)}</textarea>
      <p class="obs" style="margin-top:12px">Como foi a atividade?</p>
      <div class="ms-pick">${Object.entries(MS_OUT).map(([k,l])=>`<button type="button" data-mso="${k}" aria-pressed="${dr.out===k}">${l}</button>`).join('')}</div>
      ${dr.out==='nao_consegui'?'<p class="obs">Tudo bem. Registrar o que dificultou também ajuda no seu acompanhamento.</p>':''}
-     <button class="ms-btn" id="msSave" ${msBusy?'disabled':''}>${msBusy?'Salvando…':dr.out==='nao_consegui'?'Salvar registro':a.done?'Salvar alterações':'Marcar como concluída'}</button>
+     <button class="ms-btn ms-metal" id="msSave" ${msBusy?'disabled':''}>${msBusy?'Salvando…':dr.out==='nao_consegui'?'Salvar registro':a.done?'Salvar alterações':'Marcar como concluída'}</button>
      ${a.done?'<p style="text-align:center;margin-top:10px"><button class="dlink" id="msUndo">Desmarcar como concluída</button></p>':''}`
     :(a.done||a.outcome||a.note)?`<p class="obs" style="margin-top:10px">${a.outcome?MS_OUT[a.outcome]:a.done?'Concluída':''}</p>${a.note?`<p style="white-space:pre-line">${esc(a.note)}</p>`:''}`:''}
    <p class="obs" id="msMsg" role="status" style="margin-top:8px">${esc(msMsg)}</p></section>
